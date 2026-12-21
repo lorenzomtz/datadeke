@@ -1,4 +1,5 @@
 import { BrandMark } from '../components/Brand';
+import { Button, ButtonLink, Card, Eyebrow, SectionHeader } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 import { ROADMAP_URL } from '../lib/pageMeta';
 
@@ -38,10 +39,7 @@ export default function OverviewPage() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="eyebrow-dot" aria-hidden="true" />
-              Hockey visualizations · All 32 teams
-            </p>
+            <Eyebrow>Hockey visualizations · All 32 teams</Eyebrow>
             <h1 id="hero-title">
               Public models.
               <br /> <span className="hero-accent">Sharper</span> hockey questions.
@@ -55,13 +53,13 @@ export default function OverviewPage() {
               tools to compare them.
             </p>
             <div className="hero-actions">
-              <button type="button" className="button button--primary" onClick={scrollToProviders}>
+              <Button onClick={scrollToProviders}>
                 Meet the public models <span aria-hidden="true">↓</span>
-              </button>
-              <a className="button button--ghost" href={ROADMAP_URL} target="_blank" rel="noreferrer">
+              </Button>
+              <ButtonLink href={ROADMAP_URL} target="_blank" rel="noreferrer">
                 Follow the build <span aria-hidden="true">↗</span>
                 <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              </ButtonLink>
             </div>
           </div>
 
@@ -106,26 +104,21 @@ export default function OverviewPage() {
 
       <section className="section" id="principles" aria-labelledby="principles-title">
         <div className="container">
-          <div className="section-head">
-            <p className="eyebrow">
-              <span className="eyebrow-dot" aria-hidden="true" />
-              What we&rsquo;re building
-            </p>
-            <h2 id="principles-title">A league-wide workspace.</h2>
-            <p className="section-lede">
-              DataDeke is being built around three commitments: complete league coverage, public models
-              chosen by the user, and provenance you can inspect.
-            </p>
-          </div>
+          <SectionHeader
+            eyebrow="What we’re building"
+            title="A league-wide workspace."
+            titleId="principles-title"
+            description="DataDeke is being built around three commitments: complete league coverage, public models chosen by the user, and provenance you can inspect."
+          />
           <ul className="principles-grid">
             {PRINCIPLES.map((principle) => (
-              <li className="principle-card" key={principle.index}>
+              <Card as="li" className="principle-card" key={principle.index}>
                 <span className="principle-index" aria-hidden="true">
                   {principle.index}
                 </span>
                 <h3>{principle.title}</h3>
                 <p>{principle.body}</p>
-              </li>
+              </Card>
             ))}
           </ul>
         </div>
@@ -133,18 +126,12 @@ export default function OverviewPage() {
 
       <section className="section section--providers" id="providers" aria-labelledby="providers-title">
         <div className="container">
-          <div className="section-head">
-            <p className="eyebrow">
-              <span className="eyebrow-dot" aria-hidden="true" />
-              Public models, clearly credited
-            </p>
-            <h2 id="providers-title">Built on models people already trust.</h2>
-            <p className="section-lede">
-              DataDeke is designed to work with free public expected-goals models whose data is available
-              through clear, legitimate access paths. Provider outputs remain attributed to their creators
-              and are never presented as DataDeke&rsquo;s own.
-            </p>
-          </div>
+          <SectionHeader
+            eyebrow="Public models, clearly credited"
+            title="Built on models people already trust."
+            titleId="providers-title"
+            description="DataDeke is designed to work with free public expected-goals models whose data is available through clear, legitimate access paths. Provider outputs remain attributed to their creators and are never presented as DataDeke’s own."
+          />
 
           <ul className="provider-grid">
             {PUBLIC_MODEL_PROVIDERS.map((provider, index) => (
@@ -166,8 +153,8 @@ export default function OverviewPage() {
           <div className="provider-note">
             <strong>Attribution stays separate.</strong> DataDeke is an independent project and is not
             affiliated with or endorsed by these providers. Provider names and marks belong to their
-            respective owners, and each integration follows that provider&rsquo;s published terms and
-            access rules.
+            respective owners, and each integration follows that provider’s published terms and access
+            rules.
           </div>
         </div>
       </section>

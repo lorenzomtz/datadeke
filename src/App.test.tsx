@@ -60,7 +60,7 @@ describe('App shell and routing', () => {
     await waitFor(() => expect(window.location.hash).toBe(hash));
     expect(document.title).toBe(title);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(headingPattern);
-    expect(screen.getByRole('status').textContent).toBe(pageName);
+    expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe(pageName);
     const activeLink = within(screen.getByRole('navigation', { name: 'Primary' }))
       .getAllByRole('link')
       .find((link) => link.getAttribute('aria-current') === 'page');
@@ -102,7 +102,7 @@ describe('App shell and routing', () => {
     expect(within(primaryNav).getByRole('link', { name: /Shot Lab/ }).getAttribute('aria-current')).toBe('page');
     expect(within(primaryNav).getByRole('link', { name: /Overview/ }).getAttribute('aria-current')).toBeNull();
     expect(document.title).toBe('Shot Lab · DataDeke');
-    expect(screen.getByRole('status').textContent).toBe('Shot Lab');
+    expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe('Shot Lab');
   });
 
   it('normalizes unknown routes to Overview and replaces the invalid hash', async () => {
@@ -111,7 +111,7 @@ describe('App shell and routing', () => {
 
     await waitFor(() => expect(window.location.hash).toBe('#/overview'));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Public models/i);
-    expect(screen.getByRole('status').textContent).toBe('Overview');
+    expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe('Overview');
   });
 
   it('exposes all five page links in desktop and mobile navigation', async () => {

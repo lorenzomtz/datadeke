@@ -96,6 +96,7 @@ routing is added.
   wordmark; pass `label` when using the mark standalone).
 - `src/content/providers.ts` — free public provider names, links, and short descriptions kept separate from
   DataDeke brand copy.
+- `docs/design-system.md` — design tokens, shared primitives, state patterns, and accessibility rules.
 
 Set `VITE_SITE_URL` (see `.env.example`) to the production origin before building; the Vite HTML transform
 resolves `%DD_*%` placeholders (including `og:url`, `og:image`, and `twitter:image`) from the metadata module
@@ -115,7 +116,8 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── main.tsx                # React entry, font imports, global styles
 │   ├── components/
 │   │   ├── AppShell.tsx        # sidebar, mobile nav, top bar, footer
-│   │   └── Brand.tsx           # BrandMark + Brand wordmark
+│   │   ├── Brand.tsx           # BrandMark + Brand wordmark
+│   │   └── ui/                 # shared design-system primitives
 │   ├── content/providers.ts    # public model provider links/summaries
 │   ├── lib/
 │   │   ├── documentMeta.ts     # runtime page-scoped metadata adapter
@@ -127,7 +129,10 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── pages/
 │   │   ├── OverviewPage.tsx    # brand, principles, and provider landing content
 │   │   └── PlaceholderPage.tsx # in-progress page content for upcoming milestones
-│   └── styles/global.css       # Glacier tokens, app shell, responsive layout
+│   └── styles/
+│       ├── tokens.css          # published design tokens
+│       ├── ui.css              # shared primitive styles
+│       └── global.css          # app shell and page layout
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── tsconfig*.json

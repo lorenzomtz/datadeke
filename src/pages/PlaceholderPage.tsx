@@ -1,3 +1,4 @@
+import { Eyebrow, StatePanel } from '../components/ui';
 import { getPageMetadata, type PageKey } from '../lib/pageMeta';
 
 type NonOverviewPageKey = Exclude<PageKey, 'overview'>;
@@ -19,19 +20,15 @@ export default function PlaceholderPage({ page }: PlaceholderPageProps) {
   return (
     <section className="placeholder-page" aria-labelledby="page-title">
       <div className="container">
-        <p className="eyebrow">
-          <span className="eyebrow-dot" aria-hidden="true" />
-          {metadata.name} workspace
-        </p>
+        <Eyebrow>{metadata.name} workspace</Eyebrow>
         <h1 id="page-title">{metadata.name}</h1>
         <p className="lead placeholder-lead">{metadata.description}</p>
-        <div className="placeholder-card">
-          <p className="placeholder-status">In progress</p>
-          <p>{PAGE_DETAILS[page]}</p>
-          <p className="placeholder-note">
-            The application shell is ready; this page&rsquo;s analysis tools arrive in its milestone.
-          </p>
-        </div>
+        <StatePanel
+          className="placeholder-state"
+          state="empty"
+          title="In progress"
+          description={`${PAGE_DETAILS[page]} The application shell is ready; this page’s analysis tools arrive in its milestone.`}
+        />
       </div>
     </section>
   );

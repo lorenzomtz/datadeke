@@ -14,6 +14,7 @@ import {
   type PageKey,
 } from '../lib/pageMeta';
 import { Brand } from './Brand';
+import { Chip } from './ui';
 
 interface AppShellProps {
   page: PageKey;
@@ -129,10 +130,7 @@ export default function AppShell({ page, children }: AppShellProps) {
           </nav>
 
           <div className="topbar-controls">
-            <span className="snapshot-chip">
-              <span className="status-dot" aria-hidden="true" />
-              Snapshot · Not synced
-            </span>
+            <Chip dot>Snapshot · Not synced</Chip>
             <div className="topbar-slot" data-slot="team-switcher" role="group" aria-label="Team switcher slot">
               <span className="topbar-slot-label">Team</span>
               <span className="topbar-slot-value">All 32 teams</span>
@@ -148,7 +146,13 @@ export default function AppShell({ page, children }: AppShellProps) {
           {children}
         </main>
 
-        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        <div
+          className="sr-only"
+          role="status"
+          aria-label="Page change announcement"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {metadata.name}
         </div>
 

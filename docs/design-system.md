@@ -1,0 +1,129 @@
+# DataDeke Design System
+
+The design system lives in two shared modules:
+
+- `src/styles/tokens.css` — published design tokens for the Glacier palette, typography, spacing, radii, shadows, motion, chart series, provider badges, and state colours.
+- `src/components/ui/` — reusable React primitives with styles in `src/styles/ui.css`.
+
+Use these primitives instead of re-implementing page-specific controls, cards, badges, tables, or state panels. Overview, PlaceholderPage, and AppShell already reuse them.
+
+## Tokens
+
+Glacier is the locked DataDeke palette. Do not introduce alternate brand colours; the legacy navy/orange values from older specs are out of scope.
+
+| Group | Tokens | Notes |
+| --- | --- | --- |
+| Colour | `--dd-ink`, `--dd-ink-2`, `--dd-slate`, `--dd-muted`, `--dd-bg`, `--dd-surface`, `--dd-surface-muted`, `--dd-line`, `--dd-accent*`, `--dd-highlight` | Glacier palette and derived surfaces. |
+| Typography | `--dd-font-display`, `--dd-font-sans`, `--dd-font-mono`, `--dd-text-xs`…`--dd-text-xl`, `--dd-tracking-label` | Local Fontsource fonts: Barlow Condensed, DM Sans, JetBrains Mono. |
+| Spacing | `--dd-space-1`…`--dd-space-10` | 4 px-based spacing scale. |
+| Radii | `--dd-radius-xs`, `--dd-radius-sm`, `--dd-radius-md`, `--dd-radius-lg`, `--dd-radius-card`, `--dd-radius-pill` | Shared corner language. |
+| Elevation | `--dd-shadow-card`, `--dd-shadow-plate`, `--dd-shadow-popover`, `--dd-focus-ring` | Surface elevation and focus ring. |
+| Motion | `--dd-duration-fast`, `--dd-duration-base`, `--dd-ease-standard` | Paired with `prefers-reduced-motion`. |
+| Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Essential marks meet 3:1 non-text contrast. |
+| Provider badges | `--dd-provider-<id>-bg`, `--dd-provider-<id>-fg` | `moneypuck`, `naturalstattrick`, `onice`, `pucknightly`. |
+| State colours | `--dd-success-*`, `--dd-warning-*`, `--dd-danger-*`, `--dd-info-*`, `--dd-unavailable-*` | Each foreground/background pair meets WCAG AA text contrast. |
+
+`src/styles/tokens.test.ts` checks required token groups, WCAG AA text contrast, and WCAG non-text contrast for chart series.
+
+## Primitives
+
+Import from `src/components/ui`:
+
+```tsx
+import {
+  Avatar,
+  Badge,
+  Button,
+  ButtonLink,
+  CapabilityWarning,
+  Card,
+  ChartTooltip,
+  Chip,
+  DataTable,
+  Eyebrow,
+  Pill,
+  ProviderNotice,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  SelectField,
+  StatePanel,
+  TeamLogo,
+} from '../components/ui';
+```
+
+### Layout and actions
+
+- `Eyebrow` — small uppercase section label with the standard accent rule; `dot={false}` opts out.
+- `SectionHeader` — eyebrow, `<h2>`, lede, and optional actions; pass `titleId` to connect `aria-labelledby`.
+- `Card` — base card surface with `tone="default"` or `tone="subtle"`; `as` supports `div`, `article`, `section`, or `li`.
+- `Button` / `ButtonLink` — `primary`, `ghost`, or `danger` variants; `size="sm"` for compact actions. `Button` defaults to `type="button"`.
+
+```tsx
+<Button onClick={openModelHub}>Open Model Hub</Button>
+<ButtonLink href="#/models" variant="ghost">Model Hub</ButtonLink>
+```
+
+### Chips, badges, and pills
+
+- `Chip` — compact metadata label such as “Snapshot · Not synced”; supports `dot` and `tone="neutral" | "accent" | "muted"`.
+- `Badge` — status or provider label. Tones include `neutral`, `info`, `success`, `warning`, `danger`, `unavailable`, and `provider-moneypuck`, `provider-naturalstattrick`, `provider-onice`, `provider-pucknightly`.
+- `Pill` — interactive filter/toggle button with `selected` mapped to `aria-pressed` and `.is-selected`.
+
+### Identity
+
+- `Avatar` — shows an image when available and falls back to initials from `name` on missing/erroring images; sizes `sm`, `md`, `lg`.
+- `TeamLogo` — shows a team logo when available and falls back to the uppercased `abbr`; accessible name is `${name} logo`.
+
+### Controls
+
+- `SegmentedControl` — native radio group for small mutually exclusive choices (`For` / `Against`, etc.); disabled options are supported and arrow-key navigation comes from native radio behavior.
+- `SelectField` — labelled native `<select>` with optional hint connected through `aria-describedby`.
+- `SearchField` — labelled `type="search"` input.
+
+### Data and states
+
+- `DataTable` — typed columns/rows, accessible caption (or `hideCaption` for a visually hidden caption), optional `emptyState`, and horizontal overflow wrapper. Mark secondary columns with `priority: 'secondary'`; at phone widths those columns collapse via CSS.
+
+```tsx
+<DataTable
+  caption="Team xG"
+  columns={[
+    { key: 'team', header: 'Team', render: (row) => row.team },
+    { key: 'xg', header: 'xG', render: (row) => row.xg, priority: 'secondary' },
+  ]}
+  rows={rows}
+  getRowKey={(row) => row.team}
+  emptyState={<StatePanel state="empty" title="No teams match" />}
+/>
+```
+
+- `StatePanel` — consistent `loading`, `empty`, `error`, and `unavailable` panels. Loading uses `aria-busy` and a spinner; errors use `role="alert"`; other states use `role="status"`. Default titles are provided but should be overridden with page-specific copy.
+
+### Provider notices and capability warnings
+
+- `ProviderNotice` — credit/model notice (`role="note"`) for active-provider attribution, model version, and sync/import date.
+- `CapabilityWarning` — reusable `role="status"` warning when the active model lacks a capability (for example, aggregate-only models on Shot Lab). Accepts an optional `action` for a model-switch CTA.
+
+```tsx
+<ProviderNotice provider="MoneyPuck">
+  xG data: MoneyPuck.com · synced Dec 20
+</ProviderNotice>
+
+<CapabilityWarning title="Shot-level xG unavailable" action={<Button size="sm">Switch model</Button>}>
+  Natural Stat Trick provides aggregate tables only.
+</CapabilityWarning>
+```
+
+### Chart tooltips
+
+`ChartTooltip` renders the shared HTML tooltip pattern for charts: title, labelled values with tabular numerals, and optional colour swatches using `--dd-chart-*` tokens.
+
+## Interaction and accessibility
+
+- `:focus-visible` outlines are always visible; segmented-control radios receive a visible outline on their label via `input:focus-visible + span`.
+- Hover, active, and disabled states are defined for buttons, pills, segmented options, selects, and search fields.
+- `prefers-reduced-motion` removes transitions/animations, including the loading spinner.
+- Provider/status colours and essential text tokens are tested for WCAG AA contrast; chart series are tested for 3:1 non-text contrast.
+- Tables collapse secondary columns at phone widths (≤680 px); primary columns remain readable and wrappers scroll horizontally rather than overflowing the document.
+- Primitives are checked at 390 px, 1024 px, and 1440 px widths.

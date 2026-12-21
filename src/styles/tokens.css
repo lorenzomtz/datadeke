@@ -1,0 +1,119 @@
+:root {
+  /* Typography */
+  --dd-font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --dd-font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --dd-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --dd-text-xs: 10px;
+  --dd-text-sm: 12.5px;
+  --dd-text-base: 16px;
+  --dd-text-lg: 18px;
+  --dd-text-xl: clamp(28px, 4vw, 42px);
+  --dd-tracking-label: 0.14em;
+
+  /* Layout and spacing */
+  --dd-max-width: 1180px;
+  --dd-header-height: 78px;
+  --dd-space-1: 4px;
+  --dd-space-2: 8px;
+  --dd-space-3: 12px;
+  --dd-space-4: 16px;
+  --dd-space-5: 20px;
+  --dd-space-6: 24px;
+  --dd-space-7: 32px;
+  --dd-space-8: 40px;
+  --dd-space-9: 48px;
+  --dd-space-10: 64px;
+
+  /* Radii */
+  --dd-radius-xs: 6px;
+  --dd-radius-sm: 10px;
+  --dd-radius-md: 14px;
+  --dd-radius-lg: 18px;
+  --dd-radius-card: 22px;
+  --dd-radius-pill: 999px;
+
+  /* Motion */
+  --dd-duration-fast: 120ms;
+  --dd-duration-base: 180ms;
+  --dd-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Glacier palette — teal, graphite, rink ice */
+  --dd-ink: #132629;
+  --dd-ink-2: #1f3d41;
+  --dd-slate: #405b60;
+  --dd-muted: #587176;
+  --dd-bg: #f1f5f4;
+  --dd-surface: #ffffff;
+  --dd-surface-muted: #f6faf9;
+  --dd-line: color-mix(in srgb, var(--dd-ink) 10%, transparent);
+
+  --dd-accent: #0b8a8c;
+  --dd-accent-deep: #006b6e;
+  --dd-accent-bright: #6fe3d8;
+  --dd-accent-soft: #dff3f0;
+  --dd-accent-line: color-mix(in srgb, var(--dd-accent) 42%, transparent);
+  --dd-highlight: #c7ece8;
+
+  --dd-ambient-1: color-mix(in srgb, var(--dd-accent) 11%, transparent);
+  --dd-ambient-2: color-mix(in srgb, var(--dd-accent-bright) 8%, transparent);
+
+  /* Elevation and focus */
+  --dd-shadow-card:
+    0 1px 2px color-mix(in srgb, var(--dd-ink) 4%, transparent),
+    0 24px 44px -32px color-mix(in srgb, var(--dd-ink) 28%, transparent);
+  --dd-shadow-plate: 0 38px 70px -36px color-mix(in srgb, var(--dd-tile-to) 72%, transparent);
+  --dd-shadow-popover: 0 18px 38px -18px color-mix(in srgb, var(--dd-ink) 34%, transparent);
+  --dd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--dd-accent-bright) 55%, transparent);
+
+  /* DataDeke mark */
+  --dd-brand-deke: #006b6e;
+  --dd-brand-deke-dark: #74e5dc;
+  --dd-tile-from: #1a4447;
+  --dd-tile-to: #0b2022;
+  --dd-mark-node: #a5e3e2;
+  --dd-mark-route: #46d9cb;
+  --dd-mark-puck: #eefbff;
+  --dd-mark-end: #46d9cb;
+
+  /* Dark brand plate and footer */
+  --dd-plate-glow-1: color-mix(in srgb, var(--dd-mark-route) 30%, transparent);
+  --dd-plate-glow-2: color-mix(in srgb, var(--dd-accent-bright) 24%, transparent);
+  --dd-plate-from: #1b4246;
+  --dd-plate-mid: #102c30;
+  --dd-plate-to: #0a1e21;
+  --dd-plate-art: rgba(255, 255, 255, 0.11);
+  --dd-footer-glow: color-mix(in srgb, var(--dd-mark-route) 17%, transparent);
+  --dd-footer-from: #123235;
+  --dd-footer-to: #0a1d1f;
+
+  /* Chart series and data marks */
+  --dd-chart-1: #006b6e;
+  --dd-chart-2: #0b8a8c;
+  --dd-chart-3: #1f3d41;
+  --dd-chart-4: #405b60;
+  --dd-chart-5: #587176;
+  --dd-chart-6: #132629;
+  --dd-chart-grid: color-mix(in srgb, var(--dd-ink) 10%, transparent);
+
+  /* Provider badges */
+  --dd-provider-moneypuck-bg: #dff3f0;
+  --dd-provider-moneypuck-fg: #00595c;
+  --dd-provider-naturalstattrick-bg: #c7ece8;
+  --dd-provider-naturalstattrick-fg: #132629;
+  --dd-provider-onice-bg: #e4efed;
+  --dd-provider-onice-fg: #1f3d41;
+  --dd-provider-pucknightly-bg: #1f3d41;
+  --dd-provider-pucknightly-fg: #ffffff;
+
+  /* State colours */
+  --dd-success-bg: #d8f0e5;
+  --dd-success-fg: #085a3b;
+  --dd-warning-bg: #f6edd3;
+  --dd-warning-fg: #604500;
+  --dd-danger-bg: #f8e1df;
+  --dd-danger-fg: #8a1c16;
+  --dd-info-bg: #dff3f0;
+  --dd-info-fg: #00595c;
+  --dd-unavailable-bg: #e7eeed;
+  --dd-unavailable-fg: #405b60;
+}

@@ -1,8 +1,26 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx';
 
+interface NoticeContentProps {
+  label: string;
+  title?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+function NoticeContent({ label, title, action, children }: NoticeContentProps) {
+  return (
+    <>
+      <p className="dd-notice__label">{label}</p>
+      {title !== undefined && <p className="dd-notice__title">{title}</p>}
+      <p className="dd-notice__body">{children}</p>
+      {action !== undefined && <div className="dd-notice__action">{action}</div>}
+    </>
+  );
+}
+
 export interface ProviderNoticeProps {
-  provider?: ReactNode;
+  provider?: string;
   children: ReactNode;
   className?: string;
 }
@@ -14,9 +32,9 @@ export function ProviderNotice({ provider, children, className }: ProviderNotice
       role="note"
       aria-label={provider ? `${provider} provider notice` : 'Provider model notice'}
     >
-      <p className="dd-notice__label">Provider model</p>
-      {provider !== undefined && <p className="dd-notice__title">{provider}</p>}
-      <p className="dd-notice__body">{children}</p>
+      <NoticeContent label="Provider model" title={provider}>
+        {children}
+      </NoticeContent>
     </aside>
   );
 }
@@ -36,10 +54,9 @@ export function CapabilityWarning({
 }: CapabilityWarningProps) {
   return (
     <div className={cx('dd-notice', 'dd-notice--warning', className)} role="status">
-      <p className="dd-notice__label">Capability warning</p>
-      <p className="dd-notice__title">{title}</p>
-      <p className="dd-notice__body">{children}</p>
-      {action !== undefined && <div className="dd-notice__action">{action}</div>}
+      <NoticeContent label="Capability warning" title={title} action={action}>
+        {children}
+      </NoticeContent>
     </div>
   );
 }

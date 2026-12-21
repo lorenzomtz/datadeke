@@ -1,6 +1,36 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { cx } from './cx';
 
+function useFieldId(id?: string): string {
+  const generatedId = useId().replace(/:/g, '');
+  return id ?? generatedId;
+}
+
+interface FieldShellProps {
+  label: string;
+  htmlFor: string;
+  hint?: string;
+  hintId?: string;
+  className?: string;
+  children: ReactNode;
+}
+
+function FieldShell({ label, htmlFor, hint, hintId, className, children }: FieldShellProps) {
+  return (
+    <div className={cx('dd-field', className)}>
+      <label className="dd-field-label" htmlFor={htmlFor}>
+        {label}
+      </label>
+      {children}
+      {hint && (
+        <p className="dd-field-hint" id={hintId}>
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export interface SegmentedOption {
   value: string;
   label: ReactNode;
@@ -72,41 +102,20 @@ export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectEl
   className?: string;
 }
 
-export function SelectField({
-  label,
-  hint,
-  id,
-  options,
-  className,
-  ...rest
-}: SelectFieldProps) {
-  const generatedId = useId().replace(/:/g, '');
-  const fieldId = id ?? generatedId;
+export function SelectField({ label, hint, id, options, className, ...rest }: SelectFieldProps) {
+  const fieldId = useFieldId(id);
   const hintId = hint ? `${fieldId}-hint` : undefined;
 
   return (
-    <div className={cx('dd-field', className)}>
-      <label className="dd-field-label" htmlFor={fieldId}>
-        {label}
-      </label>
-      <select
-        id={fieldId}
-        className="dd-select"
-        aria-describedby={hintId}
-        {...rest}
-      >
+    <FieldShell label={label} htmlFor={fieldId} hint={hint} hintId={hintId} className={className}>
+      <select id={fieldId} className="dd-select" aria-describedby={hintId} {...rest}>
         {options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}
       </select>
-      {hint && (
-        <p className="dd-field-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
-    </div>
+    </FieldShell>
   );
 }
 
@@ -117,15 +126,11 @@ export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
 }
 
 export function SearchField({ label, id, className, ...rest }: SearchFieldProps) {
-  const generatedId = useId().replace(/:/g, '');
-  const fieldId = id ?? generatedId;
+  const fieldId = useFieldId(id);
 
   return (
-    <div className={cx('dd-field dd-search-field', className)}>
-      <label className="dd-field-label" htmlFor={fieldId}>
-        {label}
-      </label>
+    <FieldShell label={label} htmlFor={fieldId} className={cx('dd-search-field', className)}>
       <input id={fieldId} type="search" className="dd-search" {...rest} />
-    </div>
+    </FieldShell>
   );
 }

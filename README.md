@@ -72,7 +72,7 @@ their feature milestones land.
   `#405B60`, muted `#587176`, accent `#0B8A8C`, deep accent `#006B6E`, bright accent `#6FE3D8`, soft accent
   `#DFF3F0`, ice highlight `#C7ECE8`, brand tile `#1A4447` → `#0B2022`.
 - **Character:** teal, graphite, and rink ice — crisp, editorial, and cold-weather clean. The palette is
-  locked in and defined once as tokens in `src/styles/global.css`; there is no runtime theme switcher.
+  locked in and defined once as tokens in `src/styles/tokens.css`; there is no runtime theme switcher.
 
 ### Page title convention
 

@@ -49,19 +49,20 @@ export function DataTable<Row>({
     );
   }
 
+  const renderedColumns = columns.map((column) => ({
+    column,
+    className: cellClasses(column),
+    priority: column.priority ?? 'primary',
+  }));
+
   return (
     <div className={cx('dd-table-wrap', className)} role="region" aria-label={caption} tabIndex={0}>
       <table className="dd-table">
         <caption className={hideCaption ? 'sr-only' : 'dd-table__caption'}>{caption}</caption>
         <thead>
           <tr>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                data-priority={column.priority ?? 'primary'}
-                className={cellClasses(column)}
-              >
+            {renderedColumns.map(({ column, className: columnClassName, priority }) => (
+              <th key={column.key} scope="col" data-priority={priority} className={columnClassName}>
                 {column.header}
               </th>
             ))}
@@ -70,12 +71,8 @@ export function DataTable<Row>({
         <tbody>
           {rows.map((row, rowIndex) => (
             <tr key={getRowKey(row, rowIndex)}>
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  data-priority={column.priority ?? 'primary'}
-                  className={cellClasses(column)}
-                >
+              {renderedColumns.map(({ column, className: columnClassName, priority }) => (
+                <td key={column.key} data-priority={priority} className={columnClassName}>
                   {column.render(row)}
                 </td>
               ))}

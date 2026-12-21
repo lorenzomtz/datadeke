@@ -40,7 +40,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--dd-accent-deep);
+  outline: var(--dd-focus-ring);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -532,61 +532,6 @@ ul {
   gap: 10px;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  min-height: 46px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-family: var(--dd-font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.button span[aria-hidden='true'] {
-  font-size: 13px;
-  line-height: 1;
-}
-
-.button--primary {
-  color: #fff;
-  background: var(--dd-ink);
-  box-shadow: 0 16px 26px -18px color-mix(in srgb, var(--dd-ink) 72%, transparent);
-}
-
-.button--primary:hover {
-  background: var(--dd-ink-2);
-  transform: translateY(-1px);
-}
-
-.button--primary span[aria-hidden='true'] {
-  color: var(--dd-accent-bright);
-}
-
-.button--ghost {
-  color: var(--dd-ink);
-  background: rgba(255, 255, 255, 0.76);
-  border-color: color-mix(in srgb, var(--dd-ink) 14%, transparent);
-}
-
-.button--ghost:hover {
-  background: #fff;
-  border-color: color-mix(in srgb, var(--dd-ink) 28%, transparent);
-  transform: translateY(-1px);
-}
-
-.button--ghost span[aria-hidden='true'] {
-  color: var(--dd-accent-deep);
-}
-
 /* --------------------------------------------------------------------------
    Brand plate
    -------------------------------------------------------------------------- */
@@ -651,21 +596,12 @@ ul {
   text-transform: uppercase;
 }
 
-.plate-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
+.brand-plate .plate-chip {
+  border-color: rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.8);
-  font-family: var(--dd-font-mono);
   font-size: 8px;
-  font-weight: 500;
-  line-height: 1;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .brand-lockup {
@@ -888,10 +824,6 @@ ul {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 20px 20px 19px;
-  border: 1px solid var(--dd-line);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.86);
 }
 
 .provider-top {
@@ -948,21 +880,6 @@ ul {
   color: var(--dd-slate);
   font-size: 12.5px;
   line-height: 1.6;
-}
-
-.provider-note {
-  padding: 16px 18px;
-  border: 1px dashed color-mix(in srgb, var(--dd-ink) 16%, transparent);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.62);
-  color: var(--dd-slate);
-  font-size: 12.5px;
-  line-height: 1.65;
-}
-
-.provider-note strong {
-  color: var(--dd-ink);
-  font-weight: 600;
 }
 
 /* --------------------------------------------------------------------------
@@ -1228,12 +1145,6 @@ ul {
     gap: 8px;
   }
 
-  .button {
-    min-height: 44px;
-    padding: 0 16px;
-    font-size: 12.5px;
-  }
-
   .brand-plate {
     min-height: 390px;
     padding: 18px 18px 20px;
@@ -1292,11 +1203,6 @@ ul {
     font-size: 14px;
   }
 
-  .principle-card {
-    padding: 20px 20px 19px;
-    border-radius: 18px;
-  }
-
   .principle-index {
     margin-bottom: 14px;
   }
@@ -1306,28 +1212,16 @@ ul {
     gap: 10px;
   }
 
-  .provider-card {
-    padding: 16px 17px 16px;
-    border-radius: 16px;
-  }
-
   .provider-link {
     font-size: 24px;
-  }
-
-  .provider-note {
-    padding: 14px 15px;
-    font-size: 12px;
   }
 
   .placeholder-page {
     padding: 38px 0 56px;
   }
 
-  .placeholder-card {
+  .placeholder-state {
     margin-top: 20px;
-    padding: 18px 18px 16px;
-    border-radius: 16px;
   }
 
   .site-footer {

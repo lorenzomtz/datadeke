@@ -17,13 +17,16 @@ Glacier is the locked DataDeke palette. Do not introduce alternate brand colours
 | Typography | `--dd-font-display`, `--dd-font-sans`, `--dd-font-mono`, `--dd-text-xs`…`--dd-text-xl`, `--dd-tracking-label` | Local Fontsource fonts: Barlow Condensed, DM Sans, JetBrains Mono. |
 | Spacing | `--dd-space-1`…`--dd-space-10` | 4 px-based spacing scale. |
 | Radii | `--dd-radius-xs`, `--dd-radius-sm`, `--dd-radius-md`, `--dd-radius-lg`, `--dd-radius-card`, `--dd-radius-pill` | Shared corner language. |
-| Elevation | `--dd-shadow-card`, `--dd-shadow-plate`, `--dd-shadow-popover`, `--dd-focus-ring` | Surface elevation and focus ring. |
+| Elevation | `--dd-shadow-card`, `--dd-shadow-plate`, `--dd-shadow-popover` | Surface elevation. |
+| Focus | `--dd-focus-ring` | Shared visible focus outline token. |
 | Motion | `--dd-duration-fast`, `--dd-duration-base`, `--dd-ease-standard` | Paired with `prefers-reduced-motion`. |
-| Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Essential marks meet 3:1 non-text contrast. |
+| Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Each series mark meets 3:1 non-text contrast against canvas and surface. |
 | Provider badges | `--dd-provider-<id>-bg`, `--dd-provider-<id>-fg` | `moneypuck`, `naturalstattrick`, `onice`, `pucknightly`. |
 | State colours | `--dd-success-*`, `--dd-warning-*`, `--dd-danger-*`, `--dd-info-*`, `--dd-unavailable-*` | Each foreground/background pair meets WCAG AA text contrast. |
 
 `src/styles/tokens.test.ts` checks required token groups, WCAG AA text contrast, and WCAG non-text contrast for chart series.
+
+Glacier is a locked low-hue palette, so multi-series charts must not rely on colour alone: pair series colour with direct labels, markers, annotations, or patterns. Every series token still meets 3:1 contrast against the canvas and surface.
 
 ## Primitives
 
@@ -122,8 +125,8 @@ import {
 ## Interaction and accessibility
 
 - `:focus-visible` outlines are always visible; segmented-control radios receive a visible outline on their label via `input:focus-visible + span`.
-- Hover, active, and disabled states are defined for buttons, pills, segmented options, selects, and search fields.
+- Hover, active, and disabled states are defined for buttons, pills, segmented options, selects, and search fields. Focus styling consumes the shared `--dd-focus-ring` token.
 - `prefers-reduced-motion` removes transitions/animations, including the loading spinner.
 - Provider/status colours and essential text tokens are tested for WCAG AA contrast; chart series are tested for 3:1 non-text contrast.
 - Tables collapse secondary columns at phone widths (≤680 px); primary columns remain readable and wrappers scroll horizontally rather than overflowing the document.
-- Primitives are checked at 390 px, 1024 px, and 1440 px widths.
+- Responsive layout is verified in Chromium QA at 390 px, 1024 px, and 1440 px widths; DataTable secondary columns collapse at phone widths (≤680 px).

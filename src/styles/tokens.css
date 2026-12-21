@@ -63,7 +63,7 @@
     0 24px 44px -32px color-mix(in srgb, var(--dd-ink) 28%, transparent);
   --dd-shadow-plate: 0 38px 70px -36px color-mix(in srgb, var(--dd-tile-to) 72%, transparent);
   --dd-shadow-popover: 0 18px 38px -18px color-mix(in srgb, var(--dd-ink) 34%, transparent);
-  --dd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--dd-accent-bright) 55%, transparent);
+  --dd-focus-ring: 2px solid var(--dd-accent-deep);
 
   /* DataDeke mark */
   --dd-brand-deke: #006b6e;

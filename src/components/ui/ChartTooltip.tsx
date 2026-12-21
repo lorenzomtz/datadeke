@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cx } from './cx';
 
 export interface ChartTooltipItem {
+  key?: string | number;
   label: ReactNode;
   value: ReactNode;
   color?: string;
@@ -19,7 +20,7 @@ export function ChartTooltip({ title, items, className }: ChartTooltipProps) {
       <p className="dd-chart-tooltip__title">{title}</p>
       <ul className="dd-chart-tooltip__items">
         {items.map((item, index) => (
-          <li className="dd-chart-tooltip__item" key={`${String(item.label)}-${index}`}>
+          <li className="dd-chart-tooltip__item" key={item.key ?? index}>
             {item.color && (
               <span
                 className="dd-chart-tooltip__swatch"

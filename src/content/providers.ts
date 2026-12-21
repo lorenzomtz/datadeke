@@ -1,5 +1,7 @@
+export type ProviderId = 'moneypuck' | 'naturalstattrick' | 'onice' | 'pucknightly';
+
 export interface PublicModelProvider {
-  id: string;
+  id: ProviderId;
   name: string;
   url: string;
   summary: string;

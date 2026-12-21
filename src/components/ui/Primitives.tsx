@@ -1,8 +1,13 @@
 import { useEffect, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import type { ProviderId } from '../../content/providers';
 import { cx } from './cx';
 
 export type ButtonVariant = 'primary' | 'ghost' | 'danger';
 export type ControlSize = 'sm' | 'md';
+
+function buttonClasses(variant: ButtonVariant, size: ControlSize, className?: string): string {
+  return cx('button', `button--${variant}`, size === 'sm' && 'button--sm', className);
+}
 
 type ButtonBaseProps = {
   variant?: ButtonVariant;
@@ -23,11 +28,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    <button
-      type={type}
-      className={cx('button', `button--${variant}`, size === 'sm' && 'button--sm', className)}
-      {...rest}
-    >
+    <button type={type} className={buttonClasses(variant, size, className)} {...rest}>
       {children}
     </button>
   );
@@ -44,7 +45,7 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   return (
-    <a className={cx('button', `button--${variant}`, size === 'sm' && 'button--sm', className)} {...rest}>
+    <a className={buttonClasses(variant, size, className)} {...rest}>
       {children}
     </a>
   );
@@ -126,10 +127,7 @@ export type BadgeTone =
   | 'warning'
   | 'danger'
   | 'unavailable'
-  | 'provider-moneypuck'
-  | 'provider-naturalstattrick'
-  | 'provider-onice'
-  | 'provider-pucknightly';
+  | `provider-${ProviderId}`;
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone;
@@ -160,14 +158,14 @@ export function Pill({ selected = false, className, type = 'button', ...rest }: 
 
 export type AvatarSize = 'sm' | 'md' | 'lg';
 
-function useImageFallback(src?: string): [boolean, () => void] {
+function useImageFallback(src?: string): { failed: boolean; markFailed: () => void } {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
   }, [src]);
 
-  return [failed, () => setFailed(true)];
+  return { failed, markFailed: () => setFailed(true) };
 }
 
 function initialsFor(name: string): string {
@@ -178,6 +176,36 @@ function initialsFor(name: string): string {
   return `${first}${last}`.toUpperCase() || '?';
 }
 
+interface ImageFallbackProps {
+  src?: string;
+  alt: string;
+  className: string;
+  imageClassName: string;
+  fallbackClassName: string;
+  fallback: ReactNode;
+}
+
+function ImageFallback({
+  src,
+  alt,
+  className,
+  imageClassName,
+  fallbackClassName,
+  fallback,
+}: ImageFallbackProps) {
+  const { failed, markFailed } = useImageFallback(src);
+
+  if (src && !failed) {
+    return <img className={cx(className, imageClassName)} src={src} alt={alt} onError={markFailed} />;
+  }
+
+  return (
+    <span className={cx(className, fallbackClassName)} role="img" aria-label={alt}>
+      {fallback}
+    </span>
+  );
+}
+
 export interface AvatarProps {
   name: string;
   src?: string;
@@ -186,17 +214,15 @@ export interface AvatarProps {
 }
 
 export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
-  const [failed, fail] = useImageFallback(src);
-  const classes = cx('dd-avatar', `dd-avatar--${size}`, className);
-
-  if (src && !failed) {
-    return <img className={cx(classes, 'dd-avatar__image')} src={src} alt={name} onError={fail} />;
-  }
-
   return (
-    <span className={cx(classes, 'dd-avatar--fallback')} role="img" aria-label={name}>
-      {initialsFor(name)}
-    </span>
+    <ImageFallback
+      src={src}
+      alt={name}
+      className={cx('dd-avatar', `dd-avatar--${size}`, className)}
+      imageClassName="dd-avatar__image"
+      fallbackClassName="dd-avatar--fallback"
+      fallback={initialsFor(name)}
+    />
   );
 }
 
@@ -209,16 +235,14 @@ export interface TeamLogoProps {
 }
 
 export function TeamLogo({ abbr, name, src, size = 'md', className }: TeamLogoProps) {
-  const [failed, fail] = useImageFallback(src);
-  const classes = cx('dd-team-logo', `dd-team-logo--${size}`, className);
-
-  if (src && !failed) {
-    return <img className={cx(classes, 'dd-team-logo__image')} src={src} alt={`${name} logo`} onError={fail} />;
-  }
-
   return (
-    <span className={cx(classes, 'dd-team-logo--fallback')} role="img" aria-label={`${name} logo`}>
-      {abbr.toUpperCase()}
-    </span>
+    <ImageFallback
+      src={src}
+      alt={`${name} logo`}
+      className={cx('dd-team-logo', `dd-team-logo--${size}`, className)}
+      imageClassName="dd-team-logo__image"
+      fallbackClassName="dd-team-logo--fallback"
+      fallback={abbr.toUpperCase()}
+    />
   );
 }

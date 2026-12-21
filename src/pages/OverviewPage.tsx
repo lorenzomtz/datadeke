@@ -1,5 +1,5 @@
 import { BrandMark } from '../components/Brand';
-import { Button, ButtonLink, Card, Eyebrow, SectionHeader } from '../components/ui';
+import { Button, ButtonLink, Card, Chip, Eyebrow, ProviderNotice, SectionHeader } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 import { ROADMAP_URL } from '../lib/pageMeta';
 
@@ -73,7 +73,7 @@ export default function OverviewPage() {
               </svg>
               <div className="brand-plate-top">
                 <span className="plate-label">Brand mark</span>
-                <span className="plate-chip">Hockey Visualizations</span>
+                <Chip className="plate-chip">Hockey Visualizations</Chip>
               </div>
               <div className="brand-lockup">
                 <BrandMark size={136} className="brand-plate-mark" label="DataDeke brand mark" />
@@ -135,7 +135,7 @@ export default function OverviewPage() {
 
           <ul className="provider-grid">
             {PUBLIC_MODEL_PROVIDERS.map((provider, index) => (
-              <li className="provider-card" key={provider.id}>
+              <Card as="li" className="provider-card" key={provider.id}>
                 <div className="provider-top">
                   <span className="provider-index" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
@@ -146,16 +146,15 @@ export default function OverviewPage() {
                   </a>
                 </div>
                 <p>{provider.summary}</p>
-              </li>
+              </Card>
             ))}
           </ul>
 
-          <div className="provider-note">
-            <strong>Attribution stays separate.</strong> DataDeke is an independent project and is not
-            affiliated with or endorsed by these providers. Provider names and marks belong to their
-            respective owners, and each integration follows that provider’s published terms and access
-            rules.
-          </div>
+          <ProviderNotice provider="Attribution stays separate.">
+            DataDeke is an independent project and is not affiliated with or endorsed by these providers.
+            Provider names and marks belong to their respective owners, and each integration follows that
+            provider’s published terms and access rules.
+          </ProviderNotice>
         </div>
       </section>
     </>

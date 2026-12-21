@@ -6,6 +6,8 @@
  */
 export const SITE_NAME = 'DataDeke';
 export const SITE_TAGLINE = 'Hockey Visualizations';
+export const REPO_URL = 'https://github.com/lorenzomtz/datadeke';
+export const ROADMAP_URL = `${REPO_URL}/issues`;
 export const SITE_DESCRIPTION =
   'DataDeke is an independent hockey analytics workspace for exploring public expected-goals models across all 32 NHL teams.';
 
@@ -18,15 +20,16 @@ export const SOCIAL_IMAGE = {
 
 export interface PageDefinition {
   name: string;
+  route: string;
   description?: string;
 }
 
 export const PAGE_CATALOG = {
-  overview: { name: 'Overview' },
-  shotLab: { name: 'Shot Lab' },
-  players: { name: 'Players' },
-  standings: { name: 'Standings' },
-  modelHub: { name: 'Model Hub' },
+  overview: { name: 'Overview', route: '/overview' },
+  shotLab: { name: 'Shot Lab', route: '/shot-lab' },
+  players: { name: 'Players', route: '/players' },
+  standings: { name: 'Standings', route: '/standings' },
+  modelHub: { name: 'Model Hub', route: '/models' },
 } as const satisfies Record<string, PageDefinition>;
 
 export type PageKey = keyof typeof PAGE_CATALOG;

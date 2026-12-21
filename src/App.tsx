@@ -6,12 +6,8 @@ import { resolveHashRoute } from './lib/router';
 import OverviewPage from './pages/OverviewPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 
-function readPage(): PageKey {
-  return resolveHashRoute(window.location.hash).page;
-}
-
 export default function App() {
-  const [page, setPage] = useState<PageKey>(readPage);
+  const [page, setPage] = useState<PageKey>(() => resolveHashRoute(window.location.hash).page);
 
   useEffect(() => {
     const syncRoute = () => {
@@ -29,7 +25,7 @@ export default function App() {
 
   useEffect(() => {
     applyPageMetadata(page);
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [page]);
 
   return (

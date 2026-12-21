@@ -25,14 +25,16 @@ export interface PageDefinition {
 }
 
 export const PAGE_CATALOG = {
-  overview: { name: 'Overview', route: '/overview' },
-  shotLab: { name: 'Shot Lab', route: '/shot-lab' },
-  players: { name: 'Players', route: '/players' },
-  standings: { name: 'Standings', route: '/standings' },
-  modelHub: { name: 'Model Hub', route: '/models' },
+  overview: { name: 'Overview', route: '#/overview' },
+  shotLab: { name: 'Shot Lab', route: '#/shot-lab' },
+  players: { name: 'Players', route: '#/players' },
+  standings: { name: 'Standings', route: '#/standings' },
+  modelHub: { name: 'Model Hub', route: '#/models' },
 } as const satisfies Record<string, PageDefinition>;
 
 export type PageKey = keyof typeof PAGE_CATALOG;
+
+export const PAGE_KEYS = Object.keys(PAGE_CATALOG) as PageKey[];
 
 export const DEFAULT_PAGE: PageKey = 'overview';
 

@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import packageJson from '../package.json';
 import App from './App';
 
 function navigateTo(hash: string): void {
@@ -43,7 +44,7 @@ describe('App shell and routing', () => {
     const sidebar = screen.getByLabelText('Workspace sidebar');
     expect(sidebar.textContent).toContain('No snapshot yet');
     expect(sidebar.textContent).toContain('4 public models');
-    expect(sidebar.textContent).toContain('v0.1.0');
+    expect(sidebar.textContent).toContain(`v${packageJson.version}`);
   });
 
   it.each([
@@ -64,6 +65,20 @@ describe('App shell and routing', () => {
       .getAllByRole('link')
       .find((link) => link.getAttribute('aria-current') === 'page');
     expect(activeLink?.getAttribute('href')).toBe(hash);
+  });
+
+  it('resets scroll position immediately when the active page changes', async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo;
+    render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
+
+    scrollTo.mockClear();
+    act(() => {
+      navigateTo('#/players');
+    });
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
 
   it('keeps the Standings page copy league-wide', async () => {
@@ -90,7 +105,7 @@ describe('App shell and routing', () => {
     expect(screen.getByRole('status').textContent).toBe('Shot Lab');
   });
 
-  it('normalizes unknown routes to Overview and replaces the invalid URL', async () => {
+  it('normalizes unknown routes to Overview and replaces the invalid hash', async () => {
     window.history.replaceState(null, '', '#/not-a-page');
     render(<App />);
 

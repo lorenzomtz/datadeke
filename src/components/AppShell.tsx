@@ -5,6 +5,7 @@ import { hashForPage } from '../lib/router';
 import {
   DEFAULT_PAGE,
   PAGE_CATALOG,
+  PAGE_KEYS,
   REPO_URL,
   ROADMAP_URL,
   SITE_DESCRIPTION,
@@ -13,8 +14,6 @@ import {
   type PageKey,
 } from '../lib/pageMeta';
 import { Brand } from './Brand';
-
-const PAGE_KEYS = Object.keys(PAGE_CATALOG) as PageKey[];
 
 interface AppShellProps {
   page: PageKey;
@@ -31,6 +30,13 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>): void {
 export default function AppShell({ page, children }: AppShellProps) {
   const metadata = getPageMetadata(page);
   const homeHash = hashForPage(DEFAULT_PAGE);
+  const pageLinks = PAGE_KEYS.map((pageKey, index) => ({
+    key: pageKey,
+    name: PAGE_CATALOG[pageKey].name,
+    href: hashForPage(pageKey),
+    isActive: pageKey === page,
+    index,
+  }));
 
   return (
     <div className="app-shell" id="top">
@@ -46,25 +52,20 @@ export default function AppShell({ page, children }: AppShellProps) {
         <nav className="sidebar-nav" aria-label="Primary">
           <p className="sidebar-label">Workspace</p>
           <ul className="sidebar-nav-list">
-            {PAGE_KEYS.map((pageKey, index) => {
-              const item = PAGE_CATALOG[pageKey];
-              const isActive = pageKey === page;
-
-              return (
-                <li key={pageKey}>
-                  <a
-                    className={`sidebar-nav-link${isActive ? ' is-active' : ''}`}
-                    href={hashForPage(pageKey)}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    <span className="sidebar-nav-index" aria-hidden="true">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span>{item.name}</span>
-                  </a>
-                </li>
-              );
-            })}
+            {pageLinks.map((link) => (
+              <li key={link.key}>
+                <a
+                  className={`sidebar-nav-link${link.isActive ? ' is-active' : ''}`}
+                  href={link.href}
+                  aria-current={link.isActive ? 'page' : undefined}
+                >
+                  <span className="sidebar-nav-index" aria-hidden="true">
+                    {String(link.index + 1).padStart(2, '0')}
+                  </span>
+                  <span>{link.name}</span>
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
 
@@ -101,22 +102,17 @@ export default function AppShell({ page, children }: AppShellProps) {
         </div>
         <nav className="mobile-nav" aria-label="Mobile primary">
           <ul className="mobile-nav-list">
-            {PAGE_KEYS.map((pageKey) => {
-              const item = PAGE_CATALOG[pageKey];
-              const isActive = pageKey === page;
-
-              return (
-                <li key={pageKey}>
-                  <a
-                    className={`mobile-nav-link${isActive ? ' is-active' : ''}`}
-                    href={hashForPage(pageKey)}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    {item.name}
-                  </a>
-                </li>
-              );
-            })}
+            {pageLinks.map((link) => (
+              <li key={link.key}>
+                <a
+                  className={`mobile-nav-link${link.isActive ? ' is-active' : ''}`}
+                  href={link.href}
+                  aria-current={link.isActive ? 'page' : undefined}
+                >
+                  {link.name}
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
       </header>

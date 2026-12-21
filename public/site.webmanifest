@@ -1,0 +1,17 @@
+{
+  "name": "DataDeke",
+  "short_name": "DataDeke",
+  "description": "Hockey visualizations built on public expected-goals models.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F1F5F4",
+  "theme_color": "#132629",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

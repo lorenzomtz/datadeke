@@ -52,8 +52,10 @@ pnpm test      # run Vitest tests
 pnpm typecheck # TypeScript project build check
 ```
 
-The current foundation page is a brand and project landing page. Navigation, league data, model providers,
-and analysis pages arrive in later issues.
+The current app shell provides shareable hash routes for the five pages (`#/overview`, `#/shot-lab`,
+`#/players`, `#/standings`, `#/models`), desktop sidebar and mobile navigation, a shared top bar with team and
+model switcher slots, and a footer. Overview is the landing page; the remaining pages are placeholders until
+their feature milestones land.
 
 ## Brand and metadata
 
@@ -109,16 +111,23 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── og-image.png            # social preview image
 │   └── site.webmanifest        # install metadata
 ├── src/
-│   ├── App.tsx                 # foundation landing page
+│   ├── App.tsx                 # hash route state + page rendering
 │   ├── main.tsx                # React entry, font imports, global styles
-│   ├── components/Brand.tsx    # BrandMark + Brand wordmark
+│   ├── components/
+│   │   ├── AppShell.tsx        # sidebar, mobile nav, top bar, footer
+│   │   └── Brand.tsx           # BrandMark + Brand wordmark
 │   ├── content/providers.ts    # public model provider links/summaries
 │   ├── lib/
 │   │   ├── documentMeta.ts     # runtime page-scoped metadata adapter
 │   │   ├── documentMeta.test.ts
 │   │   ├── pageMeta.ts         # site metadata, page catalog, build placeholder resolver
-│   │   └── pageMeta.test.ts
-│   └── styles/global.css       # Glacier tokens, landing page, responsive layout
+│   │   ├── pageMeta.test.ts
+│   │   ├── router.ts           # canonical hash route resolution
+│   │   └── router.test.ts
+│   ├── pages/
+│   │   ├── OverviewPage.tsx    # brand, principles, and provider landing content
+│   │   └── PlaceholderPage.tsx # in-progress page content for upcoming milestones
+│   └── styles/global.css       # Glacier tokens, app shell, responsive layout
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── tsconfig*.json

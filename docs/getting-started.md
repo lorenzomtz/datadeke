@@ -33,6 +33,7 @@ pnpm build     # TypeScript check + production build into dist/
 pnpm preview   # preview the production build at http://localhost:4173
 pnpm test      # Vitest suite
 pnpm typecheck # TypeScript project build check
+pnpm check     # tests, typecheck, and production build (CI parity)
 ```
 
 Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land.

@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "description": "DataDeke — hockey visualizations built on public expected-goals models",
   "scripts": {
@@ -11,6 +14,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
+    "check": "pnpm test && pnpm typecheck && pnpm build",
+    "hooks:install": "git config core.hooksPath .githooks",
     "data": "node scripts/sync-data.mjs"
   },
   "dependencies": {

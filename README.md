@@ -55,10 +55,29 @@ pnpm build        # type-check and production build
 pnpm preview      # preview the production build at http://localhost:4173
 pnpm test         # Vitest suite
 pnpm typecheck    # TypeScript project check
+pnpm check        # run test, typecheck, and build together (CI parity)
+pnpm hooks:install # opt in to the pre-commit hook that runs pnpm check
 ```
 
 See [Getting Started](docs/getting-started.md) for the full clone-to-sync walkthrough, cache/reset options,
 asset handling, and troubleshooting.
+
+## Local checks and CI
+
+Run the same aggregate check locally before opening a pull request:
+
+```bash
+pnpm check
+```
+
+`pnpm check` runs `pnpm test`, `pnpm typecheck`, and `pnpm build` in that order and fails on the first red
+check. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every
+pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`, uses
+Node.js 20 from `.nvmrc`, and uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`).
+
+The pre-commit hook is opt-in. Run `pnpm hooks:install` once per clone to point Git at `.githooks/`; the
+`pre-commit` hook then runs `pnpm check` before each commit. You can bypass it for a work-in-progress commit
+with `git commit --no-verify`.
 
 ## Public model providers
 
@@ -161,7 +180,12 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 ├── .github/
 │   ├── pull_request_template.md      # issue-linked PR body (Summary, Evidence, Merge Danger)
 │   ├── scripts/issue-resolution.mjs  # comment on linked issues after merge (+ test)
-│   └── workflows/issue-resolution.yml
+│   └── workflows/
+│       ├── ci.yml                    # pull-request/main check gate (pnpm check)
+│       └── issue-resolution.yml
+├── .githooks/pre-commit              # opt-in hook running pnpm check
+├── .nvmrc                            # pinned Node.js major (20)
+├── CODING_STANDARDS.md               # review-only judgement calls
 ├── CONTRIBUTING.md                   # workflow, standards, adding provider adapters
 ├── docs/
 │   ├── agents/                       # issue tracker, triage labels, domain docs guidance
@@ -215,9 +239,9 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 Work is organized into six milestones in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues):
 
 1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
-   system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), and docs (#7) are complete.
-   Derived analytics plumbing (#6), the league-wide team switcher (#4), and platform guardrails such as CI and
-   responsive checks (#38–#40) remain.
+   system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
+   (#40), and CI/check guardrails (#38) are complete. Derived analytics plumbing (#6), the league-wide team
+   switcher (#4), and responsive smoke checks (#39) remain.
 2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
    Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
    cross-model comparison (#15) remain.

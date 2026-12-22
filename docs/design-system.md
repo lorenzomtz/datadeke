@@ -127,6 +127,7 @@ import {
 - `:focus-visible` outlines are always visible; segmented-control radios receive a visible outline on their label via `input:focus-visible + span`.
 - Hover, active, and disabled states are defined for buttons, pills, segmented options, selects, and search fields. Focus styling consumes the shared `--dd-focus-ring` token.
 - `prefers-reduced-motion` removes transitions/animations, including the loading spinner.
+- The shell `TeamSwitcher` follows the WAI-ARIA menu-button pattern with searchable options, roving focus, arrow/Home/End/Enter/Escape keyboard support, outside-click close, focus return, and shared `TeamLogo`, `SearchField`, `Badge`, and `--dd-focus-ring` states.
 - Provider/status colours and essential text tokens are tested for WCAG AA contrast; chart series are tested for 3:1 non-text contrast.
 - Tables collapse secondary columns at phone widths (≤680 px); primary columns remain readable and wrappers scroll horizontally rather than overflowing the document.
 - Responsive layout is verified by the committed Playwright suite (`pnpm test:browser`) against the app and the `design-system.html` preview at 390 px, 1024 px, and 1440 px widths; DataTable secondary columns collapse at phone widths (≤680 px). The suite also covers keyboard-focus outlines, reduced-motion spinner behavior, and console errors from shared primitives.

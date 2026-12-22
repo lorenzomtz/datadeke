@@ -1,10 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-
-const VIEWPORTS = [
-  { name: 'phone', width: 390, height: 844 },
-  { name: 'tablet', width: 1024, height: 768 },
-  { name: 'desktop', width: 1440, height: 900 },
-] as const;
+import { expect, test, type Locator } from '@playwright/test';
+import { VIEWPORTS, collectPageErrors, expectNoDocumentOverflow } from './helpers';
 
 const PAGES = [
   { name: 'Overview', route: 'overview', heading: /Public models/i },
@@ -15,37 +10,6 @@ const PAGES = [
 ] as const;
 
 const PAGE_LINKS = PAGES.map((page) => ({ name: page.name, href: `#/${page.route}` }));
-
-function collectPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') {
-      errors.push(`console: ${message.text()}`);
-    }
-  });
-  page.on('pageerror', (error) => {
-    errors.push(`pageerror: ${error.message}`);
-  });
-  return errors;
-}
-
-async function expectNoDocumentOverflow(page: Page): Promise<void> {
-  const metrics = await page.evaluate(() => {
-    const root = document.documentElement;
-    return {
-      rootClientWidth: root.clientWidth,
-      rootScrollWidth: root.scrollWidth,
-      bodyScrollWidth: document.body.scrollWidth,
-    };
-  });
-
-  expect(metrics.rootScrollWidth, 'documentElement horizontal overflow').toBeLessThanOrEqual(
-    metrics.rootClientWidth,
-  );
-  expect(metrics.bodyScrollWidth, 'body horizontal overflow').toBeLessThanOrEqual(
-    metrics.rootClientWidth,
-  );
-}
 
 async function expectNavLinks(nav: Locator): Promise<void> {
   const links = nav.getByRole('link');

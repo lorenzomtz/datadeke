@@ -1,0 +1,278 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import leagueJson from '../../public/data/league.json';
+import type {
+  LeagueIndex,
+  ProviderMeta,
+  ProviderSnapshot,
+  ProviderTeamRecord,
+} from '../types/data';
+import type { LeagueDataSource } from '../lib/leagueData';
+import { TEAM_STORAGE_KEY } from '../lib/teamSelection';
+import { TeamProvider, useTeamContext, useTeamScopedState } from './TeamContext';
+
+const baseLeague = leagueJson as unknown as LeagueIndex;
+
+const moneypuckMeta: ProviderMeta = {
+  providerId: 'moneypuck',
+  name: 'MoneyPuck',
+  status: 'available',
+  reason: null,
+  modelVersion: 'money-model-1',
+  syncedAt: '2026-12-22T12:00:00.000Z',
+  capabilities: {
+    shotLevel: true,
+    team: true,
+    skater: true,
+    goalie: true,
+    gameLog: true,
+    situation: true,
+    periodSplits: true,
+  },
+  attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+  href: 'providers/moneypuck.json',
+};
+
+const pucknightlyMeta: ProviderMeta = {
+  ...moneypuckMeta,
+  providerId: 'pucknightly',
+  name: 'Puck Nightly',
+  modelVersion: 'nightly-model-2',
+  attribution: { text: 'Source: Puck Nightly (pucknightly.com)', url: 'https://pucknightly.com/' },
+  href: 'providers/pucknightly.json',
+};
+
+function teamRecord(
+  meta: ProviderMeta,
+  teamAbbrev: string,
+  xgFor: number,
+  xgAgainst: number,
+): ProviderTeamRecord {
+  return {
+    providerId: meta.providerId,
+    modelVersion: meta.modelVersion ?? 'unknown',
+    syncedAt: meta.syncedAt ?? '2026-12-22T12:00:00.000Z',
+    attribution: meta.attribution,
+    teamAbbrev,
+    xgFor,
+    xgAgainst,
+  };
+}
+
+function snapshotFor(meta: ProviderMeta, records: ProviderTeamRecord[]): ProviderSnapshot {
+  return {
+    schemaVersion: 1,
+    season: baseLeague.season,
+    providerId: meta.providerId,
+    modelVersion: meta.modelVersion ?? 'unknown',
+    syncedAt: meta.syncedAt ?? '2026-12-22T12:00:00.000Z',
+    capabilities: meta.capabilities!,
+    attribution: meta.attribution,
+    teams: records,
+    games: [],
+    skaters: [],
+    goalies: [],
+    shots: [],
+  };
+}
+
+const leagueWithProviders: LeagueIndex = {
+  ...baseLeague,
+  providers: [moneypuckMeta, pucknightlyMeta],
+};
+
+const snapshots = {
+  moneypuck: snapshotFor(moneypuckMeta, [teamRecord(moneypuckMeta, 'EDM', 60, 40)]),
+  pucknightly: snapshotFor(pucknightlyMeta, [teamRecord(pucknightlyMeta, 'EDM', 30, 70)]),
+};
+
+function createDataSource(overrides: Partial<LeagueDataSource> = {}): LeagueDataSource {
+  return {
+    loadLeague: vi.fn(async () => leagueWithProviders),
+    loadProvider: vi.fn(async (meta: ProviderMeta) => snapshots[meta.providerId as keyof typeof snapshots]),
+    ...overrides,
+  };
+}
+
+function wrapperFor(
+  source: LeagueDataSource,
+  activeModelId?: string | null,
+): ({ children }: { children: ReactNode }) => ReactNode {
+  return function Wrapper({ children }) {
+    return (
+      <TeamProvider dataSource={source} activeModelId={activeModelId}>
+        {children}
+      </TeamProvider>
+    );
+  };
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('TeamProvider', () => {
+  it('loads all 32 teams, groups them, and selects a persisted default', async () => {
+    const source = createDataSource();
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    expect(result.current.status).toBe('loading');
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    expect(source.loadLeague).toHaveBeenCalledTimes(1);
+    expect(result.current.directory?.teams).toHaveLength(32);
+    expect(result.current.directory?.groups).toHaveLength(4);
+    expect(result.current.selectedTeamAbbrev).toBe('ANA');
+    expect(result.current.selectedTeam?.team.name).toBe('Anaheim Ducks');
+    expect(result.current.directory?.snapshotDate).toBe(baseLeague.snapshotDate);
+    await waitFor(() => expect(window.location.search).toBe('?team=ANA'));
+    expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('ANA');
+  });
+
+  it('restores selection from URL query over localStorage and persists on change', async () => {
+    window.localStorage.setItem(TEAM_STORAGE_KEY, 'TOR');
+    window.history.replaceState(null, '', '/?team=EDM#/shot-lab');
+    const source = createDataSource();
+    const { result, unmount } = renderHook(() => useTeamContext(), {
+      wrapper: wrapperFor(source),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.selectedTeamAbbrev).toBe('EDM');
+    expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('EDM');
+
+    act(() => result.current.selectTeam('PIT'));
+    expect(result.current.selectedTeamAbbrev).toBe('PIT');
+    expect(result.current.selectedTeam?.team.name).toBe('Pittsburgh Penguins');
+    expect(window.location.search).toBe('?team=PIT');
+    expect(window.location.hash).toBe('#/shot-lab');
+    expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('PIT');
+
+    unmount();
+    const reloaded = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+    await waitFor(() => expect(reloaded.result.current.status).toBe('ready'));
+    expect(reloaded.result.current.selectedTeamAbbrev).toBe('PIT');
+  });
+
+  it('resets player selection and team-scoped state when the team changes', async () => {
+    const source = createDataSource();
+    const { result } = renderHook(
+      () => ({
+        team: useTeamContext(),
+        filter: useTeamScopedState('default-filter'),
+        player: useTeamScopedState<number | null>(null),
+      }),
+      { wrapper: wrapperFor(source) },
+    );
+
+    await waitFor(() => expect(result.current.team.status).toBe('ready'));
+    act(() => {
+      result.current.team.setSelectedPlayerId(8478402);
+      result.current.filter[1]('oilers-filter');
+      result.current.player[1](8478402);
+    });
+    expect(result.current.team.selectedPlayerId).toBe(8478402);
+    expect(result.current.filter[0]).toBe('oilers-filter');
+    expect(result.current.player[0]).toBe(8478402);
+
+    act(() => result.current.team.selectTeam('EDM'));
+    expect(result.current.team.selectedPlayerId).toBeNull();
+    expect(result.current.filter[0]).toBe('default-filter');
+    expect(result.current.player[0]).toBeNull();
+    expect(result.current.team.teamChangeVersion).toBeGreaterThan(0);
+  });
+
+  it('loads active-model xG shares and updates when the active model changes or is missing', async () => {
+    const source = createDataSource();
+    let model: string | null = 'moneypuck';
+    function Wrapper({ children }: { children: ReactNode }) {
+      return (
+        <TeamProvider dataSource={source} activeModelId={model}>
+          {children}
+        </TeamProvider>
+      );
+    }
+    const { result, rerender } = renderHook(() => useTeamContext(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.activeModel).toMatchObject({
+      providerId: 'moneypuck',
+      modelVersion: 'money-model-1',
+      valuesAvailable: true,
+    });
+    expect(
+      result.current.directory?.teams.find((entry) => entry.team.abbrev === 'EDM')?.xgShare,
+    ).toBe(0.6);
+
+    model = 'pucknightly';
+    rerender();
+    await waitFor(() =>
+      expect(result.current.activeModel?.providerId).toBe('pucknightly'),
+    );
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.activeModel?.modelVersion).toBe('nightly-model-2');
+    expect(
+      result.current.directory?.teams.find((entry) => entry.team.abbrev === 'EDM')?.xgShare,
+    ).toBe(0.3);
+
+    model = null;
+    rerender();
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
+    expect(result.current.activeModel).toBeNull();
+    expect(
+      result.current.directory?.teams.find((entry) => entry.team.abbrev === 'EDM')?.xgShare,
+    ).toBeNull();
+
+    model = 'missing-provider';
+    rerender();
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
+    expect(result.current.activeModel).toBeNull();
+  });
+
+  it('does not fetch provider data for a model without team capability', async () => {
+    const noTeamMeta: ProviderMeta = {
+      ...moneypuckMeta,
+      capabilities: { ...moneypuckMeta.capabilities!, team: false },
+    };
+    const source = createDataSource({
+      loadLeague: vi.fn(async () => ({ ...leagueWithProviders, providers: [noTeamMeta] })),
+    });
+    const { result } = renderHook(() => useTeamContext(), {
+      wrapper: wrapperFor(source, 'moneypuck'),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
+    expect(source.loadProvider).not.toHaveBeenCalled();
+    expect(result.current.activeModel).toMatchObject({
+      providerId: 'moneypuck',
+      supportsTeamXg: false,
+      valuesAvailable: false,
+    });
+    expect(
+      result.current.directory?.teams.find((entry) => entry.team.abbrev === 'EDM')?.xgShare,
+    ).toBeNull();
+  });
+
+  it('surfaces league load errors and can retry', async () => {
+    const loadLeague = vi
+      .fn<LeagueDataSource['loadLeague']>()
+      .mockRejectedValueOnce(new Error('snapshot offline'))
+      .mockResolvedValueOnce(leagueWithProviders);
+    const source = createDataSource({ loadLeague });
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.error).toBe('snapshot offline');
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.selectedTeamAbbrev).toBe('ANA');
+  });
+});

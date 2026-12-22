@@ -1,0 +1,95 @@
+import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
+
+export interface LeagueDataSource {
+  loadLeague(signal?: AbortSignal): Promise<LeagueIndex>;
+  loadProvider(meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot>;
+}
+
+export interface FetchLeagueDataSourceOptions {
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isLeagueIndex(value: unknown): value is LeagueIndex {
+  return (
+    isObject(value) &&
+    typeof value.schemaVersion === 'number' &&
+    typeof value.season === 'string' &&
+    typeof value.snapshotDate === 'string' &&
+    Array.isArray(value.teams) &&
+    Array.isArray(value.standings) &&
+    Array.isArray(value.providers)
+  );
+}
+
+function isProviderSnapshot(value: unknown): value is ProviderSnapshot {
+  return (
+    isObject(value) &&
+    value.schemaVersion === 1 &&
+    typeof value.providerId === 'string' &&
+    typeof value.modelVersion === 'string' &&
+    typeof value.syncedAt === 'string' &&
+    isObject(value.capabilities) &&
+    isObject(value.attribution) &&
+    Array.isArray(value.teams) &&
+    Array.isArray(value.games) &&
+    Array.isArray(value.skaters) &&
+    Array.isArray(value.goalies)
+  );
+}
+
+async function fetchJson(
+  fetchImpl: typeof fetch,
+  url: string,
+  label: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const response = await fetchImpl(url, { signal });
+  if (!response.ok) {
+    throw new Error(`Could not load ${label} (HTTP ${response.status}).`);
+  }
+  return response.json();
+}
+
+export function createFetchLeagueDataSource({
+  baseUrl = '/data/',
+  fetchImpl = fetch,
+}: FetchLeagueDataSourceOptions = {}): LeagueDataSource {
+  const root = baseUrl.replace(/\/+$/, '');
+
+  return {
+    async loadLeague(signal) {
+      const payload = await fetchJson(
+        fetchImpl,
+        `${root}/league.json`,
+        'the league snapshot',
+        signal,
+      );
+      if (!isLeagueIndex(payload)) {
+        throw new Error('The league snapshot payload is malformed.');
+      }
+      return payload;
+    },
+
+    async loadProvider(meta, signal) {
+      if (!meta.href) {
+        throw new Error(`Provider ${meta.providerId} has no delivered snapshot file.`);
+      }
+      const href = meta.href.replace(/^\/+/, '');
+      const payload = await fetchJson(
+        fetchImpl,
+        `${root}/${href}`,
+        `the ${meta.name} provider snapshot`,
+        signal,
+      );
+      if (!isProviderSnapshot(payload)) {
+        throw new Error(`The ${meta.name} provider snapshot payload is malformed.`);
+      }
+      return payload;
+    },
+  };
+}

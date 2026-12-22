@@ -9,15 +9,17 @@ DataDeke consumes public expected-goals models. It does not fit, train, tune, ca
 ```text
 index.html
   └─ src/main.tsx                 # React entry (shared styles imported from src/styles/entry.ts)
-       └─ App.tsx                 # hash Route state, Page metadata, scroll reset
-            ├─ AppShell           # sidebar/mobile nav, top bar slots, footer
+       └─ App.tsx                 # hash Route state, Page metadata, scroll reset, TeamProvider
+            ├─ AppShell           # sidebar/mobile nav, TeamSwitcher, model slot, footer
+            ├─ TeamContextBar     # selected team summary on team-context Pages
             └─ Page component
                  ├─ OverviewPage  # live landing Page
                  └─ PlaceholderPage for Shot Lab, Players, Standings, Model Hub
 ```
 
 - **Pages and Routes:** `src/lib/pageMeta.ts` owns the Page catalog, Site metadata, titles in the `{Page} · DataDeke` convention, and build-time `%DD_*%` metadata placeholders. `src/lib/router.ts` resolves canonical hash Routes and normalizes unknown routes to Overview.
-- **Shell:** `src/components/AppShell.tsx` provides the desktop sidebar, mobile navigation, shared top bar with team/model switcher slots, skip link, live Page announcement, and footer. All data views default to all 32 NHL teams; there is no tracked-team shortlist.
+- **Shell:** `src/components/AppShell.tsx` provides the desktop sidebar, mobile navigation, shared top bar with the league-wide TeamSwitcher and model slot, skip link, live Page announcement, and footer. All data views keep all 32 NHL teams in scope; every club is first-class.
+- **Team context:** `src/context/TeamContext.tsx` loads `public/data/league.json`, builds the 32-team directory grouped by conference/division, and persists the selected team in `?team=<ABBR>` plus `localStorage` (`datadeke:selected-team`). `TeamSwitcher` provides menu-button semantics, search by full name/common name/abbreviation, keyboard navigation, Escape/outside-click close, and focus return. `TeamXgBadge` displays the active provider's team xG share, model version, required credit, and sync date when team values are available, otherwise a neutral `—`. Overview, Shot Lab, and Players consume the selected team (`TeamContextBar`); Standings and Model Hub remain league-wide. Team changes clear `selectedPlayerId` and reset Page-local state created with `useTeamScopedState`.
 - **Design system:** `src/styles/tokens.css` defines the locked Glacier palette and typography tokens; `src/components/ui/` contains shared primitives documented in [Design System](design-system.md). Pages use those primitives instead of Page-specific clones.
 - **Document metadata:** `src/lib/documentMeta.ts` applies runtime title, description, Open Graph, and Twitter text per Page. `index.html` carries the static markup and placeholders resolved by the Vite plugin in `vite.config.ts`.
 
@@ -73,7 +75,7 @@ The Provider registry is the single source of truth for provider identity, model
 
 - **Canonical registry:** `src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`.
 - **Capabilities:** `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits`. Capability flags drive UI availability and labels through `CAPABILITY_LABELS` and `getEnabledCapabilities()`; they also determine which snapshot record arrays may contain data.
-- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields.
+- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields. `TeamProvider` accepts an `activeModelId` prop for the active-model selector (#13); until then it derives the default available provider from `league.json`.
 - **Provider status:** resolved from enabled providers and credential availability as `enabled`, `configured`, `unconfigured`, or `disabled`. `pnpm data --status` prints status, Capabilities, attribution, and credential locations without credential values.
 - **Capability gating:** the registry, CLI, and fixtures currently drive Capability labels and unavailable states. Once active-model selection lands (#13), if the active provider lacks a Capability, the affected Page will show an unavailable state and, where useful, an action to switch models. DataDeke never fills missing Capability values from another provider.
 - **Adapter contract:** adapters expose `XgProvider.sync(config)` (or the legacy `fetchSnapshot(context)` shape) and return a normalized `ProviderSnapshot` or `{ status: 'unavailable', reason }`. See [Provider Setup](providers.md) and [Contributing](../CONTRIBUTING.md#adding-a-provider-adapter).

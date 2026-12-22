@@ -1,5 +1,6 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import leagueJson from '../public/data/league.json';
 import packageJson from '../package.json';
 import App from './App';
 
@@ -10,14 +11,24 @@ function navigateTo(hash: string): void {
 
 describe('App shell and routing', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     window.history.replaceState(null, '', '/');
     window.scrollTo = vi.fn();
     document.head.innerHTML = '';
     document.title = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => leagueJson,
+      })),
+    );
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('renders the shell chrome and normalizes the initial route to Overview', async () => {
@@ -36,13 +47,20 @@ describe('App shell and routing', () => {
     expect(screen.getByText(/Snapshot · Not synced/)).not.toBeNull();
     expect(document.title).toBe('Overview · DataDeke');
 
-    const teamSlot = document.querySelector('[data-slot="team-switcher"]');
+    const teamButton = await screen.findByRole('button', {
+      name: 'Team: Anaheim Ducks, 17-18-3, 37 pts',
+    });
+    expect(teamButton.textContent).toContain('Team');
+    expect(teamButton.textContent).toContain('Anaheim Ducks');
     const modelSlot = document.querySelector('[data-slot="model-selector"]');
-    expect(teamSlot?.textContent).toContain('All 32 teams');
     expect(modelSlot?.textContent).toContain('Not selected');
 
     const sidebar = screen.getByLabelText('Workspace sidebar');
-    expect(sidebar.textContent).toContain('No snapshot yet');
+    await waitFor(() => expect(sidebar.textContent).toContain('League snapshot loaded'));
+    expect(sidebar.textContent).toContain('All 32 teams');
+    expect(sidebar.textContent).toContain('1344 games');
+    expect(sidebar.textContent).toContain('800 players');
+    expect(sidebar.textContent).toContain(leagueJson.snapshotDate);
     expect(sidebar.textContent).toContain('4 public models');
     expect(sidebar.textContent).toContain(`v${packageJson.version}`);
   });
@@ -145,5 +163,62 @@ describe('App shell and routing', () => {
         '#/models',
       ]);
     }
+  });
+
+  it('shows selected team context on Overview, Shot Lab, and Players but not Standings or Model Hub', async () => {
+    render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
+    await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+
+    for (const hash of ['#/overview', '#/shot-lab', '#/players']) {
+      act(() => {
+        navigateTo(hash);
+      });
+      const bar = screen.getByRole('region', { name: 'Selected team context' });
+      expect(within(bar).getByText('Anaheim Ducks')).not.toBeNull();
+      expect(within(bar).getByText(/17-18-3 · 37 pts/)).not.toBeNull();
+      expect(within(bar).getByText(/League snapshot 2026-12-21/)).not.toBeNull();
+    }
+
+    for (const hash of ['#/standings', '#/models']) {
+      act(() => {
+        navigateTo(hash);
+      });
+      expect(screen.queryByRole('region', { name: 'Selected team context' })).toBeNull();
+    }
+  });
+
+  it('updates team context across team Pages and keeps the selection across route changes', async () => {
+    render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
+    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    fireEvent.click(trigger);
+    const oilers = await screen.findByRole('menuitemradio', { name: /^Edmonton Oilers/ });
+    fireEvent.click(oilers);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+      ).toBeTruthy(),
+    );
+    expect(window.location.search).toBe('?team=EDM');
+    const overviewBar = screen.getByRole('region', { name: 'Selected team context' });
+    expect(within(overviewBar).getByText('Edmonton Oilers')).not.toBeNull();
+
+    act(() => {
+      navigateTo('#/shot-lab');
+    });
+    expect(screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: 'Selected team context' })).getByText(
+        'Edmonton Oilers',
+      ),
+    ).not.toBeNull();
+
+    act(() => {
+      navigateTo('#/standings');
+    });
+    expect(screen.getByText(/League-wide standings, pace, and cut-line insights/i)).not.toBeNull();
+    expect(screen.queryByRole('region', { name: 'Selected team context' })).toBeNull();
   });
 });

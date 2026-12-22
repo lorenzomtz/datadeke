@@ -13,7 +13,9 @@ import {
   getPageMetadata,
   type PageKey,
 } from '../lib/pageMeta';
+import { useTeamContext } from '../context/TeamContext';
 import { Brand } from './Brand';
+import TeamSwitcher from './TeamSwitcher';
 import { Chip } from './ui';
 
 interface AppShellProps {
@@ -29,6 +31,7 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>): void {
 }
 
 export default function AppShell({ page, children }: AppShellProps) {
+  const { status: teamStatus, error: teamError, league } = useTeamContext();
   const metadata = getPageMetadata(page);
   const homeHash = hashForPage(DEFAULT_PAGE);
   const pageLinks = PAGE_KEYS.map((pageKey, index) => ({
@@ -73,15 +76,24 @@ export default function AppShell({ page, children }: AppShellProps) {
         <section className="sidebar-snapshot" aria-label="Data snapshot">
           <div className="sidebar-snapshot-head">
             <span className="sidebar-label">Data snapshot</span>
-            <span className="sidebar-status">
+            <span className="sidebar-status" role="status">
               <span className="status-dot" aria-hidden="true" />
-              Not synced
+              {teamStatus === 'ready' ? 'Loaded' : teamStatus === 'error' ? 'Unavailable' : 'Loading'}
             </span>
           </div>
-          <p className="sidebar-snapshot-title">No snapshot yet</p>
+          <p className="sidebar-snapshot-title">
+            {teamStatus === 'ready'
+              ? 'League snapshot loaded'
+              : teamStatus === 'error'
+                ? 'Snapshot unavailable'
+                : 'Loading league snapshot'}
+          </p>
           <p className="sidebar-snapshot-note">
-            All 32 teams, players, and games are in scope. League data and provider snapshots arrive with the
-            data pipeline.
+            {teamStatus === 'ready' && league
+              ? `All ${league.counts.teams} teams · ${league.counts.games} games · ${league.counts.players} players · Snapshot ${league.snapshotDate}`
+              : teamStatus === 'error'
+                ? (teamError ?? 'The league snapshot could not be loaded.')
+                : 'Loading the league directory, standings, and provider metadata.'}
           </p>
         </section>
 
@@ -131,10 +143,7 @@ export default function AppShell({ page, children }: AppShellProps) {
 
           <div className="topbar-controls">
             <Chip dot>Snapshot · Not synced</Chip>
-            <div className="topbar-slot" data-slot="team-switcher" role="group" aria-label="Team switcher slot">
-              <span className="topbar-slot-label">Team</span>
-              <span className="topbar-slot-value">All 32 teams</span>
-            </div>
+            <TeamSwitcher />
             <div className="topbar-slot" data-slot="model-selector" role="group" aria-label="Active model slot">
               <span className="topbar-slot-label">Model</span>
               <span className="topbar-slot-value">Not selected</span>

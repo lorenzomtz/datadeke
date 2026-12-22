@@ -31,9 +31,9 @@ When a PR is merged, the `issue-resolution` workflow comments on linked issues t
 - **Design system:** Reuse tokens and primitives from `src/styles/` and `src/components/ui/`; do not re-implement buttons, cards, tables, badges, or state panels per Page. Follow [Design System](docs/design-system.md) and accessibility rules.
 - **Metadata:** Page titles follow `{Page} · DataDeke`; resolve Page metadata through `getPageMetadata()` and keep `index.html` placeholders in sync with `src/lib/pageMeta.ts`.
 - **No model fitting or blending:** Do not add xG fitting, training, tuning, calibration, cross-provider averaging, or inferred values for missing fields. Missing Capabilities or fields stay unavailable with a reason.
-- **All 32 teams:** The full league is always in scope; do not add a tracked-team shortlist or hard-coded subset.
+- **All 32 teams:** The full league is always in scope; every NHL club is first-class. Never restrict a data view to a team subset or mock a team list.
 - **Secrets:** Never commit credentials, access keys, `.env.local`, `.env.*` files, `.secrets/`, or provider exports. `.env.example` contains placeholders only. Never use `VITE_*` for secrets.
-- **Tests:** Vitest covers app behavior in `src/**/*.test.{ts,tsx}`, pipeline scripts in `scripts/**/*.test.mjs`, and workflow scripts in `.github/scripts/**/*.test.mjs`. Playwright browser smoke checks live in `e2e/` and target the app plus the `design-system.html` preview at 390 px, 1024 px, and 1440 px. Keep tests at public interfaces and use independent expected values.
+- **Tests:** Vitest covers app behavior in `src/**/*.test.{ts,tsx}`, pipeline scripts in `scripts/**/*.test.mjs`, and workflow scripts in `.github/scripts/**/*.test.mjs`. Playwright browser smoke checks live in `e2e/` and target the app, the league-wide team switcher, and the `design-system.html` preview at 390 px, 1024 px, and 1440 px. Keep tests at public interfaces and use independent expected values.
 - **Checks and review rules:** Run `pnpm check` before opening a PR; see [CODING_STANDARDS.md](CODING_STANDARDS.md) for review-only judgement calls.
 
 ## Adding a provider adapter

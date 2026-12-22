@@ -8,7 +8,7 @@ const PRINCIPLES = [
   {
     index: '01',
     title: 'All 32 teams',
-    body: 'The full league is the default. Every team, player, and game is in scope — from the team switcher to shot-level views — with no shortlist of tracked teams.',
+    body: 'The full league is always in scope. Every team, player, and game is included — from the team switcher to shot-level views — across all 32 NHL clubs.',
   },
   {
     index: '02',

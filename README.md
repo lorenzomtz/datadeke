@@ -8,15 +8,16 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 
 > **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
 > (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
-> template and linkage workflow (#41–#43), developer documentation (#7), and responsive browser smoke checks
-> (#39). Overview is live; Shot Lab, Players, Standings, and Model Hub are Placeholder Pages. Derived analytics
-> (#6), provider adapters (#9–#12), the team switcher (#4), and the analysis Page milestones remain. Track work in
+> template and linkage workflow (#41–#43), developer documentation (#7), responsive browser smoke checks
+> (#39), and the league-wide team switcher (#4). Overview is live; Shot Lab, Players, Standings, and Model Hub
+> are Placeholder Pages. Derived analytics
+> (#6), provider adapters (#9–#12), and the analysis Page milestones remain. Track work in
 > [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
 
-- **All 32 teams.** The full league is always in scope — every team, player, and game. There is no
-  tracked-team shortlist.
+- **All 32 teams.** The full league is always in scope — every team, player, and game. Every NHL club is
+  first-class.
 - **Public models, chosen by the user.** DataDeke works with free, non-paid Public model providers that have
   clear, legitimate access paths. Each view names the active model, version, and sync date.
 - **No blended black box.** Models stay separate. DataDeke does not average providers, invent missing values,
@@ -134,9 +135,13 @@ responsibilities, and Model Hub behavior.
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
 | Model Hub | `#/models` | Placeholder | Provider cards, setup guidance, Capability matrix, active-model selection, attribution/provenance, model comparison |
 
-Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and defaults to all 32 NHL teams.
-When the active provider lacks a Capability, the affected Page shows an unavailable state instead of
-substituting another provider’s values. Page details are in the [Page map](docs/architecture.md#page-map).
+Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and keeps all 32 NHL teams in
+scope. The top-bar Team switcher lists every club grouped by conference/division, supports name/common
+name/abbreviation search, shows current record and points, and adds xG-share badges when the active provider
+has team values. The selected team persists in `?team=<ABBR>` and `localStorage` and drives Overview, Shot Lab,
+and Players; Standings stays league-wide. When the active provider lacks a Capability, the affected Page shows
+an unavailable state instead of substituting another provider’s values. Page details are in the
+[Page map](docs/architecture.md#page-map).
 
 ## Documentation
 
@@ -213,7 +218,9 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── getting-started.md            # clone to running app and synced snapshot
 │   └── providers.md                  # provider setup matrix, terms, attribution, key handling
 ├── e2e/
-│   └── responsive.spec.ts            # Playwright browser smoke checks at 390/1024/1440 px
+│   ├── helpers.ts                    # shared Playwright viewport and console-check helpers
+│   ├── responsive.spec.ts            # Playwright browser smoke checks at 390/1024/1440 px
+│   └── team-switcher.spec.ts         # team menu, keyboard, persistence, and context checks
 ├── public/
 │   ├── data/                         # generated all-32-team split snapshot (manifest, league, teams, players, providers)
 │   ├── favicon.svg                   # DataDeke mark / favicon
@@ -265,8 +272,8 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
 
 1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
-   (#40), CI/check guardrails (#38), and responsive browser smoke checks (#39) are complete. Derived analytics
-   plumbing (#6) and the league-wide team switcher (#4) remain.
+   (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), and the league-wide team switcher
+   (#4) are complete. Derived analytics plumbing (#6) remains.
 2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
    Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
    cross-model comparison (#15) remain.

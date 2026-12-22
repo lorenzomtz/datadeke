@@ -39,7 +39,7 @@ pnpm typecheck       # TypeScript project build check
 pnpm check           # tests, typecheck, build, and browser checks (CI parity)
 ```
 
-Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land.
+Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land. The top-bar Team switcher loads all 32 teams from `public/data/league.json`, supports search, keyboard navigation, and Escape/outside-click close, and persists the selected team in `?team=<ABBR>` and `localStorage`. Overview, Shot Lab, and Players reflect the selected team; Standings stays league-wide.
 
 ## Responsive browser checks
 

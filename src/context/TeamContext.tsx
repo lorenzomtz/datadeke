@@ -1,0 +1,323 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
+import { createFetchLeagueDataSource, type LeagueDataSource } from '../lib/leagueData';
+import {
+  buildTeamDirectory,
+  selectActiveProviderMeta,
+  type TeamDirectory,
+  type TeamModelSummary,
+  type TeamOption,
+} from '../lib/teamDirectory';
+import {
+  readStoredTeam,
+  resolveTeamSelection,
+  teamSelectionUrl,
+  writeStoredTeam,
+} from '../lib/teamSelection';
+import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
+
+export type TeamLoadingStatus = 'loading' | 'ready' | 'error';
+export type ActiveModelStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
+
+export interface TeamContextValue {
+  status: TeamLoadingStatus;
+  error: string | null;
+  league: LeagueIndex | null;
+  directory: TeamDirectory | null;
+  selectedTeamAbbrev: string | null;
+  selectedTeam: TeamOption | null;
+  selectTeam: (abbrev: string) => void;
+  activeModel: TeamModelSummary | null;
+  activeModelStatus: ActiveModelStatus;
+  activeModelError: string | null;
+  selectedPlayerId: number | null;
+  setSelectedPlayerId: Dispatch<SetStateAction<number | null>>;
+  teamChangeVersion: number;
+  retry: () => void;
+}
+
+const TeamContext = createContext<TeamContextValue | null>(null);
+
+interface TeamProviderProps {
+  children: ReactNode;
+  dataSource?: LeagueDataSource;
+  activeModelId?: string | null;
+  storage?: Storage | null;
+}
+
+function defaultStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function TeamProvider({
+  children,
+  dataSource,
+  activeModelId,
+  storage = defaultStorage(),
+}: TeamProviderProps) {
+  const fetchSource = useMemo(() => createFetchLeagueDataSource(), []);
+  const source = dataSource ?? fetchSource;
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const [status, setStatus] = useState<TeamLoadingStatus>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [league, setLeague] = useState<LeagueIndex | null>(null);
+  const [selectedTeamAbbrev, setSelectedTeamAbbrev] = useState<string | null>(null);
+  const selectedTeamAbbrevRef = useRef<string | null>(null);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
+  const [teamChangeVersion, setTeamChangeVersion] = useState(0);
+  const [activeProviderSnapshot, setActiveProviderSnapshot] = useState<ProviderSnapshot | null>(null);
+  const [activeModelStatus, setActiveModelStatus] = useState<ActiveModelStatus>('idle');
+  const [activeModelError, setActiveModelError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStatus('loading');
+    setError(null);
+
+    source
+      .loadLeague(controller.signal)
+      .then((loadedLeague) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setLeague(loadedLeague);
+        setStatus('ready');
+      })
+      .catch((loadError: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setLeague(null);
+        setError(errorMessage(loadError));
+        setStatus('error');
+      });
+
+    return () => controller.abort();
+  }, [source, reloadVersion]);
+
+  const applyTeamSelection = useCallback(
+    (abbrev: string) => {
+      const normalized = abbrev.trim().toUpperCase();
+      if (!normalized || selectedTeamAbbrevRef.current === normalized) {
+        return;
+      }
+
+      selectedTeamAbbrevRef.current = normalized;
+      setSelectedTeamAbbrev(normalized);
+      setSelectedPlayerId(null);
+      setTeamChangeVersion((version) => version + 1);
+      writeStoredTeam(storage, normalized);
+
+      if (typeof window !== 'undefined') {
+        const nextUrl = teamSelectionUrl(window.location, normalized);
+        const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (nextUrl !== currentUrl) {
+          window.history.replaceState(window.history.state, '', nextUrl);
+        }
+      }
+    },
+    [storage],
+  );
+
+  useEffect(() => {
+    if (!league) {
+      return;
+    }
+    const selection = resolveTeamSelection(
+      league.teams,
+      window.location.search,
+      readStoredTeam(storage),
+    );
+    if (selection) {
+      applyTeamSelection(selection.abbrev);
+    }
+  }, [league, storage, applyTeamSelection]);
+
+  useEffect(() => {
+    if (!league) {
+      return;
+    }
+    const handlePopState = () => {
+      const selection = resolveTeamSelection(
+        league.teams,
+        window.location.search,
+        readStoredTeam(storage),
+      );
+      if (selection) {
+        applyTeamSelection(selection.abbrev);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [league, storage, applyTeamSelection]);
+
+  const selectTeam = useCallback(
+    (abbrev: string) => {
+      if (!league) {
+        return;
+      }
+      const normalized = abbrev.trim().toUpperCase();
+      if (!league.teams.some((team) => team.abbrev.toUpperCase() === normalized)) {
+        return;
+      }
+      applyTeamSelection(normalized);
+    },
+    [league, applyTeamSelection],
+  );
+
+  const activeProviderMeta: ProviderMeta | null = useMemo(
+    () => selectActiveProviderMeta(league?.providers ?? [], activeModelId),
+    [league, activeModelId],
+  );
+
+  useEffect(() => {
+    if (!league) {
+      setActiveProviderSnapshot(null);
+      setActiveModelStatus('idle');
+      setActiveModelError(null);
+      return;
+    }
+    if (!activeProviderMeta) {
+      setActiveProviderSnapshot(null);
+      setActiveModelStatus('unavailable');
+      setActiveModelError(null);
+      return;
+    }
+    if (!activeProviderMeta.capabilities?.team || !activeProviderMeta.href) {
+      setActiveProviderSnapshot(null);
+      setActiveModelStatus('unavailable');
+      setActiveModelError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setActiveProviderSnapshot(null);
+    setActiveModelStatus('loading');
+    setActiveModelError(null);
+
+    source
+      .loadProvider(activeProviderMeta, controller.signal)
+      .then((snapshot) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (snapshot.providerId !== activeProviderMeta.providerId) {
+          throw new Error(
+            `Provider snapshot ${snapshot.providerId} does not match active model ${activeProviderMeta.providerId}.`,
+          );
+        }
+        setActiveProviderSnapshot(snapshot);
+        setActiveModelStatus('ready');
+      })
+      .catch((providerError: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setActiveProviderSnapshot(null);
+        setActiveModelError(errorMessage(providerError));
+        setActiveModelStatus('error');
+      });
+
+    return () => controller.abort();
+  }, [league, activeProviderMeta, source]);
+
+  const directory = useMemo(() => {
+    if (!league) {
+      return null;
+    }
+    return buildTeamDirectory(league, {
+      activeProviderMeta,
+      activeProviderSnapshot,
+    });
+  }, [league, activeProviderMeta, activeProviderSnapshot]);
+
+  const selectedTeam = useMemo(
+    () => directory?.teams.find((entry) => entry.team.abbrev === selectedTeamAbbrev) ?? null,
+    [directory, selectedTeamAbbrev],
+  );
+
+  const retry = useCallback(() => {
+    setReloadVersion((version) => version + 1);
+  }, []);
+
+  const value = useMemo<TeamContextValue>(
+    () => ({
+      status,
+      error,
+      league,
+      directory,
+      selectedTeamAbbrev,
+      selectedTeam,
+      selectTeam,
+      activeModel: directory?.activeModel ?? null,
+      activeModelStatus,
+      activeModelError,
+      selectedPlayerId,
+      setSelectedPlayerId,
+      teamChangeVersion,
+      retry,
+    }),
+    [
+      status,
+      error,
+      league,
+      directory,
+      selectedTeamAbbrev,
+      selectedTeam,
+      selectTeam,
+      activeModelStatus,
+      activeModelError,
+      selectedPlayerId,
+      teamChangeVersion,
+      retry,
+    ],
+  );
+
+  return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;
+}
+
+export function useTeamContext(): TeamContextValue {
+  const context = useContext(TeamContext);
+  if (!context) {
+    throw new Error('useTeamContext must be used inside a TeamProvider.');
+  }
+  return context;
+}
+
+export function useTeamScopedState<T>(
+  initialValue: T | (() => T),
+): [T, Dispatch<SetStateAction<T>>] {
+  const { selectedTeamAbbrev, teamChangeVersion } = useTeamContext();
+  const [state, setState] = useState(initialValue);
+  const scopeRef = useRef({ abbrev: selectedTeamAbbrev, version: teamChangeVersion });
+
+  if (
+    scopeRef.current.abbrev !== selectedTeamAbbrev ||
+    scopeRef.current.version !== teamChangeVersion
+  ) {
+    scopeRef.current = { abbrev: selectedTeamAbbrev, version: teamChangeVersion };
+    setState(
+      typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue,
+    );
+  }
+
+  return [state, setState];
+}

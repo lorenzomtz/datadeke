@@ -308,7 +308,8 @@ describe('issue-resolution workflow', () => {
     expect(workflow).toContain('contents: read');
     expect(workflow).toContain('pull-requests: read');
     expect(workflow).toContain('issues: write');
-    expect(workflow).toContain('ref: ${{ github.event.pull_request.base.sha }}');
+    expect(workflow).toContain('ref: ${{ github.event.pull_request.base.ref }}');
+    expect(workflow).not.toContain('github.event.pull_request.base.sha');
     expect(workflow).toContain('persist-credentials: false');
     expect(workflow).not.toContain('github.event.pull_request.head');
   });

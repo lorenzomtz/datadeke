@@ -7,6 +7,7 @@ This guide takes a new contributor from a fresh clone to a running DataDeke work
 - [Node.js](https://nodejs.org/) 22.22.2 or newer
 - [pnpm](https://pnpm.io/) 12 (`packageManager` is pinned in `package.json`)
 - Git
+- Playwright Chromium for browser smoke checks (`pnpm browser:install` downloads it after `pnpm install`)
 
 Check the installed versions:
 
@@ -28,15 +29,30 @@ No provider credentials are required just to start the app. Public-download prov
 ## Run the app
 
 ```bash
-pnpm dev       # Vite development server at http://localhost:5173
-pnpm build     # TypeScript check + production build into dist/
-pnpm preview   # preview the production build at http://localhost:4173
-pnpm test      # Vitest suite
-pnpm typecheck # TypeScript project build check
-pnpm check     # tests, typecheck, and production build (CI parity)
+pnpm dev             # Vite development server at http://localhost:5173
+pnpm build           # TypeScript check + production build into dist/
+pnpm preview         # preview the production build at http://localhost:4173
+pnpm test            # Vitest suite
+pnpm test:browser    # build and run Playwright responsive smoke checks
+pnpm browser:install # one-time Chromium download for browser checks
+pnpm typecheck       # TypeScript project build check
+pnpm check           # tests, typecheck, build, and browser checks (CI parity)
 ```
 
 Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land.
+
+## Responsive browser checks
+
+The committed Playwright suite verifies the app and the `design-system.html` primitive preview in Chromium at 390 px, 1024 px, and 1440 px. It covers document-level horizontal overflow, mobile navigation and desktop sidebar visibility, `DataTable` secondary-column collapse at `≤680 px`, visible `:focus-visible` outlines, reduced-motion loading-spinner behavior, and console errors from shared primitives.
+
+Install Chromium once per machine, then run the suite:
+
+```bash
+pnpm browser:install
+pnpm test:browser
+```
+
+`pnpm test:browser` builds production output before running Playwright; `pnpm check` includes the browser suite after Vitest, typecheck, and build. CI installs Chromium with system dependencies before running `pnpm check`.
 
 ## Configure local settings
 
@@ -110,6 +126,7 @@ Raw NHL responses are cached one file per URL under `.cache/nhl/` by default. Ca
 - **`pnpm data` fails with a validation error** — the error lists every actionable data problem and no output is delivered. Fix or report the data issue; see [Reporting data issues](providers.md#reporting-data-issues).
 - **`offline` sync fails with a cache miss** — populate `.cache/nhl/` with an online run (`pnpm data`) or pass a different `--cache-dir`.
 - **Port already in use** — stop the other process or pass Vite’s `--port` option to `pnpm dev`/`pnpm preview`.
+- **Browser checks cannot find Chromium** — run `pnpm browser:install` once; on Linux CI, use `pnpm exec playwright install --with-deps chromium` so system dependencies are installed too.
 - **Build metadata points at localhost** — set `VITE_SITE_URL` in `.env.local` or the build environment before `pnpm build`.
 
 ## Next steps

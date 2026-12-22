@@ -26,5 +26,13 @@ export default defineConfig(({ mode }) => {
       port: 4173,
       host: true,
     },
+    build: {
+      rollupOptions: {
+        input: {
+          main: 'index.html',
+          designSystem: 'design-system.html',
+        },
+      },
+    },
   };
 });

@@ -8,3 +8,6 @@ dist
 *.key
 .DS_Store
 *.log
+test-results
+playwright-report
+blob-report

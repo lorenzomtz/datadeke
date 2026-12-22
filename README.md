@@ -8,9 +8,9 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 
 > **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
 > (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
-> template and linkage workflow (#41–#43), and developer documentation (#7). Overview is live; Shot Lab,
-> Players, Standings, and Model Hub are Placeholder Pages. Derived analytics (#6), provider adapters
-> (#9–#12), and the analysis Page milestones remain. Track work in
+> template and linkage workflow (#41–#43), developer documentation (#7), and responsive browser smoke checks
+> (#39). Overview is live; Shot Lab, Players, Standings, and Model Hub are Placeholder Pages. Derived analytics
+> (#6), provider adapters (#9–#12), the team switcher (#4), and the analysis Page milestones remain. Track work in
 > [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
@@ -51,12 +51,14 @@ explicit reason. No credentials are required to run the app or the league sync.
 Other commands:
 
 ```bash
-pnpm build        # type-check and production build
-pnpm preview      # preview the production build at http://localhost:4173
-pnpm test         # Vitest suite
-pnpm typecheck    # TypeScript project check
-pnpm check        # run test, typecheck, and build together (CI parity)
-pnpm hooks:install # opt in to the pre-commit hook that runs pnpm check
+pnpm build           # type-check and production build
+pnpm preview         # preview the production build at http://localhost:4173
+pnpm test            # Vitest suite
+pnpm test:browser    # build and run responsive Playwright smoke checks
+pnpm browser:install # one-time Chromium download for browser checks
+pnpm typecheck       # TypeScript project check
+pnpm check           # tests, typecheck, build, and browser checks (CI parity)
+pnpm hooks:install   # opt in to the pre-commit hook that runs pnpm check
 ```
 
 See [Getting Started](docs/getting-started.md) for the full clone-to-sync walkthrough, cache/reset options,
@@ -70,10 +72,24 @@ Run the same aggregate check locally before opening a pull request:
 pnpm check
 ```
 
-`pnpm check` runs `pnpm test`, `pnpm typecheck`, and `pnpm build` in that order and fails on the first red
-check. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every
-pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`, uses
-Node.js 22.22.2 from `.nvmrc`, and uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`).
+`pnpm check` runs `pnpm test`, `pnpm typecheck`, `pnpm build`, and `playwright test` in that order and fails on
+the first red check. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+on every pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`,
+uses Node.js 22.22.2 from `.nvmrc`, uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`), and
+installs Playwright Chromium with system dependencies before running checks.
+
+To run the browser smoke checks on their own, install Chromium once and run the suite:
+
+```bash
+pnpm browser:install
+pnpm test:browser
+```
+
+`pnpm test:browser` builds production output and runs Playwright Chromium against the app and the committed
+design-system preview (`design-system.html`) at 390 px, 1024 px, and 1440 px. It checks document-level
+horizontal overflow, mobile and desktop navigation coverage, `DataTable` secondary-column collapse at
+`≤680 px`, visible `:focus-visible` outlines, reduced-motion spinner behavior, and console errors from shared
+primitives.
 
 The pre-commit hook is opt-in. Run `pnpm hooks:install` once per clone to point Git at `.githooks/`; the
 `pre-commit` hook then runs `pnpm check` before each commit. You can bypass it for a work-in-progress commit
@@ -188,6 +204,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 ├── .npmrc                            # engine-strict install guard
 ├── CODING_STANDARDS.md               # review-only judgement calls
 ├── CONTRIBUTING.md                   # workflow, standards, adding provider adapters
+├── design-system.html                # committed design-system preview entry for browser smoke checks
 ├── docs/
 │   ├── agents/                       # issue tracker, triage labels, domain docs guidance
 │   ├── architecture.md               # app/data flow, registry, provenance, Page map
@@ -195,6 +212,8 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── design-system.md              # Glacier tokens and UI primitives
 │   ├── getting-started.md            # clone to running app and synced snapshot
 │   └── providers.md                  # provider setup matrix, terms, attribution, key handling
+├── e2e/
+│   └── responsive.spec.ts            # Playwright browser smoke checks at 390/1024/1440 px
 ├── public/
 │   ├── data/                         # generated all-32-team split snapshot (manifest, league, teams, players, providers)
 │   ├── favicon.svg                   # DataDeke mark / favicon
@@ -221,6 +240,9 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── pages/
 │   │   ├── OverviewPage.tsx          # live landing Page and provider cards
 │   │   └── PlaceholderPage.tsx       # Placeholder Pages for upcoming milestones
+│   ├── preview/
+│   │   ├── main.tsx                  # design-system preview entry, fonts, and global styles
+│   │   └── DesignSystemPreview.tsx   # shared primitive showcase for browser checks
 │   ├── styles/
 │   │   ├── tokens.css                # published design tokens
 │   │   ├── ui.css                    # shared primitive styles
@@ -229,6 +251,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 ├── .env.example                      # documented local setting placeholders
 ├── index.html                        # document markup and %DD_*% metadata placeholders
 ├── package.json
+├── playwright.config.ts              # Playwright Chromium preview smoke configuration
 ├── pnpm-workspace.yaml
 ├── tsconfig*.json
 ├── vite.config.ts
@@ -241,8 +264,8 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
 
 1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
-   (#40), and CI/check guardrails (#38) are complete. Derived analytics plumbing (#6), the league-wide team
-   switcher (#4), and responsive smoke checks (#39) remain.
+   (#40), CI/check guardrails (#38), and responsive browser smoke checks (#39) are complete. Derived analytics
+   plumbing (#6) and the league-wide team switcher (#4) remain.
 2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
    Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
    cross-model comparison (#15) remain.

@@ -129,4 +129,4 @@ import {
 - `prefers-reduced-motion` removes transitions/animations, including the loading spinner.
 - Provider/status colours and essential text tokens are tested for WCAG AA contrast; chart series are tested for 3:1 non-text contrast.
 - Tables collapse secondary columns at phone widths (≤680 px); primary columns remain readable and wrappers scroll horizontally rather than overflowing the document.
-- Responsive layout is verified in Chromium QA at 390 px, 1024 px, and 1440 px widths; DataTable secondary columns collapse at phone widths (≤680 px).
+- Responsive layout is verified by the committed Playwright suite (`pnpm test:browser`) against the app and the `design-system.html` preview at 390 px, 1024 px, and 1440 px widths; DataTable secondary columns collapse at phone widths (≤680 px). The suite also covers keyboard-focus outlines, reduced-motion spinner behavior, and console errors from shared primitives.

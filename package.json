@@ -13,8 +13,10 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:browser": "pnpm build && playwright test",
+    "browser:install": "playwright install chromium",
     "typecheck": "tsc -b",
-    "check": "pnpm test && pnpm typecheck && pnpm build",
+    "check": "pnpm test && pnpm typecheck && pnpm build && playwright test",
     "hooks:install": "git config core.hooksPath .githooks",
     "data": "node scripts/sync-data.mjs"
   },
@@ -26,6 +28,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.1.0",

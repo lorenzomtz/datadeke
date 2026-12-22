@@ -12,10 +12,11 @@ Read [Getting Started](docs/getting-started.md), [Provider Setup](docs/providers
 4. **Run checks locally:**
 
    ```bash
+   pnpm browser:install # once per machine
    pnpm check
    ```
 
-   `pnpm check` runs tests, typecheck, and the production build together; CI runs the same command on pull requests and pushes to `main`. You can optionally install the pre-commit hook with `pnpm hooks:install` (bypass a work-in-progress commit with `git commit --no-verify`).
+   `pnpm check` runs tests, typecheck, production build, and Playwright browser smoke checks together; CI runs the same command on pull requests and pushes to `main` after installing Chromium with system dependencies. You can run the browser checks alone with `pnpm test:browser` after `pnpm browser:install`. You can optionally install the pre-commit hook with `pnpm hooks:install` (bypass a work-in-progress commit with `git commit --no-verify`).
 
    For data or provider changes, also run `pnpm data --status` and, when network access and local credentials allow, `pnpm data` to exercise validation and delivery.
 5. **Commit your work** with a clear message.
@@ -32,7 +33,7 @@ When a PR is merged, the `issue-resolution` workflow comments on linked issues t
 - **No model fitting or blending:** Do not add xG fitting, training, tuning, calibration, cross-provider averaging, or inferred values for missing fields. Missing Capabilities or fields stay unavailable with a reason.
 - **All 32 teams:** The full league is always in scope; do not add a tracked-team shortlist or hard-coded subset.
 - **Secrets:** Never commit credentials, access keys, `.env.local`, `.env.*` files, `.secrets/`, or provider exports. `.env.example` contains placeholders only. Never use `VITE_*` for secrets.
-- **Tests:** Vitest covers app behavior in `src/**/*.test.{ts,tsx}`, pipeline scripts in `scripts/**/*.test.mjs`, and workflow scripts in `.github/scripts/**/*.test.mjs`. Keep tests at public interfaces and use independent expected values.
+- **Tests:** Vitest covers app behavior in `src/**/*.test.{ts,tsx}`, pipeline scripts in `scripts/**/*.test.mjs`, and workflow scripts in `.github/scripts/**/*.test.mjs`. Playwright browser smoke checks live in `e2e/` and target the app plus the `design-system.html` preview at 390 px, 1024 px, and 1440 px. Keep tests at public interfaces and use independent expected values.
 - **Checks and review rules:** Run `pnpm check` before opening a PR; see [CODING_STANDARDS.md](CODING_STANDARDS.md) for review-only judgement calls.
 
 ## Adding a provider adapter

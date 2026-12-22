@@ -1,4 +1,5 @@
 import { DEFAULT_MODEL_ID } from './modelRegistry';
+import { deriveTeamXgShare } from './derivedAnalytics';
 import type {
   LeagueIndex,
   ProviderAttribution,
@@ -53,23 +54,11 @@ function normalizeSearch(value: string): string {
     .toLowerCase();
 }
 
-function isFiniteNonNegative(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-}
-
 export function computeXgShare(record: ProviderTeamRecord | null | undefined): number | null {
   if (!record) {
     return null;
   }
-  const { xgFor, xgAgainst } = record;
-  if (!isFiniteNonNegative(xgFor) || !isFiniteNonNegative(xgAgainst)) {
-    return null;
-  }
-  const total = xgFor + xgAgainst;
-  if (total <= 0) {
-    return null;
-  }
-  return xgFor / total;
+  return deriveTeamXgShare(record).value;
 }
 
 export function formatXgShare(share: number | null): string {

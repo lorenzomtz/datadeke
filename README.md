@@ -9,10 +9,10 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
 > (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
 > template and linkage workflow (#41–#43), developer documentation (#7), responsive browser smoke checks
-> (#39), and the league-wide team switcher (#4). Overview is live; Shot Lab, Players, Standings, and Model Hub
-> are Placeholder Pages. Derived analytics
-> (#6), provider adapters (#9–#12), and the analysis Page milestones remain. Track work in
-> [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
+> (#39), the league-wide team switcher (#4), and the derived-analytics and provenance layer (#6). Overview
+> is live, Model Hub includes the live formula and provenance reference, and Shot Lab, Players, and
+> Standings are Placeholder Pages. Provider adapters (#9–#12) and the analysis Page milestones remain.
+> Track work in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
 
@@ -126,8 +126,12 @@ runs configured provider adapters, validates the canonical snapshot, and atomica
 payloads to `public/data/`. Provider records stay isolated by provider and carry `providerId`,
 `modelVersion`, `syncedAt`, and `attribution`; Capability flags drive UI availability and labels through the
 normalized contract. The Team switcher derives its xG-share badge transparently as `xG for ÷ (xG for + xG against)`
-from the active provider's team xG values and labels that value as derived with provider credit. See [Architecture](docs/architecture.md) for data flow, provenance rules, visualization
-responsibilities, and Model Hub behavior.
+from the active provider's team xG values and labels that value as derived with provider credit. The
+pure derived-analytics layer in `src/lib/derivedAnalytics.ts` computes team, skater, goalie, game-log,
+period-split, shot, and all-32-team league-average metrics with `provider` / `derived` / `unavailable`
+provenance and provider model metadata on every result. See [Derived Analytics and Provenance](docs/derived-analytics.md)
+for formulas and assumptions, and [Architecture](docs/architecture.md) for data flow, provenance rules,
+visualization responsibilities, and Model Hub behavior.
 
 | Page | Route | Current state | Planned content |
 | --- | --- | --- | --- |
@@ -135,7 +139,7 @@ responsibilities, and Model Hub behavior.
 | Shot Lab | `#/shot-lab` | Placeholder | Filters/perspectives, D3 rink and shot map, xG hexbin heat map, summary, period chart, top shooters, shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
-| Model Hub | `#/models` | Placeholder | Provider cards, setup guidance, Capability matrix, active-model selection, attribution/provenance, model comparison |
+| Model Hub | `#/models` | Live formula reference | Derived-analytics formula table, provenance labels, active-model attribution; planned Provider cards, setup guidance, Capability matrix, active-model selection, and model comparison |
 
 Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and keeps all 32 NHL teams in
 scope. The top-bar Team switcher lists every club grouped by conference/division, supports name/common
@@ -151,6 +155,7 @@ an unavailable state instead of substituting another provider’s values. Page d
 - [Provider Setup](docs/providers.md) — provider matrix, local configuration, access rules, attribution, key handling, data issues.
 - [Architecture](docs/architecture.md) — SPA structure, data flow, Provider registry, Capability gating, provenance, Page map, visualization and Model Hub responsibilities.
 - [League Data Pipeline](docs/data-pipeline.md) — sync configuration, refresh modes, canonical entities, validation, adapter contract, delivered files.
+- [Derived Analytics and Provenance](docs/derived-analytics.md) — transparent formulas, provenance labels, input fields, capability gating, league averages, goalie GSAx.
 - [Design System](docs/design-system.md) — Glacier tokens, shared UI primitives, state patterns, accessibility.
 - [Contributing Guide](CONTRIBUTING.md) — workflow, checks, coding standards, and adding a provider adapter.
 - [GLOSSARY.md](GLOSSARY.md) — domain language used across the codebase and docs.
@@ -216,6 +221,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── agents/                       # issue tracker, triage labels, domain docs guidance
 │   ├── architecture.md               # app/data flow, registry, provenance, Page map
 │   ├── data-pipeline.md              # sync config, schema, adapter contract, validation
+│   ├── derived-analytics.md          # derived formulas, provenance contract, capability gating
 │   ├── design-system.md              # Glacier tokens and UI primitives
 │   ├── getting-started.md            # clone to running app and synced snapshot
 │   └── providers.md                  # provider setup matrix, terms, attribution, key handling
@@ -274,8 +280,8 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
 
 1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
-   (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), and the league-wide team switcher
-   (#4) are complete. Derived analytics plumbing (#6) remains.
+   (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), the league-wide team switcher
+   (#4), and the derived-analytics layer (#6) are complete.
 2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
    Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
    cross-model comparison (#15) remain.

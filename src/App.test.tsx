@@ -99,6 +99,22 @@ describe('App shell and routing', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
 
+  it('renders the derived-analytics formula reference on Model Hub', async () => {
+    window.history.replaceState(null, '', '#/models');
+    render(<App />);
+
+    await waitFor(() => expect(window.location.hash).toBe('#/models'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Model Hub');
+    expect(
+      screen.getByRole('heading', { name: 'How DataDeke derives comparison metrics' }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('table', { name: 'Derived analytics formulas and provenance' }),
+    ).not.toBeNull();
+    expect(screen.getByText('xG share')).not.toBeNull();
+    expect(screen.getByText(/never fits, trains, tunes, calibrates, or blends/i)).not.toBeNull();
+  });
+
   it('keeps the Standings page copy league-wide', async () => {
     window.history.replaceState(null, '', '#/standings');
     render(<App />);

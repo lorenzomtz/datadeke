@@ -182,6 +182,11 @@ export interface ProviderTeamRecord extends ProviderValueMetadata {
   teamAbbrev: string;
   xgFor?: number;
   xgAgainst?: number;
+  goalsFor?: number;
+  goalsAgainst?: number;
+  toiSeconds?: number;
+  attempts?: number;
+  shotsOnGoal?: number;
   [metric: string]: unknown;
 }
 
@@ -192,6 +197,8 @@ export interface ProviderGameRecord extends ProviderValueMetadata {
   awayTeamAbbrev?: string;
   xgHome?: number;
   xgAway?: number;
+  goalsHome?: number;
+  goalsAway?: number;
   [metric: string]: unknown;
 }
 
@@ -199,8 +206,13 @@ export interface ProviderPlayerRecord extends ProviderValueMetadata {
   playerId: number;
   teamAbbrev: string;
   xg?: number;
-  goalsAboveExpected?: number;
+  goals?: number;
+  toiSeconds?: number;
+  attempts?: number;
+  shotsOnGoal?: number;
   goalsSavedAboveExpected?: number;
+  gsax?: number;
+  gsaa?: number;
   [metric: string]: unknown;
 }
 
@@ -208,7 +220,13 @@ export interface Shot extends ProviderValueMetadata {
   gameId: number;
   teamAbbrev: string;
   playerId?: number;
+  period?: number;
   xg: number;
+  distanceFeet?: number;
+  onGoal?: boolean;
+  goal?: boolean;
+  goalieId?: number;
+  goalieInNet?: boolean;
   [metric: string]: unknown;
 }
 

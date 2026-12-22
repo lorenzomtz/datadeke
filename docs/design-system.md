@@ -118,6 +118,15 @@ import {
 </CapabilityWarning>
 ```
 
+### Derived values and provenance
+
+- `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Never relies on colour alone.
+- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, and unavailable reason. Missing values render the `Unavailable` label with a reason and provider metadata title, never zero.
+
+```tsx
+<MetricValue result={team.metrics.xgShare} format={(value) => `${Math.round(value * 100)}%`} />
+```
+
 ### Chart tooltips
 
 `ChartTooltip` renders the shared HTML tooltip pattern for charts: title, labelled values with tabular numerals, and optional colour swatches using `--dd-chart-*` tokens.

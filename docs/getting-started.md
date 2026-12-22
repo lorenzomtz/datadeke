@@ -133,5 +133,6 @@ Raw NHL responses are cached one file per URL under `.cache/nhl/` by default. Ca
 
 - [Provider Setup](providers.md) — access tiers, local configuration, attribution, terms, and key handling.
 - [Architecture](architecture.md) — data flow, Provider registry, Capability gating, provenance, visualization responsibilities, and Page map.
+- [Derived Analytics and Provenance](derived-analytics.md) — formula reference, provenance labels, missing-data behavior, league averages, and goalie GSAx.
 - [League Data Pipeline](data-pipeline.md) — full configuration and pipeline reference.
 - [Contributing Guide](../CONTRIBUTING.md) — workflow and how to add a provider adapter.

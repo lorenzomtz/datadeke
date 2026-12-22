@@ -113,8 +113,8 @@ TypeScript definitions live in `src/types/data.ts`.
 - **Player** — active roster bio, team, position group, headshot URL or initials fallback, season stats.
 - **SkaterSeason / GoalieSeason** — regular-season NHL counting and rate stats.
 - **ProviderMeta** — configured provider status, model version, sync time, capabilities, attribution, and file href.
-- **ProviderSnapshot** — provider-isolated xG records: `teams`, `games`, `skaters`, `goalies`, and optional `shots`. Every record carries `providerId`, `modelVersion`, `syncedAt`, and `attribution`.
-- **Shot** — shot-level provider xG record with metadata and non-negative finite `xg`.
+- **ProviderSnapshot** — provider-isolated xG records: `teams`, `games`, `skaters`, `goalies`, and optional `shots`. Every record carries `providerId`, `modelVersion`, `syncedAt`, and `attribution`. Optional normalized fields used by the derived-analytics layer are documented in [Derived Analytics and Provenance](derived-analytics.md#provider-input-fields).
+- **Shot** — shot-level provider xG record with metadata and non-negative finite `xg`, plus optional normalized `period`, `distanceFeet`, `onGoal`, `goal`, `goalieId`, and `goalieInNet` context.
 
 Values from different providers and model versions are never averaged or merged into one field.
 

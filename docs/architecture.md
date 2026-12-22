@@ -14,7 +14,8 @@ index.html
             ├─ TeamContextBar     # selected team summary on team-context Pages
             └─ Page component
                  ├─ OverviewPage  # live landing Page
-                 └─ PlaceholderPage for Shot Lab, Players, Standings, Model Hub
+                 ├─ ModelHubPage  # live derived-formula and provenance reference
+                 └─ PlaceholderPage for Shot Lab, Players, Standings
 ```
 
 - **Pages and Routes:** `src/lib/pageMeta.ts` owns the Page catalog, Site metadata, titles in the `{Page} · DataDeke` convention, and build-time `%DD_*%` metadata placeholders. `src/lib/router.ts` resolves canonical hash Routes and normalizes unknown routes to Overview.
@@ -31,7 +32,7 @@ index.html
 | Shot Lab | `#/shot-lab` | Placeholder | Planned filters/perspectives, D3 rink shot map, xG hexbin heat map, summary panel, xG-by-period chart, top shooters, and shot log with attribution footnote. Aggregate-only Public model providers such as Natural Stat Trick or onice.dev show a Capability-unavailable state for shot-level views with a switch-model action instead of substituting values. |
 | Players | `#/players` | Placeholder | Planned league-wide finishing scatter (creation vs. finish), player card with mini shot map, and bounded leaderboard across all 32 teams. Missing skater or shot-level Capabilities are shown as unavailable. |
 | Standings | `#/standings` | Placeholder | Planned league pace map, conference tables, and cut-line/playoff explainer using the canonical all-32-team league snapshot. Missing team/game-log Capabilities are stated explicitly. |
-| Model Hub | `#/models` | Placeholder | Planned Provider cards, setup guidance, attribution/terms links, Capability matrix, Provider status (`enabled`, `configured`, `unconfigured`, `disabled`), default/active model behavior, and comparison entry point. Never displays credentials. |
+| Model Hub | `#/models` | Live formula/provenance reference | Live derived-analytics formula table, provenance legend, active-model attribution, and unavailable/missing-data rules. Planned Provider cards, setup guidance, attribution/terms links, Capability matrix, Provider status (`enabled`, `configured`, `unconfigured`, `disabled`), default/active model behavior, and comparison entry point. Never displays credentials. |
 
 Every Page route is shareable and updates document metadata, active navigation state, and the polite page-change announcement. See the current shell behavior in `src/App.test.tsx` and routing in `src/lib/router.test.ts`.
 
@@ -83,13 +84,30 @@ The Provider registry is the single source of truth for provider identity, model
 
 ## Derived analytics and provenance
 
-The foundation stores provider outputs with their metadata. The team switcher's xG-share badge already uses transparent arithmetic (`xG for ÷ (xG for + xG against)`) over provider-published team xG values and labels it as derived with provider credit. The broader derived analytics layer (issue #6) is planned as transparent arithmetic over provider-published values only; it must not fit or train a model. Its provenance contract:
+`src/lib/derivedAnalytics.ts` is the pure derived-analytics layer over the active provider's
+published outputs. It computes only transparent arithmetic and never fits, trains, tunes, calibrates,
+or blends an xG model. The team switcher's xG-share badge consumes the same layer through
+`teamDirectory.computeXgShare()`. Full formulas, canonical input fields, Capability gating, and
+edge-case behavior are documented in [Derived Analytics and Provenance](derived-analytics.md).
 
-- Every displayed derived value carries a provenance label: `provider` for values published by the provider, `derived` for DataDeke arithmetic (such as the team xG-share badge), or `unavailable` when the provider Capability or field is missing.
-- Missing fields return `null` plus a reason. They never become zero, an inferred value, or another model’s value.
-- League averages use all 32 teams when coverage is complete and disclose the denominator otherwise.
-- Goalie GSAx is derived only from provider-published GSAA/GSAx fields or, when shot-level xG with goalie-in-net context exists, `xG allowed − goals allowed`; the formula and provenance are stated in the UI and docs.
-- Every xG-dependent view displays the active provider’s required attribution, model version, and sync date. The Model Hub explains which numbers are provider-published versus DataDeke-derived.
+- Every output is a `MetricResult<T>` carrying `value`, `provenance` (`provider`, `derived`, or
+  `unavailable`), `reason`, and provider metadata (`providerId`, `modelVersion`, `syncedAt`,
+  `attribution`).
+- Missing or invalid fields return `value: null` plus a reason. They never become zero, an inferred
+  value, or another model's values.
+- Team, skater, goalie, game-log, period-split, and shot-level metrics are gated by their registry
+  Capabilities; a missing Capability returns `unavailable` with a reason naming it.
+- League averages cover all 32 teams when complete and always expose a denominator (`covered`,
+  `expected`, `complete`, covered teams, and missing teams when an expected list is supplied).
+- Goalie GSAx uses provider-published `gsax` / `goalsSavedAboveExpected` / `gsaa` fields when present,
+  or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true`; missing goalie
+  context is unavailable, never zero.
+- High-danger attempts use DataDeke's documented distance rule: shot attempts with `distanceFeet ≤ 20`
+  (inclusive). Average distance and high-danger counts return unavailable if any shot in scope lacks a
+  valid distance.
+- Shared `MetricValue` and `ProvenanceBadge` primitives render values, provenance labels, reasons, and
+  metadata. The Model Hub renders the `DERIVED_FORMULAS` reference and active-model attribution; every
+  xG-dependent view must show the active provider's attribution, model version, and sync date.
 
 ## Visualization responsibilities
 
@@ -102,7 +120,9 @@ Both paths use the shared Glacier tokens in `src/styles/tokens.css`; multi-serie
 
 ## Model Hub behavior
 
-Model Hub (`#/models`) is planned for M2 (issues #13–#15) and is currently a Placeholder Page. Its contract:
+Model Hub (`#/models`) currently renders the derived-analytics formula and provenance reference with
+active-model attribution. Full provider controls and comparison arrive in M2 (issues #13–#15). Its
+contract:
 
 - Provider cards show methodology summary with links, access tier and setup steps, required attribution/terms links, Capability labels, Provider status, model version, and sync date.
 - Controls enable/configure Public model providers and link to local setup instructions; credentials are never displayed.
@@ -116,6 +136,7 @@ Model Hub (`#/models`) is planned for M2 (issues #13–#15) and is currently a P
 - [Getting Started](getting-started.md) — clone, run, sync, cache reset, assets.
 - [Provider Setup](providers.md) — access tiers, configuration, attribution, terms, key handling, reporting issues.
 - [League Data Pipeline](data-pipeline.md) — full sync configuration, schema, validation, adapter contract.
+- [Derived Analytics and Provenance](derived-analytics.md) — formula reference, provenance labels, input fields, capability gating, league averages, goalie GSAx.
 - [Design System](design-system.md) — Glacier tokens, shared UI primitives, state patterns, accessibility.
 - [Contributing Guide](../CONTRIBUTING.md) — workflow, checks, adding provider adapters.
 - `docs/agents/` — agent workflow notes for issues, labels, and domain docs.

@@ -6,6 +6,7 @@ import { applyPageMetadata } from './lib/documentMeta';
 import type { PageKey } from './lib/pageMeta';
 import { resolveHashRoute } from './lib/router';
 import OverviewPage from './pages/OverviewPage';
+import ModelHubPage from './pages/ModelHubPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 
 const TEAM_CONTEXT_PAGES: ReadonlySet<PageKey> = new Set(['overview', 'shotLab', 'players']);
@@ -35,7 +36,13 @@ function AppRoutes() {
   return (
     <AppShell page={page}>
       {TEAM_CONTEXT_PAGES.has(page) && <TeamContextBar />}
-      {page === 'overview' ? <OverviewPage /> : <PlaceholderPage page={page} />}
+      {page === 'overview' ? (
+        <OverviewPage />
+      ) : page === 'modelHub' ? (
+        <ModelHubPage />
+      ) : (
+        <PlaceholderPage page={page} />
+      )}
     </AppShell>
   );
 }

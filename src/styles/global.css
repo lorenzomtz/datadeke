@@ -1279,6 +1279,44 @@ ul {
   margin-top: 28px;
 }
 
+.model-hub-reference {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 48px;
+}
+
+.derived-reference {
+  min-width: 0;
+}
+
+.derived-reference__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-sm);
+  line-height: 1.5;
+}
+
+.derived-reference__legend > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.derived-reference__provenance {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.derived-reference__formula {
+  font-family: var(--dd-font-mono);
+  font-size: 0.92em;
+}
+
 /* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
@@ -1603,6 +1641,10 @@ ul {
 
   .placeholder-state {
     margin-top: 20px;
+  }
+
+  .model-hub-reference {
+    margin-top: 32px;
   }
 
   .site-footer {

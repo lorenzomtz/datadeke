@@ -36,6 +36,14 @@ _Avoid_: Provider list, adapter table
 The resolved configuration state of one public model provider: `enabled` (ready public download), `configured` (ready key-based provider), `unconfigured` (enabled but missing credentials), or `disabled` (not enabled locally).
 _Avoid_: Provider state, health check
 
+**Derived analytic**:
+A comparison metric computed only with transparent arithmetic over the active provider's published outputs, labeled `derived`, such as xG share or goals minus xG. DataDeke never fits, trains, tunes, calibrates, or blends an xG model.
+_Avoid_: House model, blended rating
+
+**Provenance**:
+The label on every analytics output: `provider` (published by the provider), `derived` (DataDeke arithmetic), or `unavailable` (missing Capability or field, returned as null with a reason).
+_Avoid_: Source tag, data origin
+
 **Capability**:
 A boolean flag on a public model provider describing published record coverage: `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, or `periodSplits`.
 _Avoid_: Feature, support flag

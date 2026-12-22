@@ -16,6 +16,12 @@ export {
   type DataTableProps,
 } from './DataTable';
 export {
+  MetricValue,
+  ProvenanceBadge,
+  type MetricValueProps,
+  type ProvenanceBadgeProps,
+} from './MetricValue';
+export {
   CapabilityWarning,
   ProviderNotice,
   type CapabilityWarningProps,

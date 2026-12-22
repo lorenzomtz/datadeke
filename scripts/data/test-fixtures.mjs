@@ -428,7 +428,15 @@ export function createFixtureProviderSnapshot(
   {
     modelVersion = 'test-model-1.0',
     syncedAt = '2026-12-22T12:00:00Z',
-    capabilities = { team: true, game: true, skater: true, goalie: true, shotLevel: true },
+    capabilities = {
+      shotLevel: true,
+      team: true,
+      skater: true,
+      goalie: true,
+      gameLog: true,
+      situation: true,
+      periodSplits: true,
+    },
   } = {},
 ) {
   const firstTeam = fixture.teams[0];

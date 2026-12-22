@@ -23,3 +23,19 @@ _Avoid_: URL, screen path
 **Site metadata**:
 Site-wide facts used in document metadata and product identity, including the site name, tagline, default description, and social image defaults.
 _Avoid_: Brand metadata, meta object
+
+**Public model provider**:
+A free, public expected-goals model that DataDeke consumes and credits (MoneyPuck, Natural Stat Trick, onice.dev, or Puck Nightly) through a normalized `XgProvider` contract.
+_Avoid_: Data source, vendor, xG engine
+
+**Provider registry**:
+The validated catalogue of public model providers, their access tiers, capabilities, coverage, methodology, terms, attribution, and sync methods, plus the configured default model.
+_Avoid_: Provider list, adapter table
+
+**Provider status**:
+The resolved configuration state of one public model provider: `enabled` (ready public download), `configured` (ready key-based provider), `unconfigured` (enabled but missing credentials), or `disabled` (not enabled locally).
+_Avoid_: Provider state, health check
+
+**Capability**:
+A boolean flag on a public model provider describing published record coverage: `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, or `periodSplits`.
+_Avoid_: Feature, support flag

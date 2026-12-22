@@ -7,11 +7,13 @@ export interface ProviderAttribution {
 }
 
 export interface ProviderCapabilities {
+  shotLevel: boolean;
   team: boolean;
-  game: boolean;
   skater: boolean;
   goalie: boolean;
-  shotLevel: boolean;
+  gameLog: boolean;
+  situation: boolean;
+  periodSplits: boolean;
 }
 
 /** Metadata stamped onto every provider xG value. */
@@ -363,3 +365,12 @@ export interface Manifest {
     }>;
   };
 }
+
+export type {
+  AccessTier,
+  ProviderConfig,
+  ProviderRegistryConfig,
+  ProviderStatus,
+  ProviderStatusEntry,
+  XgProvider,
+} from '../lib/modelRegistry';

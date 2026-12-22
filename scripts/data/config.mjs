@@ -1,13 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import {
+  DEFAULT_CONCURRENCY,
+  DEFAULT_MODEL_ID,
+  DEFAULT_RATE_LIMIT_PER_MINUTE,
+  PROVIDER_IDS,
+  XG_PROVIDER_DEFINITIONS,
+} from '../../src/lib/providerRegistry.mjs';
 
-export const PROVIDER_IDS = Object.freeze([
-  'moneypuck',
-  'naturalstattrick',
-  'onice',
-  'pucknightly',
-]);
-
+export { PROVIDER_IDS };
 export const DEFAULT_PROVIDER_IDS = Object.freeze([...PROVIDER_IDS]);
 export const REFRESH_MODES = Object.freeze(['auto', 'force', 'offline']);
 export const DEFAULT_CACHE_DIR = '.cache/nhl';
@@ -71,6 +72,30 @@ function parseRefreshMode(raw, sourceLabel) {
   return value;
 }
 
+function parsePositiveNumber(raw, label, { integer = false } = {}) {
+  const text = String(raw ?? '').trim();
+  const value = Number(text);
+  if (
+    text === '' ||
+    !Number.isFinite(value) ||
+    value <= 0 ||
+    (integer && !Number.isInteger(value))
+  ) {
+    throw new Error(
+      `Invalid ${label} "${raw}". Use a positive ${integer ? 'integer' : 'number'}.`,
+    );
+  }
+  return value;
+}
+
+function parseOptionalPath(raw, cwd) {
+  if (raw === undefined) {
+    return null;
+  }
+  const trimmed = String(raw).trim();
+  return trimmed ? path.resolve(cwd, trimmed) : null;
+}
+
 export function loadEnvFiles({
   cwd = process.cwd(),
   files = ['.env.local', '.env'],
@@ -122,6 +147,20 @@ function splitFlag(argv, index) {
   return { name: token, value: nextToken, nextIndex: index + 1 };
 }
 
+const VALUE_FLAGS = [
+  '--season',
+  '--providers',
+  '--enabled-providers',
+  '--default-model',
+  '--refresh',
+  '--cache-dir',
+  '--output-dir',
+  '--rate-limit',
+  '--concurrency',
+  '--credentials-file',
+  '--credentials-dir',
+];
+
 export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd = process.cwd(), now = new Date()) {
   const options = {};
   for (let index = 0; index < argv.length; index += 1) {
@@ -129,11 +168,15 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
     if (token === '--help' || token === '-h') {
       return { help: true };
     }
+    if (token === '--status') {
+      options.status = true;
+      continue;
+    }
     if (!token.startsWith('--')) {
       throw new Error(`Unexpected argument "${token}". Use --help for usage.`);
     }
     const flagName = token.includes('=') ? token.slice(0, token.indexOf('=')) : token;
-    if (!['--season', '--providers', '--refresh', '--cache-dir', '--output-dir'].includes(flagName)) {
+    if (!VALUE_FLAGS.includes(flagName)) {
       throw new Error(`Unknown option "${flagName}". Use --help for usage.`);
     }
     const parsed = splitFlag(argv, index);
@@ -143,7 +186,11 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
         options.season = parsed.value;
         break;
       case '--providers':
+      case '--enabled-providers':
         options.providers = parsed.value;
+        break;
+      case '--default-model':
+        options.defaultModel = parsed.value;
         break;
       case '--refresh':
         options.refreshMode = parsed.value;
@@ -154,6 +201,18 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
       case '--output-dir':
         options.outputDir = parsed.value;
         break;
+      case '--rate-limit':
+        options.rateLimit = parsed.value;
+        break;
+      case '--concurrency':
+        options.concurrency = parsed.value;
+        break;
+      case '--credentials-file':
+        options.credentialsFile = parsed.value;
+        break;
+      case '--credentials-dir':
+        options.credentialsDir = parsed.value;
+        break;
       default:
         throw new Error(`Unknown option "${parsed.name}". Use --help for usage.`);
     }
@@ -163,18 +222,81 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
     options.season ?? env.DD_SEASON ?? defaultSeason(now),
     options.season !== undefined ? '--season' : 'DD_SEASON',
   );
-  const providers = parseProviderList(
-    options.providers ?? env.DD_PROVIDERS,
-    options.providers !== undefined ? '--providers' : 'DD_PROVIDERS',
-  );
+  const rawProviders =
+    options.providers ?? env.DD_ENABLED_PROVIDERS ?? env.DD_PROVIDERS;
+  const providersSource =
+    options.providers !== undefined
+      ? '--providers'
+      : env.DD_ENABLED_PROVIDERS !== undefined
+        ? 'DD_ENABLED_PROVIDERS'
+        : 'DD_PROVIDERS';
+  const providers = parseProviderList(rawProviders, providersSource);
+
+  const defaultModel = String(
+    options.defaultModel ?? env.DD_DEFAULT_MODEL ?? DEFAULT_MODEL_ID,
+  ).trim();
+  if (!PROVIDER_IDS.includes(defaultModel)) {
+    const source = options.defaultModel !== undefined ? '--default-model' : 'DD_DEFAULT_MODEL';
+    throw new Error(
+      `Invalid default model "${defaultModel}" in ${source}. Expected one of: ${PROVIDER_IDS.join(', ')}.`,
+    );
+  }
+
   const refreshMode = parseRefreshMode(
     options.refreshMode ?? env.DD_REFRESH,
     options.refreshMode !== undefined ? '--refresh' : 'DD_REFRESH',
   );
+  const concurrencyRaw = options.concurrency ?? env.DD_CONCURRENCY;
+  const concurrency =
+    concurrencyRaw === undefined
+      ? DEFAULT_CONCURRENCY
+      : parsePositiveNumber(concurrencyRaw, 'concurrency', { integer: true });
+  const rateLimitRaw = options.rateLimit ?? env.DD_RATE_LIMIT;
+  const rateLimitPerMinute =
+    rateLimitRaw === undefined
+      ? DEFAULT_RATE_LIMIT_PER_MINUTE
+      : parsePositiveNumber(rateLimitRaw, 'rate limit');
+
   const cacheDir = path.resolve(cwd, options.cacheDir ?? env.DD_CACHE_DIR ?? DEFAULT_CACHE_DIR);
   const outputDir = path.resolve(cwd, options.outputDir ?? env.DD_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR);
+  const credentialsFile = parseOptionalPath(
+    options.credentialsFile ?? env.DD_CREDENTIALS_FILE,
+    cwd,
+  );
+  const credentialsDir = parseOptionalPath(
+    options.credentialsDir ?? env.DD_CREDENTIALS_DIR,
+    cwd,
+  );
 
-  return { season, providers, refreshMode, cacheDir, outputDir, help: false };
+  const credentialPaths = {};
+  for (const providerId of PROVIDER_IDS) {
+    const requirement = XG_PROVIDER_DEFINITIONS[providerId].credentials;
+    if (!requirement) {
+      continue;
+    }
+    const credentialFile = env[requirement.fileEnvVar];
+    if (typeof credentialFile === 'string' && credentialFile.trim()) {
+      credentialPaths[providerId] = path.resolve(cwd, credentialFile.trim());
+    } else if (credentialsDir) {
+      credentialPaths[providerId] = path.join(credentialsDir, `${providerId}.key`);
+    }
+  }
+
+  return {
+    season,
+    providers,
+    defaultModel,
+    refreshMode,
+    cacheDir,
+    outputDir,
+    concurrency,
+    rateLimitPerMinute,
+    credentialsFile,
+    credentialsDir,
+    credentialPaths,
+    status: options.status === true,
+    help: false,
+  };
 }
 
 export function formatHelp() {
@@ -184,15 +306,27 @@ Usage:
   pnpm data [options]
 
 Options:
-  --season <YYYYYYYY>      NHL season to sync (default: current season, env DD_SEASON)
-  --providers <list>       Comma-separated provider IDs or empty string for none
-                           (default: ${DEFAULT_PROVIDER_IDS.join(',')}, env DD_PROVIDERS)
-  --refresh <mode>         auto | force | offline (default: auto, env DD_REFRESH)
-  --cache-dir <path>       Raw response cache directory (default: ${DEFAULT_CACHE_DIR}, env DD_CACHE_DIR)
-  --output-dir <path>      Snapshot output directory (default: ${DEFAULT_OUTPUT_DIR}, env DD_OUTPUT_DIR)
-  --help, -h               Show this help
+  --season <YYYYYYYY>        NHL season to sync (default: current season, env DD_SEASON)
+  --providers, --enabled-providers <list>
+                             Comma-separated enabled provider IDs or empty for none
+                             (default: ${DEFAULT_PROVIDER_IDS.join(',')},
+                             env DD_ENABLED_PROVIDERS or DD_PROVIDERS)
+  --default-model <id>       Default public model (default: ${DEFAULT_MODEL_ID}, env DD_DEFAULT_MODEL)
+  --refresh <mode>           auto | force | offline (default: auto, env DD_REFRESH)
+  --cache-dir <path>         Raw response cache directory (default: ${DEFAULT_CACHE_DIR}, env DD_CACHE_DIR)
+  --output-dir <path>        Snapshot output directory (default: ${DEFAULT_OUTPUT_DIR}, env DD_OUTPUT_DIR)
+  --concurrency <count>      Concurrent sync requests (default: ${DEFAULT_CONCURRENCY}, env DD_CONCURRENCY)
+  --rate-limit <per-minute>  Provider request budget per minute
+                             (default: ${DEFAULT_RATE_LIMIT_PER_MINUTE}, env DD_RATE_LIMIT)
+  --credentials-file <path>  Local env file with provider credentials (env DD_CREDENTIALS_FILE)
+  --credentials-dir <path>   Directory of <providerId>.key credential files (env DD_CREDENTIALS_DIR)
+  --status                   Print provider status without syncing or printing secrets
+  --help, -h                 Show this help
 
 Provider IDs: ${PROVIDER_IDS.join(', ')}
+
+Environment credential paths:
+  ONICE_API_KEY_FILE, NATURALSTATTRICK_KEY_FILE
 
 Refresh modes:
   auto     Use conditional requests to reuse unchanged cached responses

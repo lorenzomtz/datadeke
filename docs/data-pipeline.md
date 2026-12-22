@@ -13,10 +13,16 @@ It fetches NHL league facts, runs configured provider adapters, validates the ca
 | CLI flag | Env variable | Default | Values |
 | --- | --- | --- | --- |
 | `--season` | `DD_SEASON` | current NHL season | eight digits, e.g. `20262027` |
-| `--providers` | `DD_PROVIDERS` | all four provider IDs | comma-separated IDs, or empty string for none |
+| `--providers`, `--enabled-providers` | `DD_ENABLED_PROVIDERS` (fallback `DD_PROVIDERS`) | all four provider IDs | comma-separated enabled IDs, or empty string for none |
+| `--default-model` | `DD_DEFAULT_MODEL` | `moneypuck` | registered provider ID |
 | `--refresh` | `DD_REFRESH` | `auto` | `auto`, `force`, `offline` |
 | `--cache-dir` | `DD_CACHE_DIR` | `.cache/nhl` | local raw response cache |
 | `--output-dir` | `DD_OUTPUT_DIR` | `public/data` | split snapshot output |
+| `--concurrency` | `DD_CONCURRENCY` | `6` | positive integer concurrent request limit |
+| `--rate-limit` | `DD_RATE_LIMIT` | `60` | positive per-minute provider request budget |
+| `--credentials-file` | `DD_CREDENTIALS_FILE` | none | path to local env file containing provider keys |
+| `--credentials-dir` | `DD_CREDENTIALS_DIR` | none | directory of `<providerId>.key` files |
+| `--status` | — | — | report provider status without syncing or printing secrets |
 | `--help` | — | — | print usage |
 
 Refresh modes:
@@ -25,7 +31,56 @@ Refresh modes:
 - `force` ignores cached validators, fetches every endpoint, and overwrites cache entries.
 - `offline` reads only the local cache and fails with an actionable cache-miss error.
 
-Provider credentials belong in local environment or ignored `.env` files only. The CLI loads `.env.local` then `.env` from the working directory before reading configuration; existing environment variables take precedence. Credentials are never written to cache or delivered snapshots.
+Provider credentials belong in local environment or ignored `.env` files only. The CLI loads `.env.local`,
+then `.env`, then any file passed with `--credentials-file` before reading provider credentials; existing
+environment variables take precedence. Per-provider key files also work through `ONICE_API_KEY_FILE` and
+`NATURALSTATTRICK_KEY_FILE`, or through `--credentials-dir` (`onice.key`, `naturalstattrick.key`). Credential
+values are never written to cache, delivered snapshots, status output, or client bundles.
+
+## Public model provider registry
+
+The canonical registry lives in `src/lib/providerRegistry.mjs`, typed by
+`src/lib/providerRegistry.d.mts` and re-exported from `src/lib/modelRegistry.ts`. The provider metadata used by
+pages comes from `src/content/providers.ts`, which maps registry definitions into the normalized public contract
+instead of duplicating provider-specific fields.
+
+Each `XgProvider` definition carries:
+
+- identity: `id`, `displayName`, `modelVersion`
+- access: `accessTier` (`public-download` or `key-required`), `syncMethods`, and credential env/file requirements
+- `methodology` with a plain-language summary and URL
+- `attribution` with label, provider URL, and `termsUrl`
+- `capabilities` flags for `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits`
+- `coverage` for teams, seasons, and a summary
+- a `sync(config)` method returning a normalized `ProviderSnapshot` or `{ status: 'unavailable', reason }`
+
+The registry rejects duplicate or missing IDs, invalid/missing capability flags, missing methodology, coverage,
+sync methods, attribution or terms links, and key-required providers without documented credential
+requirements. `createProviderRegistry()` exposes `enabledProviders`, `configuredProviders`, `defaultProvider`,
+and status entries. `CAPABILITY_LABELS` and `getEnabledCapabilities()` supply UI labels from capability flags.
+
+Provider status distinguishes four states:
+
+| Status | Meaning |
+| --- | --- |
+| `enabled` | enabled, public-download provider ready to sync (no credential required) |
+| `configured` | enabled, key-required provider with its credential available |
+| `unconfigured` | enabled, key-required provider with its credential missing or unreadable |
+| `disabled` | not in the enabled provider list |
+
+Check configuration at any time without syncing:
+
+```bash
+pnpm data --status
+```
+
+Status output prints provider names, statuses, capabilities, attribution, default model, and credential
+locations (env variable or file path labels) but never credential values.
+
+Capabilities never fall back across providers. A provider that lacks `shotLevel` leaves shot-level features
+unavailable instead of borrowing another model's values; DataDeke does not fit, train, or blend xG models.
+Test fixtures for full, partial, aggregate-only, and unconfigured providers live in
+`src/lib/providerFixtures.mjs`.
 
 ## NHL endpoints used
 
@@ -78,23 +133,23 @@ public/data/
 
 ## Provider adapter contract
 
-Adapters live at `scripts/data/adapters/{providerId}.mjs` and export `fetchSnapshot(context)`, where context includes `providerId`, `season`, `cacheDir`, `refreshMode`, `env`, `now`, `fetchImpl`, and `logger`.
+Adapters live at `scripts/data/adapters/{providerId}.mjs` and export `fetchSnapshot(context)`, where context includes `providerId`, `season`, `cacheDir`, `refreshMode`, `env`, `now`, `fetchImpl`, `logger`, `concurrency`, `rateLimitPerMinute`, and `config` (the normalized `ProviderConfig` including `credentialPath`).
 
 An adapter returns either:
 
-- A snapshot object with `modelVersion`, `capabilities` (`team`, `game`, `skater`, `goalie`, `shotLevel` booleans), optional `syncedAt` / `attribution`, and optional record arrays `teams`, `games`, `skaters`, `goalies`, `shots`. The pipeline stamps `providerId`, `modelVersion`, `syncedAt`, and `attribution` onto every record and rejects mismatches.
+- A snapshot object with `modelVersion`, `capabilities` (`shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, `periodSplits` booleans), optional `syncedAt` / `attribution`, and optional record arrays `teams`, `games`, `skaters`, `goalies`, `shots`. The pipeline stamps `providerId`, `modelVersion`, `syncedAt`, and `attribution` onto every record and rejects mismatches.
 - `{ status: 'unavailable', reason: '...' }` when credentials or data are intentionally unavailable.
 
-If no adapter module exists, the provider is recorded as unavailable with an explicit reason. Adapter exceptions fail the sync before any output is written.
+If no adapter module exists, the provider is recorded as unavailable with an explicit reason. Adapter exceptions fail the sync before any output is written. Adapters must not substitute another provider's values when a capability or field is missing.
 
-Provider attribution texts:
+Registry metadata and required attribution:
 
-| Provider | Attribution |
-| --- | --- |
-| MoneyPuck | `MoneyPuck (moneypuck.com)` |
-| Natural Stat Trick | `Natural Stat Trick (naturalstattrick.com)` |
-| onice.dev | `Data: onice.dev` |
-| Puck Nightly | `Source: Puck Nightly (pucknightly.com)` |
+| Provider | Access tier | Capabilities | Attribution | Methodology / terms |
+| --- | --- | --- | --- | --- |
+| MoneyPuck | `public-download` | all flags | `MoneyPuck (moneypuck.com)` | [About](https://moneypuck.com/about.htm) |
+| Natural Stat Trick | `key-required` | aggregate + game log + situation (no shots/period splits) | `Natural Stat Trick (naturalstattrick.com)` | [Glossary](https://www.naturalstattrick.com/glossary.php?lines=) · [Policy](https://www.naturalstattrick.com/scraping.php) |
+| onice.dev | `key-required` | aggregate + game log + situation (no shots/period splits) | `Data: onice.dev` | [API docs](https://onice.dev/docs/api/) · [Terms](https://onice.dev/terms/) |
+| Puck Nightly | `public-download` | all flags | `Source: Puck Nightly (pucknightly.com)` | [Methodology](https://pucknightly.com/methodology/) · [Terms](https://pucknightly.com/terms/) |
 
 ## Validation
 

@@ -1,3 +1,4 @@
+import { CAPABILITY_KEYS } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
 
 export const EXPECTED_TEAM_COUNT = 32;
@@ -6,10 +7,9 @@ export const MIN_GAMES_PER_TEAM = 82;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const SEASON_PATTERN = /^(\d{4})(\d{4})$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const CAPABILITY_KEYS = ['team', 'game', 'skater', 'goalie', 'shotLevel'];
 const RECORD_ARRAYS = [
   ['teams', 'team'],
-  ['games', 'game'],
+  ['games', 'gameLog'],
   ['skaters', 'skater'],
   ['goalies', 'goalie'],
   ['shots', 'shotLevel'],

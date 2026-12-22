@@ -37,7 +37,9 @@ non-commercial use with attribution; Natural Stat Trick requires an approved fre
 original analytics are CC BY 4.0 with attribution.
 
 DataDeke is independent and is not affiliated with or endorsed by these providers. Provider names and marks
-belong to their respective owners.
+belong to their respective owners. Provider metadata, methodology/terms links, access tiers, and capability
+flags live in the public model provider registry (`src/lib/modelRegistry.ts`); see
+[`docs/data-pipeline.md`](docs/data-pipeline.md) for configuration, status output, and the adapter contract.
 
 ## Getting started
 
@@ -51,6 +53,7 @@ pnpm preview   # preview the production build
 pnpm test      # run Vitest tests
 pnpm typecheck # TypeScript project build check
 pnpm data      # sync, validate, and deliver the league snapshot
+pnpm data --status # report enabled/configured provider status without secrets
 ```
 
 The league data pipeline writes split index, team, player, and provider payloads to `public/data/`. See

@@ -63,9 +63,16 @@ describe('parseConfig', () => {
     expect(config).toMatchObject({
       season: '20262027',
       providers: [...DEFAULT_PROVIDER_IDS],
+      defaultModel: 'moneypuck',
       refreshMode: 'auto',
       cacheDir: path.resolve('/tmp/datadeke', '.cache/nhl'),
       outputDir: path.resolve('/tmp/datadeke', 'public/data'),
+      concurrency: 6,
+      rateLimitPerMinute: 60,
+      credentialsFile: null,
+      credentialsDir: null,
+      credentialPaths: {},
+      status: false,
     });
     expect(config.providers).toHaveLength(PROVIDER_IDS.length);
     expect(DEFAULT_PROVIDER_IDS).toEqual(PROVIDER_IDS);
@@ -75,25 +82,86 @@ describe('parseConfig', () => {
     const config = parseConfig(
       [
         '--season=20252026',
-        '--providers',
+        '--enabled-providers',
         'moneypuck,onice',
+        '--default-model=onice',
         '--refresh=offline',
         '--cache-dir',
         'tmp/cache',
         '--output-dir=tmp/data',
+        '--concurrency',
+        '4',
+        '--rate-limit=120',
+        '--credentials-file',
+        'secrets/providers.env',
+        '--credentials-dir=secrets/keys',
       ],
-      { DD_SEASON: '20242025', DD_PROVIDERS: 'pucknightly', DD_REFRESH: 'force' },
+      {
+        DD_SEASON: '20242025',
+        DD_ENABLED_PROVIDERS: 'pucknightly',
+        DD_PROVIDERS: 'naturalstattrick',
+        DD_DEFAULT_MODEL: 'naturalstattrick',
+        DD_REFRESH: 'force',
+        DD_CONCURRENCY: '9',
+        DD_RATE_LIMIT: '30',
+        DD_CREDENTIALS_FILE: 'ignored.env',
+        DD_CREDENTIALS_DIR: 'ignored-keys',
+      },
       '/work',
     );
 
     expect(config).toEqual({
       season: '20252026',
       providers: ['moneypuck', 'onice'],
+      defaultModel: 'onice',
       refreshMode: 'offline',
       cacheDir: path.resolve('/work', 'tmp/cache'),
       outputDir: path.resolve('/work', 'tmp/data'),
+      concurrency: 4,
+      rateLimitPerMinute: 120,
+      credentialsFile: path.resolve('/work', 'secrets/providers.env'),
+      credentialsDir: path.resolve('/work', 'secrets/keys'),
+      credentialPaths: {
+        naturalstattrick: path.resolve('/work', 'secrets/keys/naturalstattrick.key'),
+        onice: path.resolve('/work', 'secrets/keys/onice.key'),
+      },
+      status: false,
       help: false,
     });
+  });
+
+  it('reads provider settings from environment variables and credential paths', () => {
+    const config = parseConfig(
+      [],
+      {
+        DD_ENABLED_PROVIDERS: 'onice,naturalstattrick',
+        DD_DEFAULT_MODEL: 'onice',
+        DD_CONCURRENCY: '3',
+        DD_RATE_LIMIT: '90',
+        DD_CREDENTIALS_DIR: 'secrets/keys',
+        ONICE_API_KEY_FILE: 'custom/onice.key',
+      },
+      '/work',
+    );
+
+    expect(config).toMatchObject({
+      providers: ['onice', 'naturalstattrick'],
+      defaultModel: 'onice',
+      concurrency: 3,
+      rateLimitPerMinute: 90,
+      credentialsDir: path.resolve('/work', 'secrets/keys'),
+      credentialPaths: {
+        naturalstattrick: path.resolve('/work', 'secrets/keys/naturalstattrick.key'),
+        onice: path.resolve('/work', 'custom/onice.key'),
+      },
+    });
+  });
+
+  it('supports the legacy DD_PROVIDERS variable and status flag', () => {
+    const config = parseConfig(['--status'], { DD_PROVIDERS: 'pucknightly' }, '/work');
+
+    expect(config.providers).toEqual(['pucknightly']);
+    expect(config.status).toBe(true);
   });
 
   it('supports disabling providers through env', () => {
@@ -106,6 +174,10 @@ describe('parseConfig', () => {
     [[], { DD_SEASON: '2026' }, /DD_SEASON|season/i],
     [[], { DD_REFRESH: 'sometimes' }, /refresh/i],
     [[], { DD_PROVIDERS: 'moneypuck,nope' }, /provider/i],
+    [[], { DD_DEFAULT_MODEL: 'nope' }, /default model/i],
+    [[], { DD_CONCURRENCY: '0' }, /concurrency/i],
+    [[], { DD_CONCURRENCY: '1.5' }, /concurrency/i],
+    [[], { DD_RATE_LIMIT: '-2' }, /rate limit/i],
     [['--unknown'], {}, /unknown option/i],
     [['--season'], {}, /season.*value/i],
   ])('rejects invalid configuration %#', (argv, env, pattern) => {
@@ -116,16 +188,19 @@ describe('parseConfig', () => {
     const config = parseConfig(['--help'], {}, '/work');
 
     expect(config.help).toBe(true);
-  });
-
-  it('documents the command, configuration, and provider IDs in help', () => {
     const help = formatHelp();
-
     expect(help).toContain('pnpm data');
     expect(help).toContain('--season');
     expect(help).toContain('--providers');
+    expect(help).toContain('--enabled-providers');
+    expect(help).toContain('--default-model');
     expect(help).toContain('--refresh');
     expect(help).toContain('--cache-dir');
     expect(help).toContain('--output-dir');
+    expect(help).toContain('--concurrency');
+    expect(help).toContain('--rate-limit');
+    expect(help).toContain('--credentials-file');
+    expect(help).toContain('--credentials-dir');
+    expect(help).toContain('--status');
   });
 });

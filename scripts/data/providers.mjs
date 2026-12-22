@@ -1,37 +1,30 @@
 import { access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import {
+  CAPABILITY_KEYS,
+  XG_PROVIDER_DEFINITIONS,
+} from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
 
-export const PROVIDER_DEFINITIONS = Object.freeze({
-  moneypuck: Object.freeze({
-    providerId: 'moneypuck',
-    name: 'MoneyPuck',
-    attribution: Object.freeze({ text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' }),
-  }),
-  naturalstattrick: Object.freeze({
-    providerId: 'naturalstattrick',
-    name: 'Natural Stat Trick',
-    attribution: Object.freeze({
-      text: 'Natural Stat Trick (naturalstattrick.com)',
-      url: 'https://www.naturalstattrick.com/',
+export const PROVIDER_DEFINITIONS = Object.freeze(
+  Object.fromEntries(
+    PROVIDER_IDS.map((providerId) => {
+      const definition = XG_PROVIDER_DEFINITIONS[providerId];
+      return [
+        providerId,
+        Object.freeze({
+          providerId,
+          name: definition.displayName,
+          attribution: Object.freeze({
+            text: definition.attribution.label,
+            url: definition.attribution.url,
+          }),
+        }),
+      ];
     }),
-  }),
-  onice: Object.freeze({
-    providerId: 'onice',
-    name: 'onice.dev',
-    attribution: Object.freeze({ text: 'Data: onice.dev', url: 'https://onice.dev/' }),
-  }),
-  pucknightly: Object.freeze({
-    providerId: 'pucknightly',
-    name: 'Puck Nightly',
-    attribution: Object.freeze({
-      text: 'Source: Puck Nightly (pucknightly.com)',
-      url: 'https://pucknightly.com/',
-    }),
-  }),
-});
+  ),
+);
 
-const CAPABILITY_KEYS = ['team', 'game', 'skater', 'goalie', 'shotLevel'];
 const RECORD_ARRAY_KEYS = ['teams', 'games', 'skaters', 'goalies', 'shots'];
 
 function normalizeAttribution(input, fallback) {
@@ -166,8 +159,12 @@ function unavailableMeta(definition, reason) {
 export async function loadProviderSnapshots({
   providerIds = PROVIDER_IDS,
   season,
+  defaultModel,
   cacheDir,
   refreshMode,
+  credentialPaths = {},
+  concurrency = 6,
+  rateLimitPerMinute = 60,
   logger = console,
   providerAdapters = {},
   env = process.env,
@@ -207,6 +204,18 @@ export async function loadProviderSnapshots({
         now,
         fetchImpl,
         logger,
+        concurrency,
+        rateLimitPerMinute,
+        config: {
+          providerId,
+          season,
+          cacheDir,
+          refreshMode,
+          concurrency,
+          rateLimitPerMinute,
+          credentialPath: credentialPaths[providerId] ?? null,
+          env,
+        },
       });
     } catch (error) {
       throw new Error(`Provider ${providerId} adapter failed: ${error.message}`, { cause: error });

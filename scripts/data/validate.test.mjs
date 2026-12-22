@@ -90,11 +90,13 @@ describe('validateLeagueSnapshot', () => {
   it('rejects empty available providers, duplicate provider game ids, and nested/negative xG metrics', () => {
     const emptyProvider = createValidSnapshot();
     const emptyCapabilities = {
+      shotLevel: false,
       team: false,
-      game: false,
       skater: false,
       goalie: false,
-      shotLevel: false,
+      gameLog: false,
+      situation: false,
+      periodSplits: false,
     };
     emptyProvider.providers[0].capabilities = emptyCapabilities;
     Object.assign(emptyProvider.providerSnapshots.moneypuck, {

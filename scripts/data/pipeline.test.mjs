@@ -202,7 +202,15 @@ describe('syncLeagueData', () => {
       providerId: 'moneypuck',
       modelVersion: 'test-model-1.0',
       syncedAt: '2026-12-22T12:00:00.000Z',
-      capabilities: { team: true, game: true, skater: true, goalie: true, shotLevel: true },
+      capabilities: {
+        shotLevel: true,
+        team: true,
+        skater: true,
+        goalie: true,
+        gameLog: true,
+        situation: true,
+        periodSplits: true,
+      },
       attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
     });
     for (const record of [

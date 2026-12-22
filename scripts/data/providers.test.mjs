@@ -30,7 +30,7 @@ describe('normalizeProviderSnapshot', () => {
       {
         modelVersion: '2026.12',
         syncedAt: '2026-12-22T12:00:00Z',
-        capabilities: { team: true, game: true, skater: true, goalie: false },
+        capabilities: { team: true, gameLog: true, skater: true, goalie: false },
         teams: [{ teamAbbrev: 'EDM', xgFor: 101.2, xgAgainst: 88.4 }],
         games: [{ gameId: 2026010003, xgHome: 3.1, xgAway: 2.2 }],
         skaters: [{ playerId: 8478402, teamAbbrev: 'EDM', xg: 18.5 }],
@@ -44,7 +44,15 @@ describe('normalizeProviderSnapshot', () => {
       providerId: 'moneypuck',
       modelVersion: '2026.12',
       syncedAt: '2026-12-22T12:00:00.000Z',
-      capabilities: { team: true, game: true, skater: true, goalie: false, shotLevel: false },
+      capabilities: {
+        shotLevel: false,
+        team: true,
+        skater: true,
+        goalie: false,
+        gameLog: true,
+        situation: false,
+        periodSplits: false,
+      },
     });
     for (const record of [...snapshot.teams, ...snapshot.games, ...snapshot.skaters]) {
       expect(record.providerId).toBe('moneypuck');

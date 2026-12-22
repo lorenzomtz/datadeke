@@ -1,0 +1,175 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export class CacheMissError extends Error {
+  constructor(url) {
+    super(`Offline cache miss for ${url}. Populate the cache by running without --refresh=offline.`);
+    this.name = 'CacheMissError';
+    this.url = url;
+  }
+}
+
+export function cacheFileForUrl(dir, url) {
+  const digest = createHash('sha256').update(url).digest('hex').slice(0, 32);
+  return path.join(dir, `${digest}.json`);
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getHeader(headers, name) {
+  if (!headers) {
+    return null;
+  }
+  if (typeof headers.get === 'function') {
+    return headers.get(name);
+  }
+  const lowerName = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === lowerName) {
+      return value;
+    }
+  }
+  return null;
+}
+
+export function createCache({
+  dir,
+  refreshMode = 'auto',
+  fetchImpl = fetch,
+  logger = console,
+  retryAttempts = 3,
+  retryDelayMs = 250,
+  timeoutMs = 30000,
+  now = () => new Date(),
+}) {
+  if (!dir) {
+    throw new Error('Cache directory is required.');
+  }
+
+  async function readCache(url) {
+    const file = cacheFileForUrl(dir, url);
+    try {
+      const raw = await readFile(file, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (parsed?.url !== url || !Object.prototype.hasOwnProperty.call(parsed, 'body')) {
+        throw new Error('cache entry does not match the requested URL');
+      }
+      return parsed;
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        return null;
+      }
+      if (refreshMode === 'offline') {
+        throw new Error(`Invalid offline cache entry for ${url}: ${error.message}`);
+      }
+      logger.warn?.(`Ignoring unreadable cache entry for ${url}: ${error.message}`);
+      return null;
+    }
+  }
+
+  async function writeCache(url, entry) {
+    const file = cacheFileForUrl(dir, url);
+    await mkdir(path.dirname(file), { recursive: true });
+    const tempFile = `${file}.${process.pid}.tmp`;
+    await writeFile(tempFile, `${JSON.stringify(entry)}\n`, 'utf8');
+    await rename(tempFile, file);
+  }
+
+  async function requestOnce(url, headers) {
+    return fetchImpl(url, {
+      method: 'GET',
+      headers,
+      redirect: 'follow',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  }
+
+  async function fetchJson(url, { headers = {} } = {}) {
+    if (refreshMode === 'offline') {
+      const cached = await readCache(url);
+      if (!cached) {
+        throw new CacheMissError(url);
+      }
+      return cached.body;
+    }
+
+    const cached = refreshMode === 'auto' ? await readCache(url) : null;
+    const requestHeaders = {
+      Accept: 'application/json',
+      'User-Agent': 'DataDeke/0.1 (+https://github.com/lorenzomtz/datadeke)',
+      ...headers,
+    };
+    if (cached?.etag) {
+      requestHeaders['If-None-Match'] = cached.etag;
+    }
+    if (cached?.lastModified) {
+      requestHeaders['If-Modified-Since'] = cached.lastModified;
+    }
+
+    let lastError = null;
+    for (let attempt = 1; attempt <= retryAttempts; attempt += 1) {
+      let response;
+      try {
+        response = await requestOnce(url, requestHeaders);
+      } catch (error) {
+        lastError = new Error(`Request failed for ${url}: ${error.message}`, { cause: error });
+        if (attempt < retryAttempts) {
+          await sleep(retryDelayMs * attempt);
+          continue;
+        }
+        throw lastError;
+      }
+
+      if (response.status === 304) {
+        if (!cached) {
+          throw new Error(`Received HTTP 304 without a cache entry for ${url}.`);
+        }
+        return cached.body;
+      }
+
+      if ((response.status === 429 || response.status >= 500) && attempt < retryAttempts) {
+        const retryAfter = Number(getHeader(response.headers, 'Retry-After'));
+        const delay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? retryAfter * 1000
+          : retryDelayMs * attempt;
+        await sleep(delay);
+        continue;
+      }
+
+      if (!response.ok) {
+        let details = '';
+        try {
+          details = String(await response.text()).slice(0, 240);
+        } catch {
+          details = '';
+        }
+        throw new Error(
+          `HTTP ${response.status} from ${url}${details ? `: ${details}` : ''}`,
+        );
+      }
+
+      let body;
+      try {
+        body = await response.json();
+      } catch (error) {
+        throw new Error(`Invalid JSON from ${url}: ${error.message}`, { cause: error });
+      }
+
+      await writeCache(url, {
+        url,
+        etag: getHeader(response.headers, 'ETag'),
+        lastModified: getHeader(response.headers, 'Last-Modified'),
+        fetchedAt: now().toISOString(),
+        body,
+      });
+      return body;
+    }
+
+    throw lastError ?? new Error(`Request failed for ${url}`);
+  }
+
+  return { fetchJson, readCache, cacheFileForUrl: (url) => cacheFileForUrl(dir, url) };
+}

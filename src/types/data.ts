@@ -1,0 +1,364 @@
+export const PROVIDER_IDS = ['moneypuck', 'naturalstattrick', 'onice', 'pucknightly'] as const;
+export type ProviderId = (typeof PROVIDER_IDS)[number];
+
+export interface ProviderAttribution {
+  text: string;
+  url: string;
+}
+
+export interface ProviderCapabilities {
+  team: boolean;
+  game: boolean;
+  skater: boolean;
+  goalie: boolean;
+  shotLevel: boolean;
+}
+
+/** Metadata stamped onto every provider xG value. */
+export interface ProviderValueMetadata {
+  providerId: ProviderId;
+  modelVersion: string;
+  syncedAt: string;
+  attribution: ProviderAttribution;
+}
+
+export interface TeamColors {
+  primary: string;
+  secondary: string;
+  accent: string;
+}
+
+export interface Team {
+  id: number;
+  abbrev: string;
+  name: string;
+  commonName: string;
+  placeName: string;
+  conference: { abbrev: string; name: string };
+  division: { abbrev: string; name: string };
+  colors: TeamColors;
+  logos: { light: string; dark: string };
+}
+
+export interface StandingSplit {
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  otLosses: number;
+  points: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifferential: number;
+}
+
+export interface StandingsRow {
+  teamAbbrev: string;
+  date: string;
+  gameTypeId: number;
+  conferenceAbbrev: string;
+  conferenceName: string;
+  divisionAbbrev: string;
+  divisionName: string;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  otLosses: number;
+  ties: number;
+  points: number;
+  pointPctg: number;
+  winPctg: number | null;
+  regulationWins: number;
+  regulationPlusOtWins: number;
+  shootoutWins: number;
+  shootoutLosses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifferential: number;
+  goalsForPctg: number | null;
+  goalDifferentialPctg: number | null;
+  streakCode: string | null;
+  streakCount: number | null;
+  leagueSequence: number;
+  conferenceSequence: number;
+  divisionSequence: number;
+  wildcardSequence: number;
+  home: StandingSplit;
+  road: StandingSplit;
+  last10: StandingSplit;
+}
+
+export interface GameTeam {
+  id: number;
+  abbrev: string;
+  commonName: string | null;
+  placeName: string | null;
+  score: number | null;
+  logo: string | null;
+  darkLogo: string | null;
+}
+
+export interface Game {
+  id: number;
+  season: string;
+  gameType: number;
+  gameDate: string;
+  startTimeUTC: string;
+  venue: string | null;
+  neutralSite: boolean;
+  state: string;
+  scheduleState: string | null;
+  homeTeam: GameTeam;
+  awayTeam: GameTeam;
+  period: number | null;
+  lastPeriodType: string | null;
+  winningGoalie: { playerId: number; name: string } | null;
+  winningGoalScorer: { playerId: number; name: string } | null;
+}
+
+export interface SkaterSeason {
+  playerId: number;
+  teamAbbrev: string;
+  season: string;
+  gameType: 2;
+  gamesPlayed: number;
+  goals: number;
+  assists: number;
+  points: number;
+  plusMinus: number;
+  penaltyMinutes: number;
+  powerPlayGoals: number;
+  shorthandedGoals: number;
+  gameWinningGoals: number;
+  overtimeGoals: number;
+  shots: number;
+  shootingPctg: number;
+  avgTimeOnIcePerGame: number;
+  avgShiftsPerGame: number;
+  faceoffWinPctg: number;
+}
+
+export interface GoalieSeason {
+  playerId: number;
+  teamAbbrev: string;
+  season: string;
+  gameType: 2;
+  gamesPlayed: number;
+  gamesStarted: number;
+  wins: number;
+  losses: number;
+  overtimeLosses: number;
+  goalsAgainstAverage: number;
+  savePercentage: number;
+  shotsAgainst: number;
+  saves: number;
+  goalsAgainst: number;
+  shutouts: number;
+  goals: number;
+  assists: number;
+  points: number;
+  penaltyMinutes: number;
+  timeOnIce: number;
+}
+
+export type PositionGroup = 'forward' | 'defense' | 'goalie';
+
+export interface Player {
+  id: number;
+  name: string;
+  firstName: string;
+  lastName: string;
+  initials: string;
+  teamAbbrev: string;
+  sweaterNumber: number | null;
+  positionCode: string | null;
+  positionGroup: PositionGroup;
+  shootsCatches: string | null;
+  birthDate: string | null;
+  birthCity: string | null;
+  birthCountry: string | null;
+  heightInInches: number | null;
+  weightInPounds: number | null;
+  headshotUrl: string | null;
+  active: boolean;
+  seasonStats: SkaterSeason | GoalieSeason | null;
+}
+
+export interface ProviderTeamRecord extends ProviderValueMetadata {
+  teamAbbrev: string;
+  xgFor?: number;
+  xgAgainst?: number;
+  [metric: string]: unknown;
+}
+
+export interface ProviderGameRecord extends ProviderValueMetadata {
+  gameId: number;
+  teamAbbrev?: string;
+  homeTeamAbbrev?: string;
+  awayTeamAbbrev?: string;
+  xgHome?: number;
+  xgAway?: number;
+  [metric: string]: unknown;
+}
+
+export interface ProviderPlayerRecord extends ProviderValueMetadata {
+  playerId: number;
+  teamAbbrev: string;
+  xg?: number;
+  goalsAboveExpected?: number;
+  goalsSavedAboveExpected?: number;
+  [metric: string]: unknown;
+}
+
+export interface Shot extends ProviderValueMetadata {
+  gameId: number;
+  teamAbbrev: string;
+  playerId?: number;
+  xg: number;
+  [metric: string]: unknown;
+}
+
+export interface ProviderSnapshot {
+  schemaVersion: 1;
+  season: string;
+  providerId: ProviderId;
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  teams: ProviderTeamRecord[];
+  games: ProviderGameRecord[];
+  skaters: ProviderPlayerRecord[];
+  goalies: ProviderPlayerRecord[];
+  shots: Shot[];
+}
+
+export interface ProviderMeta {
+  providerId: ProviderId;
+  name: string;
+  status: 'available' | 'unavailable';
+  reason: string | null;
+  modelVersion: string | null;
+  syncedAt: string | null;
+  capabilities: ProviderCapabilities | null;
+  attribution: ProviderAttribution;
+  href: string | null;
+}
+
+export interface PlayerRef {
+  playerId: number;
+  name: string;
+  initials: string;
+  sweaterNumber: number | null;
+  positionCode: string | null;
+  positionGroup: PositionGroup;
+  headshotUrl: string | null;
+  active: boolean;
+  href: string;
+}
+
+export interface ProviderTeamSlice {
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  team: ProviderTeamRecord | null;
+  games: ProviderGameRecord[];
+  skaters: ProviderPlayerRecord[];
+  goalies: ProviderPlayerRecord[];
+}
+
+export interface ProviderPlayerSlice {
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  skater: ProviderPlayerRecord | null;
+  goalie: ProviderPlayerRecord | null;
+  shots: Shot[];
+}
+
+export interface TeamPerspective {
+  isHome: boolean;
+  opponentAbbrev: string;
+  teamScore: number | null;
+  opponentScore: number | null;
+  result: 'W' | 'L' | 'T' | null;
+}
+
+export interface TeamGame extends Game {
+  perspective: TeamPerspective;
+}
+
+export interface TeamPayload {
+  schemaVersion: 1;
+  season: string;
+  generatedAt: string;
+  snapshotDate: string;
+  team: Team;
+  standings: StandingsRow | null;
+  roster: PlayerRef[];
+  games: TeamGame[];
+  providers: Record<string, ProviderTeamSlice>;
+}
+
+export interface PlayerPayload {
+  schemaVersion: 1;
+  season: string;
+  generatedAt: string;
+  snapshotDate: string;
+  player: Player;
+  team: Pick<Team, 'id' | 'abbrev' | 'name' | 'commonName' | 'colors' | 'logos'>;
+  providers: Record<string, ProviderPlayerSlice>;
+}
+
+export interface PlayerIndex {
+  schemaVersion: 1;
+  season: string;
+  generatedAt: string;
+  snapshotDate: string;
+  count: number;
+  players: PlayerRef[];
+}
+
+export interface LeagueSnapshotCounts {
+  teams: number;
+  standings: number;
+  games: number;
+  players: number;
+  skaters: number;
+  goalies: number;
+  providersConfigured: number;
+  providerSnapshots: number;
+}
+
+export interface LeagueIndex {
+  schemaVersion: 1;
+  season: string;
+  generatedAt: string;
+  snapshotDate: string;
+  counts: LeagueSnapshotCounts;
+  files: Record<string, string>;
+  providers: ProviderMeta[];
+  teams: Array<Team & { href: string }>;
+  standings: StandingsRow[];
+}
+
+export interface Manifest {
+  schemaVersion: 1;
+  season: string;
+  generatedAt: string;
+  snapshotDate: string;
+  counts: LeagueSnapshotCounts;
+  files: Record<string, string>;
+  providers: ProviderMeta[];
+  sources: {
+    nhl: { name: string; url: string; endpoints: string[] };
+    providers: Array<{
+      providerId: ProviderId;
+      name: string;
+      modelVersion: string | null;
+      syncedAt: string | null;
+      attribution: ProviderAttribution;
+    }>;
+  };
+}

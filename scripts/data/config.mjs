@@ -1,0 +1,163 @@
+import path from 'node:path';
+
+export const PROVIDER_IDS = Object.freeze([
+  'moneypuck',
+  'naturalstattrick',
+  'onice',
+  'pucknightly',
+]);
+
+export const DEFAULT_PROVIDER_IDS = Object.freeze([...PROVIDER_IDS]);
+export const REFRESH_MODES = Object.freeze(['auto', 'force', 'offline']);
+export const DEFAULT_CACHE_DIR = '.cache/nhl';
+export const DEFAULT_OUTPUT_DIR = 'public/data';
+
+export function defaultSeason(now = new Date()) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth() + 1;
+  return month >= 7 ? `${year}${year + 1}` : `${year - 1}${year}`;
+}
+
+export function validateSeason(season, label = 'season') {
+  const value = String(season ?? '').trim();
+  const match = /^(\d{4})(\d{4})$/.exec(value);
+  if (!match || Number(match[2]) !== Number(match[1]) + 1) {
+    throw new Error(
+      `Invalid ${label} "${season}". Use an eight-digit NHL season such as 20262027.`,
+    );
+  }
+  return value;
+}
+
+function parseProviderList(raw, sourceLabel) {
+  if (raw === undefined) {
+    return [...DEFAULT_PROVIDER_IDS];
+  }
+  const trimmed = String(raw).trim();
+  if (trimmed === '') {
+    return [];
+  }
+  const providers = [];
+  const seen = new Set();
+  for (const entry of trimmed.split(',')) {
+    const providerId = entry.trim().toLowerCase();
+    if (!providerId) {
+      continue;
+    }
+    if (!PROVIDER_IDS.includes(providerId)) {
+      throw new Error(
+        `Unknown provider "${providerId}" in ${sourceLabel}. Expected one of: ${PROVIDER_IDS.join(', ')}.`,
+      );
+    }
+    if (!seen.has(providerId)) {
+      seen.add(providerId);
+      providers.push(providerId);
+    }
+  }
+  return providers;
+}
+
+function parseRefreshMode(raw, sourceLabel) {
+  if (raw === undefined) {
+    return 'auto';
+  }
+  const value = String(raw).trim().toLowerCase();
+  if (!REFRESH_MODES.includes(value)) {
+    throw new Error(
+      `Invalid refresh mode "${raw}" in ${sourceLabel}. Expected one of: ${REFRESH_MODES.join(', ')}.`,
+    );
+  }
+  return value;
+}
+
+function splitFlag(argv, index) {
+  const token = argv[index];
+  const equalsIndex = token.indexOf('=');
+  if (equalsIndex !== -1) {
+    return { name: token.slice(0, equalsIndex), value: token.slice(equalsIndex + 1), nextIndex: index };
+  }
+  const nextToken = argv[index + 1];
+  if (nextToken === undefined || nextToken.startsWith('--')) {
+    throw new Error(`Option ${token} requires a value.`);
+  }
+  return { name: token, value: nextToken, nextIndex: index + 1 };
+}
+
+export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd = process.cwd(), now = new Date()) {
+  const options = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--help' || token === '-h') {
+      return { help: true };
+    }
+    if (!token.startsWith('--')) {
+      throw new Error(`Unexpected argument "${token}". Use --help for usage.`);
+    }
+    const flagName = token.includes('=') ? token.slice(0, token.indexOf('=')) : token;
+    if (!['--season', '--providers', '--refresh', '--cache-dir', '--output-dir'].includes(flagName)) {
+      throw new Error(`Unknown option "${flagName}". Use --help for usage.`);
+    }
+    const parsed = splitFlag(argv, index);
+    index = parsed.nextIndex;
+    switch (parsed.name) {
+      case '--season':
+        options.season = parsed.value;
+        break;
+      case '--providers':
+        options.providers = parsed.value;
+        break;
+      case '--refresh':
+        options.refreshMode = parsed.value;
+        break;
+      case '--cache-dir':
+        options.cacheDir = parsed.value;
+        break;
+      case '--output-dir':
+        options.outputDir = parsed.value;
+        break;
+      default:
+        throw new Error(`Unknown option "${parsed.name}". Use --help for usage.`);
+    }
+  }
+
+  const season = validateSeason(
+    options.season ?? env.DD_SEASON ?? defaultSeason(now),
+    options.season !== undefined ? '--season' : 'DD_SEASON',
+  );
+  const providers = parseProviderList(
+    options.providers ?? env.DD_PROVIDERS,
+    options.providers !== undefined ? '--providers' : 'DD_PROVIDERS',
+  );
+  const refreshMode = parseRefreshMode(
+    options.refreshMode ?? env.DD_REFRESH,
+    options.refreshMode !== undefined ? '--refresh' : 'DD_REFRESH',
+  );
+  const cacheDir = path.resolve(cwd, options.cacheDir ?? env.DD_CACHE_DIR ?? DEFAULT_CACHE_DIR);
+  const outputDir = path.resolve(cwd, options.outputDir ?? env.DD_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR);
+
+  return { season, providers, refreshMode, cacheDir, outputDir, help: false };
+}
+
+export function formatHelp() {
+  return `DataDeke league data sync
+
+Usage:
+  pnpm data [options]
+
+Options:
+  --season <YYYYYYYY>      NHL season to sync (default: current season, env DD_SEASON)
+  --providers <list>       Comma-separated provider IDs or empty string for none
+                           (default: ${DEFAULT_PROVIDER_IDS.join(',')}, env DD_PROVIDERS)
+  --refresh <mode>         auto | force | offline (default: auto, env DD_REFRESH)
+  --cache-dir <path>       Raw response cache directory (default: ${DEFAULT_CACHE_DIR}, env DD_CACHE_DIR)
+  --output-dir <path>      Snapshot output directory (default: ${DEFAULT_OUTPUT_DIR}, env DD_OUTPUT_DIR)
+  --help, -h               Show this help
+
+Provider IDs: ${PROVIDER_IDS.join(', ')}
+
+Refresh modes:
+  auto     Use conditional requests to reuse unchanged cached responses
+  force    Fetch every endpoint and overwrite cache entries
+  offline  Read only from the local cache; fail on missing entries
+`;
+}

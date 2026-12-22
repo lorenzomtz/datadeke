@@ -50,7 +50,12 @@ pnpm build     # type-check and production build
 pnpm preview   # preview the production build
 pnpm test      # run Vitest tests
 pnpm typecheck # TypeScript project build check
+pnpm data      # sync, validate, and deliver the league snapshot
 ```
+
+The league data pipeline writes split index, team, player, and provider payloads to `public/data/`. See
+[`docs/data-pipeline.md`](docs/data-pipeline.md) for configuration, cached refresh modes, NHL endpoints,
+provider adapter contracts, and delivered file layout.
 
 The current app shell provides shareable hash routes for the five pages (`#/overview`, `#/shot-lab`,
 `#/players`, `#/standings`, `#/models`), desktop sidebar and mobile navigation, a shared top bar with team and

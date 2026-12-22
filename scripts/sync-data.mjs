@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+import { formatHelp, parseConfig } from './data/config.mjs';
+import { syncLeagueData } from './data/pipeline.mjs';
+
+async function main() {
+  const config = parseConfig(process.argv.slice(2), process.env, process.cwd());
+  if (config.help) {
+    console.log(formatHelp());
+    return;
+  }
+
+  const { snapshot, delivery } = await syncLeagueData({
+    ...config,
+    logger: console,
+  });
+  const { counts } = snapshot;
+  console.log(
+    `Synced ${counts.teams} teams, ${counts.games} games, ${counts.players} players ` +
+      `(${counts.skaters} skaters, ${counts.goalies} goalies) to ${delivery.outputDir}. ` +
+      `Providers: ${counts.providerSnapshots}/${counts.providersConfigured} available.`,
+  );
+}
+
+main().catch((error) => {
+  if (error?.errors?.length) {
+    console.error(error.message);
+  } else {
+    console.error(`Data sync failed: ${error?.message ?? error}`);
+  }
+  process.exitCode = 1;
+});

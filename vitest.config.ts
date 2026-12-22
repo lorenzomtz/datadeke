@@ -6,6 +6,6 @@ export default defineConfig({
   test: {
     css: true,
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}', '.github/scripts/**/*.test.mjs'],
+    include: ['src/**/*.test.{ts,tsx}', '.github/scripts/**/*.test.mjs', 'scripts/**/*.test.mjs'],
   },
 });

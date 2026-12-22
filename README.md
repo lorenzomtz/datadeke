@@ -27,7 +27,7 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 
 ## Quick start
 
-Requires [Node.js](https://nodejs.org/) 20+ and [pnpm](https://pnpm.io/) 12.
+Requires [Node.js](https://nodejs.org/) 22.22.2+ and [pnpm](https://pnpm.io/) 12.
 
 ```bash
 git clone https://github.com/lorenzomtz/datadeke.git
@@ -73,7 +73,7 @@ pnpm check
 `pnpm check` runs `pnpm test`, `pnpm typecheck`, and `pnpm build` in that order and fails on the first red
 check. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every
 pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`, uses
-Node.js 20 from `.nvmrc`, and uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`).
+Node.js 22.22.2 from `.nvmrc`, and uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`).
 
 The pre-commit hook is opt-in. Run `pnpm hooks:install` once per clone to point Git at `.githooks/`; the
 `pre-commit` hook then runs `pnpm check` before each commit. You can bypass it for a work-in-progress commit
@@ -184,7 +184,8 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │       ├── ci.yml                    # pull-request/main check gate (pnpm check)
 │       └── issue-resolution.yml
 ├── .githooks/pre-commit              # opt-in hook running pnpm check
-├── .nvmrc                            # pinned Node.js major (20)
+├── .nvmrc                            # pinned Node.js version (22.22.2)
+├── .npmrc                            # engine-strict install guard
 ├── CODING_STANDARDS.md               # review-only judgement calls
 ├── CONTRIBUTING.md                   # workflow, standards, adding provider adapters
 ├── docs/

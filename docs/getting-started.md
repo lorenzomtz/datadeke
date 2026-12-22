@@ -4,7 +4,7 @@ This guide takes a new contributor from a fresh clone to a running DataDeke work
 
 ## Requirements
 
-- [Node.js](https://nodejs.org/) 20 or newer
+- [Node.js](https://nodejs.org/) 22.22.2 or newer
 - [pnpm](https://pnpm.io/) 12 (`packageManager` is pinned in `package.json`)
 - Git
 

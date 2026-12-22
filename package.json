@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "packageManager": "pnpm@12.18.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.2"
   },
   "type": "module",
   "description": "DataDeke — hockey visualizations built on public expected-goals models",

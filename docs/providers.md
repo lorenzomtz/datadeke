@@ -39,7 +39,7 @@ Provider-related settings:
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `--providers`, `--enabled-providers` | all four provider IDs | Enables a comma-separated subset; an empty value enables none. Env: `DD_ENABLED_PROVIDERS`, fallback `DD_PROVIDERS`. |
-| `--default-model` | `moneypuck` if enabled, otherwise first enabled provider | Default Public model provider. Env: `DD_DEFAULT_MODEL`. An explicitly configured model must be enabled. |
+| `--default-model` | `moneypuck` if enabled, otherwise first enabled provider; retains `moneypuck` when none are enabled | Default Public model provider. Env: `DD_DEFAULT_MODEL`. When at least one provider is enabled, an explicitly configured model must be one of the enabled providers. |
 | `--concurrency` | `6` | Concurrent request limit. Env: `DD_CONCURRENCY`. |
 | `--rate-limit` | `60` | Per-minute provider request budget. Env: `DD_RATE_LIMIT`. |
 | `--credentials-file` | none | Local env file containing provider keys. Env: `DD_CREDENTIALS_FILE`. |
@@ -58,13 +58,13 @@ pnpm data --status
 | `unconfigured` | Enabled key-required provider whose credential is missing, empty, or unreadable |
 | `disabled` | Provider is not in the enabled provider list |
 
-Status output shows the default model, provider names, statuses, capabilities, attribution, and credential locations (environment-variable names or file paths), never credential values.
+Status output shows the default model, provider names, statuses, capabilities, attribution, and credential locations for configured providers (environment-variable names or file paths). For `unconfigured` providers it names the missing environment-variable/file-variable options. It never prints credential values.
 
 ### Missing-key guidance and provider adapters
 
 - If a key-required provider is `unconfigured`, set its documented environment variable in `.env.local` or an ignored credential file, then run `pnpm data --status` again.
 - If a provider reports a missing, rejected, or rate-limited key during sync, it is recorded as unavailable with an actionable reason. DataDeke never falls back to scraping a human-facing page or to another provider’s values.
-- Provider adapter implementations are tracked separately: MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12). Until an adapter is present, a configured provider is still reported as unavailable by `pnpm data` with `Provider adapter is not implemented yet.`
+- Provider adapter implementations are tracked separately: MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12). Until an adapter is present, enabled providers are still reported as unavailable by `pnpm data` with the reason `Provider adapter for <providerId> is not implemented yet.`
 
 ## Provider access rules and attribution
 
@@ -79,14 +79,14 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - **Access:** Approved free account access key on `data.naturalstattrick.com` only. Do not crawl `www.naturalstattrick.com` or human-facing subdomains. Follow the [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php); the documented limits are 80 loads per 5 minutes and 180 loads per hour.
 - **Configuration:** Set `NATURALSTATTRICK_KEY` or point `NATURALSTATTRICK_KEY_FILE` / `--credentials-dir` at a local key file.
-- **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables. Shot-level and period-split capabilities are unavailable; Shot Lab must show the capability-unavailable state instead of substituting another provider.
+- **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables. Shot-level and period-split Capabilities are unavailable; Shot Lab must show the Capability-unavailable state instead of substituting another provider.
 - **Attribution and terms:** Display `Natural Stat Trick (naturalstattrick.com)` with a link to <https://www.naturalstattrick.com/>. Retain table type, strength state, and settings. Reference: [Natural Stat Trick — Glossary](https://www.naturalstattrick.com/glossary.php?lines=), [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php).
 
 ### onice.dev
 
 - **Access:** Free API plan only on `onice.dev/api/v1/` using a user-supplied key; never expose the key in the browser bundle. The free plan covers the newest two seasons with 3,000 credits per month, 100 credits per day, and 30 calls per minute. Do not request paid-plan-only endpoints such as shots, shifts, EDGE tracking, or same-day processed games. Free non-commercial CSV downloads are an optional offline fallback; do not mirror or redistribute files. Use is non-commercial under onice.dev’s terms.
 - **Configuration:** Set `ONICE_API_KEY` or point `ONICE_API_KEY_FILE` / `--credentials-dir` at a local key file.
-- **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables on the free plan; no shot-level or period-split capability. Show the capability-unavailable state on shot-level views and point users to a capable provider.
+- **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables on the free plan; no shot-level or period-split Capability. Show the Capability-unavailable state on shot-level views and point users to a capable provider.
 - **Attribution and terms:** Display `Data: onice.dev` with a visible link to <https://onice.dev/> next to the numbers. State that values are onice.dev calculations from public NHL data, not official NHL statistics. Reference: [onice.dev — API documentation](https://onice.dev/docs/api/), [API plans and limits](https://onice.dev/developers/plans/), [Data downloads](https://onice.dev/data/), [Terms & Conditions](https://onice.dev/terms/).
 
 ### Puck Nightly
@@ -98,7 +98,7 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 ## Key handling and security
 
-- Never commit credentials, access keys, or credential files. `.env`, `.env.*`, `.secrets`, `.cache`, `dist`, and local key files are ignored; `.env.example` must contain placeholders only.
+- Never commit credentials, access keys, or credential files. `.env`, `.env.*`, `.secrets`, `.cache`, `dist`, and root/per-directory `*.key` files are ignored; keep custom credential file paths and directories out of version control. `.env.example` must contain placeholders only.
 - Do not prefix provider secrets with `VITE_`. Vite exposes `VITE_*` values to client code.
 - Status output and delivered `public/data/` snapshots must never contain credential values. The data sync resolves credentials only in its server-side process and passes them to adapters.
 - Do not paste keys, bearer tokens, or credential file contents into issues, pull requests, logs, screenshots, or chat. If a key is accidentally exposed, revoke/rotate it with the provider immediately.

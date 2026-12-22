@@ -40,12 +40,12 @@ Check local settings and sync a league snapshot:
 
 ```bash
 cp .env.example .env.local   # optional: add local settings and provider keys here
-pnpm data --status           # enabled/configured/provider status without secrets
+pnpm data --status           # Provider status without secrets
 pnpm data                    # fetch, validate, and deliver the all-32-team snapshot to public/data/
 ```
 
 The default `pnpm data` run fetches league data and writes the split snapshot under `public/data/`. Provider
-adapters are tracked in #9–#12; until they land, configured providers are recorded as unavailable with an
+adapters are tracked in #9–#12; until they land, enabled providers are recorded as unavailable with an
 explicit reason. No credentials are required to run the app or the league sync.
 
 Other commands:
@@ -75,8 +75,9 @@ paths. Paid or subscription-gated providers, unapproved scraping, and credential
 Provider access rules, limits, terms, key handling, missing-key guidance, and issue-reporting steps are in
 [Provider Setup](docs/providers.md). Provider metadata, methodology/terms links, access tiers, coverage, and
 Capability flags live in the Provider registry (`src/lib/providerRegistry.mjs`, typed by
-`src/lib/providerRegistry.d.mts` and exposed through `src/lib/modelRegistry.ts`). Adapter implementation
-details and the full pipeline contract are in [League Data Pipeline](docs/data-pipeline.md).
+`src/lib/providerRegistry.d.mts` and exposed through `src/lib/modelRegistry.ts`). Provider status is resolved
+from local configuration and credential availability; adapter implementation details and the full pipeline
+contract are in [League Data Pipeline](docs/data-pipeline.md).
 
 DataDeke is independent and is not affiliated with or endorsed by these providers. Provider names and marks
 belong to their respective owners.
@@ -96,7 +97,7 @@ responsibilities, and Model Hub behavior.
 | Shot Lab | `#/shot-lab` | Placeholder | Filters/perspectives, D3 rink and shot map, xG hexbin heat map, summary, period chart, top shooters, shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
-| Model Hub | `#/models` | Placeholder | Provider cards, setup guidance, capability matrix, active-model selection, attribution/provenance, model comparison |
+| Model Hub | `#/models` | Placeholder | Provider cards, setup guidance, Capability matrix, active-model selection, attribution/provenance, model comparison |
 
 Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and defaults to all 32 NHL teams.
 When the active provider lacks a Capability, the affected Page shows an unavailable state instead of
@@ -176,7 +177,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   └── site.webmanifest              # install metadata
 ├── scripts/
 │   ├── sync-data.mjs                 # `pnpm data` CLI
-│   └── data/                         # config, provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
+│   └── data/                         # config, Provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
 ├── src/
 │   ├── App.tsx                       # hash Route state + Page rendering
 │   ├── main.tsx                      # React entry, local font imports, global styles
@@ -187,7 +188,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── content/providers.ts          # normalized Public model provider metadata from the registry
 │   ├── lib/
 │   │   ├── documentMeta.ts           # runtime Page-scoped metadata adapter
-│   │   ├── modelRegistry.ts          # typed re-export of the provider registry contract
+│   │   ├── modelRegistry.ts          # typed re-export of the Provider registry contract
 │   │   ├── pageMeta.ts               # Site metadata, Page catalog, build placeholder resolver
 │   │   ├── providerFixtures.mjs/.ts/.d.mts # full, partial, aggregate-only, unconfigured fixtures
 │   │   ├── providerRegistry.mjs/.d.mts     # provider metadata, validation, status, Capability labels
@@ -214,8 +215,9 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 Work is organized into six milestones in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues):
 
 1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
-   system (#3), league-wide sync/delivery (#5), provider registry/config (#8), and docs (#7) are complete.
-   Derived analytics plumbing (#6) and the league-wide team switcher (#4) remain.
+   system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), and docs (#7) are complete.
+   Derived analytics plumbing (#6), the league-wide team switcher (#4), and platform guardrails such as CI and
+   responsive checks (#38–#40) remain.
 2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
    Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
    cross-model comparison (#15) remain.
@@ -236,4 +238,5 @@ See the issue tracker for feature specs, acceptance criteria, dependencies, and 
   rush type, or goalie positioning. Those limits belong in every provider’s methodology summary.
 - DataDeke does not train, fit, tune, calibrate, or blend an xG model.
 - No provider credentials or access keys should ever be committed. Local environment files, credential
-  directories, and caches are ignored by Git; see [Provider Setup](docs/providers.md#key-handling-and-security).
+  directories, and `*.key` files are ignored by Git; keep custom credential paths out of version control and
+  see [Provider Setup](docs/providers.md#key-handling-and-security).

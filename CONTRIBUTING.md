@@ -29,7 +29,7 @@ When a PR is merged, the `issue-resolution` workflow comments on linked issues t
 - **Domain language:** Use the terms in [GLOSSARY.md](GLOSSARY.md): **Page**, **Route**, **Public model provider**, **Provider registry**, **Provider status**, and **Capability**. Use “Page” instead of “screen” or “tab”, and “Route” for the canonical hash path.
 - **Design system:** Reuse tokens and primitives from `src/styles/` and `src/components/ui/`; do not re-implement buttons, cards, tables, badges, or state panels per Page. Follow [Design System](docs/design-system.md) and accessibility rules.
 - **Metadata:** Page titles follow `{Page} · DataDeke`; resolve Page metadata through `getPageMetadata()` and keep `index.html` placeholders in sync with `src/lib/pageMeta.ts`.
-- **No model fitting or blending:** Do not add xG fitting, training, tuning, calibration, cross-provider averaging, or inferred values for missing fields. Missing capabilities/fields stay unavailable with a reason.
+- **No model fitting or blending:** Do not add xG fitting, training, tuning, calibration, cross-provider averaging, or inferred values for missing fields. Missing Capabilities or fields stay unavailable with a reason.
 - **All 32 teams:** The full league is always in scope; do not add a tracked-team shortlist or hard-coded subset.
 - **Secrets:** Never commit credentials, access keys, `.env.local`, `.env.*` files, `.secrets/`, or provider exports. `.env.example` contains placeholders only. Never use `VITE_*` for secrets.
 - **Tests:** Vitest covers app behavior in `src/**/*.test.{ts,tsx}`, pipeline scripts in `scripts/**/*.test.mjs`, and workflow scripts in `.github/scripts/**/*.test.mjs`. Keep tests at public interfaces and use independent expected values.
@@ -52,7 +52,7 @@ Provider metadata lives in `src/lib/providerRegistry.mjs` with declarations in `
 - `credentials`: `envVar`, `fileEnvVar`, and `setupUrl` for key-required providers; `null` for public downloads
 - `sync(config)`: the adapter method
 
-The registry validates duplicate/unsupported IDs, missing capability flags, invalid attribution/terms links, methodology, coverage, sync methods, and required credential metadata. `CAPABILITY_LABELS` and `getEnabledCapabilities()` provide UI labels; do not hard-code capability labels in Pages.
+The registry validates duplicate/unsupported IDs, missing capability flags, invalid attribution/terms links, methodology, coverage, sync methods, and required credential metadata. `CAPABILITY_LABELS` and `getEnabledCapabilities()` provide UI labels; do not hard-code Capability labels in Pages.
 
 If a new provider is added, update the strict `ProviderId` union in `src/lib/providerRegistry.d.mts`, runtime `PROVIDER_IDS`, provider fixtures in `src/lib/providerFixtures.mjs`, provider setup docs, attribution text, and any badge tokens needed in `src/styles/tokens.css`.
 
@@ -103,8 +103,8 @@ The legacy `fetchSnapshot(context)` export shape is also accepted, where context
 
 Adapter requirements:
 
-- Return only documented provider outputs normalized to the canonical snapshot shape: optional `modelVersion`, `capabilities`, `syncedAt`, `attribution`, and record arrays `teams`, `games`, `skaters`, `goalies`, `shots`.
-- Capability flags must match the records you return. For example, `gameLog` governs `games`, and `shotLevel` governs `shots`; a capability marked `true` requires at least one record, and `false` requires an empty array.
+- Return only documented provider outputs normalized to the canonical snapshot shape: required non-empty `modelVersion` and `capabilities` (with at least one enabled capability for an available provider), optional `syncedAt` / `attribution`, and record arrays `teams`, `games`, `skaters`, `goalies`, `shots`.
+- Capability flags must match the records you return. The five record-backed flags are `team` → `teams`, `gameLog` → `games`, `skater` → `skaters`, `goalie` → `goalies`, and `shotLevel` → `shots`; a record-backed flag marked `true` requires at least one record, and `false` requires an empty array. `situation` and `periodSplits` declare split support without dedicated arrays in this schema.
 - Return `{ status: 'unavailable', reason }` with actionable guidance for missing/invalid credentials, rate limits, plan restrictions, or incomplete provider data. Never scrape, bypass limits, or substitute another provider’s values.
 - Do not invent xG for blocked attempts or missing fields. Preserve provider-published values and metadata; the pipeline stamps `providerId`, `modelVersion`, `syncedAt`, and `attribution` onto every record and rejects mismatches.
 - Read credentials from `config.env` or `config.credentialPath`; never log them, write them to cache, or expose them to client output.

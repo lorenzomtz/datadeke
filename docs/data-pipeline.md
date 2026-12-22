@@ -16,7 +16,7 @@ See also [Getting Started](getting-started.md), [Provider Setup](providers.md), 
 | --- | --- | --- | --- |
 | `--season` | `DD_SEASON` | current NHL season | eight digits, e.g. `20262027` |
 | `--providers`, `--enabled-providers` | `DD_ENABLED_PROVIDERS` (fallback `DD_PROVIDERS`) | all four provider IDs | comma-separated enabled IDs, or empty string for none |
-| `--default-model` | `DD_DEFAULT_MODEL` | `moneypuck` if enabled, otherwise the first enabled provider | registered enabled provider ID |
+| `--default-model` | `DD_DEFAULT_MODEL` | `moneypuck` if enabled, otherwise the first enabled provider; retains `moneypuck` when none are enabled | registered enabled provider ID (when any provider is enabled) |
 | `--refresh` | `DD_REFRESH` | `auto` | `auto`, `force`, `offline` |
 | `--cache-dir` | `DD_CACHE_DIR` | `.cache/nhl` | local raw response cache |
 | `--output-dir` | `DD_OUTPUT_DIR` | `public/data` | split snapshot output |
@@ -37,8 +37,9 @@ Provider credentials belong in local environment or ignored `.env` files only. T
 and `.env` from the working directory before reading configuration; existing environment variables take
 precedence. Provider credentials resolve in order: environment variables, `--credentials-file`, then
 per-provider key files (`ONICE_API_KEY_FILE`, `NATURALSTATTRICK_KEY_FILE`, or `--credentials-dir` with
-`onice.key` / `naturalstattrick.key`). An explicitly configured default model must be one of the enabled
-providers. Credential values are never written to cache, delivered snapshots, status output, or client bundles.
+`onice.key` / `naturalstattrick.key`). When at least one provider is enabled, an explicitly configured default
+model must be one of the enabled providers. Credential values are never written to cache, delivered snapshots,
+status output, or client bundles.
 
 ## Public model provider registry
 

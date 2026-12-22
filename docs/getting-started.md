@@ -35,7 +35,7 @@ pnpm test      # Vitest suite
 pnpm typecheck # TypeScript project build check
 ```
 
-Open `http://localhost:5173/`. The default route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land.
+Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land.
 
 ## Configure local settings
 
@@ -60,7 +60,7 @@ The league data command is:
 pnpm data
 ```
 
-It fetches league-wide NHL facts for all 32 teams, runs configured public model provider adapters, validates the canonical snapshot, and atomically delivers split JSON files to `public/data/`. A failed run writes no partial snapshot.
+It fetches league-wide NHL facts for all 32 teams, runs configured Public model provider adapters, validates the canonical snapshot, and atomically delivers split JSON files to `public/data/`. A failed run writes no partial snapshot.
 
 Check provider configuration first without making network requests:
 
@@ -83,7 +83,7 @@ pnpm data --cache-dir=.cache/nhl --output-dir=public/data
 pnpm data --help
 ```
 
-With the current foundation, no provider adapter modules exist yet. A default sync still fetches and validates the all-32-team NHL snapshot, records configured providers in `manifest.json` and `league.json` with an explicit unavailable reason, and writes no provider payload files. Provider adapters are tracked in issues #9–#12.
+With the current foundation, no provider adapter modules exist yet. A default sync still fetches and validates the all-32-team NHL snapshot, records enabled providers in `manifest.json` and `league.json` with an explicit unavailable reason, and writes no provider payload files. Provider adapters are tracked in issues #9–#12.
 
 ### Cache and reset options
 
@@ -114,6 +114,6 @@ Raw NHL responses are cached one file per URL under `.cache/nhl/` by default. Ca
 ## Next steps
 
 - [Provider Setup](providers.md) — access tiers, local configuration, attribution, terms, and key handling.
-- [Architecture](architecture.md) — data flow, provider registry, capability gating, provenance, visualization responsibilities, and Page map.
+- [Architecture](architecture.md) — data flow, Provider registry, Capability gating, provenance, visualization responsibilities, and Page map.
 - [League Data Pipeline](data-pipeline.md) — full configuration and pipeline reference.
 - [Contributing Guide](../CONTRIBUTING.md) — workflow and how to add a provider adapter.

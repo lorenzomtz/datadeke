@@ -22,42 +22,88 @@ function cloneBuiltin(providerId) {
 
 function snapshotFor(provider) {
   const capabilities = { ...provider.capabilities };
+  const syncedAt = '2026-12-22T12:00:00.000Z';
+  const attribution = {
+    text: provider.attribution.label,
+    url: provider.attribution.url,
+  };
+  const stamp = (record) => ({
+    ...record,
+    providerId: provider.id,
+    modelVersion: provider.modelVersion,
+    syncedAt,
+    attribution: { ...attribution },
+  });
+  const teams = capabilities.team
+    ? [
+        stamp({
+          teamAbbrev: 'ANA',
+          xgFor: 10,
+          xgAgainst: 8,
+          goalsFor: 12,
+          goalsAgainst: 9,
+          toiSeconds: 3600,
+          attempts: 60,
+          shotsOnGoal: 40,
+        }),
+      ]
+    : [];
+  const games = capabilities.gameLog
+    ? [
+        stamp({
+          gameId: 2026020001,
+          homeTeamAbbrev: 'ANA',
+          awayTeamAbbrev: 'BOS',
+          xgHome: 2.5,
+          xgAway: 1.9,
+          goalsHome: 3,
+          goalsAway: 2,
+        }),
+      ]
+    : [];
+  const skaters = capabilities.skater
+    ? [
+        stamp({
+          playerId: 8000001,
+          teamAbbrev: 'ANA',
+          xg: 3.2,
+          goals: 4,
+          toiSeconds: 1200,
+          attempts: 24,
+          shotsOnGoal: 16,
+        }),
+      ]
+    : [];
+  const goalies = capabilities.goalie
+    ? [stamp({ playerId: 8000004, teamAbbrev: 'ANA', goalsSavedAboveExpected: 1.4 })]
+    : [];
+  const shots = capabilities.shotLevel
+    ? [
+        stamp({
+          gameId: 2026020001,
+          teamAbbrev: 'ANA',
+          playerId: 8000001,
+          period: 1,
+          xg: 0.14,
+          distanceFeet: 18,
+          onGoal: true,
+          goal: false,
+          goalieId: 8000004,
+          goalieInNet: true,
+        }),
+      ]
+    : [];
   return {
     providerId: provider.id,
     modelVersion: provider.modelVersion,
-    syncedAt: '2026-12-22T12:00:00.000Z',
+    syncedAt,
     capabilities,
-    attribution: { ...provider.attribution },
-    teams: capabilities.team
-      ? [{ teamAbbrev: 'ANA', xgFor: 10, xgAgainst: 8 }]
-      : [],
-    games: capabilities.gameLog
-      ? [
-          {
-            gameId: 2026020001,
-            homeTeamAbbrev: 'ANA',
-            awayTeamAbbrev: 'BOS',
-            xgHome: 2.5,
-            xgAway: 1.9,
-          },
-        ]
-      : [],
-    skaters: capabilities.skater
-      ? [{ playerId: 8000001, teamAbbrev: 'ANA', xg: 3.2 }]
-      : [],
-    goalies: capabilities.goalie
-      ? [{ playerId: 8000004, teamAbbrev: 'ANA', goalsSavedAboveExpected: 1.4 }]
-      : [],
-    shots: capabilities.shotLevel
-      ? [
-          {
-            gameId: 2026020001,
-            teamAbbrev: 'ANA',
-            playerId: 8000001,
-            xg: 0.14,
-          },
-        ]
-      : [],
+    attribution,
+    teams,
+    games,
+    skaters,
+    goalies,
+    shots,
   };
 }
 

@@ -21,6 +21,7 @@ export {
   type MetricValueProps,
   type ProvenanceBadgeProps,
 } from './MetricValue';
+export { ModelCredit, type ModelCreditProps } from './ModelCredit';
 export {
   CapabilityWarning,
   ProviderNotice,

@@ -210,6 +210,7 @@ export interface ProviderPlayerRecord extends ProviderValueMetadata {
   toiSeconds?: number;
   attempts?: number;
   shotsOnGoal?: number;
+  goalsAboveExpected?: number;
   goalsSavedAboveExpected?: number;
   gsax?: number;
   gsaa?: number;

@@ -1,7 +1,8 @@
 import { DERIVED_FORMULAS, HIGH_DANGER_DISTANCE_FEET } from '../lib/derivedAnalytics';
-import { formatSyncedDate, type TeamModelSummary } from '../lib/teamDirectory';
+import type { TeamModelSummary } from '../lib/teamDirectory';
 import {
   DataTable,
+  ModelCredit,
   ProviderNotice,
   ProvenanceBadge,
   SectionHeader,
@@ -41,6 +42,7 @@ const COLUMNS: DataTableColumn<DerivedFormula>[] = [
     key: 'assumptions',
     header: 'Assumptions & missing data',
     render: (entry) => entry.assumptions,
+    priority: 'secondary',
   },
 ];
 
@@ -60,19 +62,19 @@ export default function DerivedFormulaReference({
         description="Every output is labeled provider, derived, or unavailable. DataDeke only computes transparent arithmetic over provider-published values; it never fits, trains, tunes, calibrates, or blends an xG model."
       />
 
-      <div className="derived-reference__legend" aria-label="Provenance labels">
-        <span>
+      <ul className="derived-reference__legend" aria-label="Provenance labels">
+        <li>
           <ProvenanceBadge provenance="provider" /> Provider-published value passed through
           unchanged.
-        </span>
-        <span>
+        </li>
+        <li>
           <ProvenanceBadge provenance="derived" /> DataDeke arithmetic over provider outputs.
-        </span>
-        <span>
+        </li>
+        <li>
           <ProvenanceBadge provenance="unavailable" /> Missing field or Capability; null with a
           reason.
-        </span>
-      </div>
+        </li>
+      </ul>
 
       <DataTable
         caption="Derived analytics formulas and provenance"
@@ -84,12 +86,12 @@ export default function DerivedFormulaReference({
       <ProviderNotice provider={activeModel?.name ?? 'Active model'}>
         {activeModel ? (
           <>
-            Active model: {activeModel.name} · model {activeModel.modelVersion} · synced{' '}
-            {formatSyncedDate(activeModel.syncedAt)} ·{' '}
-            <a href={activeModel.attribution.url} target="_blank" rel="noreferrer">
-              {activeModel.attribution.text} <span aria-hidden="true">↗</span>
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            Active model: {activeModel.name} ·{' '}
+            <ModelCredit
+              attribution={activeModel.attribution}
+              modelVersion={activeModel.modelVersion}
+              syncedAt={activeModel.syncedAt}
+            />
             .{' '}
           </>
         ) : (

@@ -163,5 +163,5 @@ Validation runs before delivery and fails with `DataValidationError` listing eve
 - 32 unique standings rows matching teams and the snapshot date;
 - unique regular-season games with valid dates, known teams, non-negative scores, at least 82 games per team, and identical duplicate schedules (conflicting duplicate game metadata fails);
 - active players with known teams, unique ids, position groups, at least one active skater and goalie per team, initials fallback when headshots are null, matching season stats, and at least one skater and goalie stat line per team;
-- provider metadata/snapshot consistency, supported provider IDs, available providers exposing at least one capability with non-empty matching record arrays, unique team/game/player record ids, canonical references, finite non-negative xG metrics at any nesting depth, and complete metadata on every record;
+- provider metadata/snapshot consistency, supported provider IDs, available providers exposing at least one capability with non-empty matching record arrays, unique team/game/player record ids, canonical references, finite non-negative xG/expected-goals metrics at any nesting depth, finite (possibly negative) `goalsAboveExpected` / `goalsSavedAboveExpected` / `gsaa` / `gsax` fields, and complete metadata on every record;
 - count totals matching the arrays.

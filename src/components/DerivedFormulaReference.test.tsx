@@ -32,7 +32,7 @@ describe('DerivedFormulaReference', () => {
     expect(within(table).getAllByText('derived').length).toBeGreaterThan(0);
     expect(within(table).getAllByText('provider').length).toBeGreaterThan(0);
     expect(within(table).getByText(/DataDeke distance rule: 20 feet or closer \(inclusive\)/)).toBeTruthy();
-    const legend = screen.getByLabelText('Provenance labels');
+    const legend = screen.getByRole('list', { name: 'Provenance labels' });
     expect(within(legend).getByText('provider')).toBeTruthy();
     expect(within(legend).getByText('derived')).toBeTruthy();
     expect(within(legend).getByText('unavailable')).toBeTruthy();
@@ -42,7 +42,8 @@ describe('DerivedFormulaReference', () => {
     render(<DerivedFormulaReference activeModel={ACTIVE_MODEL} />);
 
     const notice = screen.getByRole('note', { name: 'MoneyPuck provider notice' });
-    expect(notice.textContent).toContain('MoneyPuck · model model-2026.1 · synced 2026-12-22');
+    expect(notice.textContent).toContain('Active model: MoneyPuck');
+    expect(notice.textContent).toContain('model model-2026.1 · synced 2026-12-22');
     const credit = within(notice).getByRole('link', { name: /MoneyPuck \(moneypuck\.com\)/ });
     expect(credit.getAttribute('href')).toBe('https://moneypuck.com/');
     expect(notice.textContent).toMatch(/never zero or another model’s values/);

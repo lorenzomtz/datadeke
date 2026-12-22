@@ -29,8 +29,8 @@ export interface MetricResult<T> {
 }
 
 export const HIGH_DANGER_DISTANCE_FEET = 20;
-export const SECONDS_PER_HOUR = 3600;
-export const EXPECTED_LEAGUE_TEAM_COUNT = 32;
+const SECONDS_PER_HOUR = 3600;
+const EXPECTED_LEAGUE_TEAM_COUNT = 32;
 
 export const GOALIE_GSAX_PUBLISHED_FIELDS = [
   'gsax',
@@ -41,7 +41,7 @@ export const GOALIE_GSAX_PUBLISHED_FIELDS = [
 export const GOALIE_GSAX_SHOT_FORMULA =
   'xG allowed − goals allowed (shots with goalieInNet = true)';
 
-export function modelMetadata(
+function modelMetadata(
   source: Pick<ProviderValueMetadata, 'providerId' | 'modelVersion' | 'syncedAt' | 'attribution'>,
 ): ProviderValueMetadata {
   return {
@@ -52,11 +52,11 @@ export function modelMetadata(
   };
 }
 
-export function snapshotMetadata(snapshot: ProviderSnapshot): ProviderValueMetadata {
+function snapshotMetadata(snapshot: ProviderSnapshot): ProviderValueMetadata {
   return modelMetadata(snapshot);
 }
 
-export function providerMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
+function providerMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
   return {
     value,
     provenance: 'provider',
@@ -65,7 +65,7 @@ export function providerMetric<T>(value: T, metadata: ProviderValueMetadata): Me
   };
 }
 
-export function derivedMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
+function derivedMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
   return {
     value,
     provenance: 'derived',
@@ -74,7 +74,7 @@ export function derivedMetric<T>(value: T, metadata: ProviderValueMetadata): Met
   };
 }
 
-export function unavailableMetric<T>(
+function unavailableMetric<T>(
   reason: string,
   metadata: ProviderValueMetadata,
 ): MetricResult<T> {
@@ -191,6 +191,68 @@ export function deriveTeamXgShare(record: ProviderTeamRecord): MetricResult<numb
   return deriveXgShare(record.xgFor, record.xgAgainst, modelMetadata(record));
 }
 
+function checkPositiveToi(toiSecondsValue: unknown): Check {
+  const toi = checkNonNegative(toiSecondsValue, 'Time on ice (toiSeconds)');
+  if (!toi.ok) {
+    return toi;
+  }
+  if (toi.value <= 0) {
+    return { ok: false, reason: 'time on ice is zero.' };
+  }
+  return toi;
+}
+
+function emptyMetrics<K extends string>(
+  keys: readonly K[],
+  reason: string,
+  metadata: ProviderValueMetadata,
+): Record<K, MetricResult<number>> {
+  return Object.fromEntries(
+    keys.map((key) => [key, unavailableMetric<number>(reason, metadata)]),
+  ) as Record<K, MetricResult<number>>;
+}
+
+function deriveShotCountMetric(
+  shotResult: MetricResult<number> | null,
+  providerFieldValue: unknown,
+  metadata: ProviderValueMetadata,
+  field: string,
+  scopeLabel: string,
+  shotLevelCapable: boolean,
+): MetricResult<number> {
+  if (shotResult && shotResult.value !== null) {
+    return shotResult;
+  }
+  const fallback = nonNegativeNumber(providerFieldValue);
+  if (fallback !== null) {
+    return providerMetric(fallback, metadata);
+  }
+  if (shotResult?.reason) {
+    return shotResult;
+  }
+  return unavailableMetric<number>(
+    shotLevelCapable
+      ? `Provider field "${field}" is missing for ${scopeLabel} and no shot-level values are available.`
+      : `Provider does not publish shot-level data and field "${field}" is missing for ${scopeLabel}.`,
+    metadata,
+  );
+}
+
+function deriveShootingPercentageFor(
+  goalsValue: number | null | undefined,
+  shotsOnGoal: MetricResult<number>,
+  metadata: ProviderValueMetadata,
+  labels: { goals: string; shotsOnGoal: string },
+): MetricResult<number> {
+  if (shotsOnGoal.value === null) {
+    return unavailableMetric(
+      `Shooting percentage unavailable: shots on goal are unavailable (${shotsOnGoal.reason ?? 'missing'}).`,
+      metadata,
+    );
+  }
+  return deriveShootingPercentage(goalsValue, shotsOnGoal.value, metadata, labels);
+}
+
 export function deriveRatePer60(
   value: number | null | undefined,
   toiSecondsValue: number | null | undefined,
@@ -201,12 +263,9 @@ export function deriveRatePer60(
   if (!stat.ok) {
     return unavailableMetric(`${label} per 60 unavailable: ${stat.reason}`, metadata);
   }
-  const toi = checkNonNegative(toiSecondsValue, 'Time on ice (toiSeconds)');
+  const toi = checkPositiveToi(toiSecondsValue);
   if (!toi.ok) {
     return unavailableMetric(`${label} per 60 unavailable: ${toi.reason}`, metadata);
-  }
-  if (toi.value <= 0) {
-    return unavailableMetric(`${label} per 60 unavailable: time on ice is zero.`, metadata);
   }
   return derivedMetric(stat.value / (toi.value / SECONDS_PER_HOUR), metadata);
 }
@@ -280,12 +339,9 @@ export function deriveFinishingPer60(
   if (!xg.ok) {
     return unavailableMetric(`Finishing per 60 unavailable: ${xg.reason}`, metadata);
   }
-  const toi = checkNonNegative(toiSecondsValue, 'Time on ice (toiSeconds)');
+  const toi = checkPositiveToi(toiSecondsValue);
   if (!toi.ok) {
     return unavailableMetric(`Finishing per 60 unavailable: ${toi.reason}`, metadata);
-  }
-  if (toi.value <= 0) {
-    return unavailableMetric('Finishing per 60 unavailable: time on ice is zero.', metadata);
   }
   return derivedMetric((goals.value - xg.value) / (toi.value / SECONDS_PER_HOUR), metadata);
 }
@@ -458,6 +514,7 @@ export function deriveTeamPeriodSplits(
   teamAbbrev: string,
 ): MetricResult<PeriodSplitRow[]> {
   const metadata = snapshotMetadata(snapshot);
+  const normalizedAbbrev = teamAbbrev.trim().toUpperCase();
   if (!snapshot.capabilities.periodSplits) {
     return unavailableMetric(
       `Provider ${snapshot.providerId} does not publish period splits (periodSplits capability unavailable).`,
@@ -470,7 +527,7 @@ export function deriveTeamPeriodSplits(
       metadata,
     );
   }
-  const shots = snapshot.shots.filter((shot) => shot.teamAbbrev === teamAbbrev);
+  const shots = snapshot.shots.filter((shot) => shot.teamAbbrev === normalizedAbbrev);
   return derivePeriodSplitsFromShots(shots, metadata);
 }
 
@@ -527,20 +584,24 @@ export function deriveTeamGameLogFromGames(
   games: readonly ProviderGameRecord[],
   metadata: ProviderValueMetadata,
 ): MetricResult<TeamGameLogRow[]> {
+  const normalizedAbbrev = teamAbbrev.trim().toUpperCase();
   const matching = games
     .filter(
       (game) =>
-        game.homeTeamAbbrev === teamAbbrev ||
-        game.awayTeamAbbrev === teamAbbrev,
+        game.homeTeamAbbrev === normalizedAbbrev ||
+        game.awayTeamAbbrev === normalizedAbbrev,
     )
     .sort((left, right) => left.gameId - right.gameId);
 
   if (matching.length === 0) {
-    return unavailableMetric(`No game-log records are available for team ${teamAbbrev}.`, metadata);
+    return unavailableMetric(
+      `No game-log records are available for team ${normalizedAbbrev}.`,
+      metadata,
+    );
   }
 
   const rows: TeamGameLogRow[] = matching.map((game) => {
-    const isHome = game.homeTeamAbbrev === teamAbbrev;
+    const isHome = game.homeTeamAbbrev === normalizedAbbrev;
     const opponentAbbrev = isHome
       ? (game.awayTeamAbbrev ?? null)
       : (game.homeTeamAbbrev ?? null);
@@ -626,25 +687,7 @@ export interface TeamAnalytics {
 }
 
 function emptyTeamMetrics(reason: string, metadata: ProviderValueMetadata): TeamMetrics {
-  const unavailable = () => unavailableMetric<number>(reason, metadata);
-  return {
-    xgFor: unavailable(),
-    xgAgainst: unavailable(),
-    xgTotal: unavailable(),
-    xgShare: unavailable(),
-    xgForPer60: unavailable(),
-    xgAgainstPer60: unavailable(),
-    goalsFor: unavailable(),
-    goalsAgainst: unavailable(),
-    goalsMinusXgFor: unavailable(),
-    goalsMinusXgAgainst: unavailable(),
-    finishingPer60: unavailable(),
-    shootingPercentage: unavailable(),
-    attempts: unavailable(),
-    shotsOnGoal: unavailable(),
-    averageShotDistanceFeet: unavailable(),
-    highDangerAttempts: unavailable(),
-  };
+  return emptyMetrics(TEAM_METRIC_KEYS, reason, metadata);
 }
 
 function buildTeamMetrics(
@@ -674,58 +717,32 @@ function buildTeamMetrics(
   const shotMetrics =
     shotLevelCapable && shots.length > 0 ? deriveShotMetrics(shots, recordMeta) : null;
 
-  const attempts: MetricResult<number> =
-    shotMetrics && shotMetrics.attempts.value !== null
-      ? shotMetrics.attempts
-      : (() => {
-          const fallback = nonNegativeNumber(record.attempts);
-          if (fallback !== null) {
-            return providerMetric(fallback, recordMeta);
-          }
-          if (shotMetrics?.attempts.reason) {
-            return shotMetrics.attempts;
-          }
-          return unavailableMetric<number>(
-            shotLevelCapable
-              ? `Provider field "attempts" is missing for team ${record.teamAbbrev} and no shot attempts are available.`
-              : `Provider does not publish shot-level attempts and field "attempts" is missing for team ${record.teamAbbrev}.`,
-            recordMeta,
-          );
-        })();
-
-  const shotsOnGoal: MetricResult<number> =
-    shotMetrics && shotMetrics.shotsOnGoal.value !== null
-      ? shotMetrics.shotsOnGoal
-      : (() => {
-          const fallback = nonNegativeNumber(record.shotsOnGoal);
-          if (fallback !== null) {
-            return providerMetric(fallback, recordMeta);
-          }
-          if (shotMetrics?.shotsOnGoal.reason) {
-            return shotMetrics.shotsOnGoal;
-          }
-          return unavailableMetric<number>(
-            shotLevelCapable
-              ? `Provider field "shotsOnGoal" is missing for team ${record.teamAbbrev} and shot-level shots on goal are unavailable.`
-              : `Provider does not publish shot-level shots on goal and field "shotsOnGoal" is missing for team ${record.teamAbbrev}.`,
-            recordMeta,
-          );
-        })();
-
-  const shootingPercentage: MetricResult<number> =
-    shotsOnGoal.value === null
-      ? unavailableMetric(
-          `Shooting percentage unavailable: shots on goal are unavailable (${shotsOnGoal.reason ?? 'missing'}).`,
-          recordMeta,
-        )
-      : deriveShootingPercentage(record.goalsFor, shotsOnGoal.value, recordMeta, {
-          goals: 'goalsFor',
-          shotsOnGoal: 'shotsOnGoal',
-        });
+  const attempts = deriveShotCountMetric(
+    shotMetrics?.attempts ?? null,
+    record.attempts,
+    recordMeta,
+    'attempts',
+    `team ${record.teamAbbrev}`,
+    shotLevelCapable,
+  );
+  const shotsOnGoal = deriveShotCountMetric(
+    shotMetrics?.shotsOnGoal ?? null,
+    record.shotsOnGoal,
+    recordMeta,
+    'shotsOnGoal',
+    `team ${record.teamAbbrev}`,
+    shotLevelCapable,
+  );
+  const shootingPercentage = deriveShootingPercentageFor(
+    record.goalsFor,
+    shotsOnGoal,
+    recordMeta,
+    { goals: 'goalsFor', shotsOnGoal: 'shotsOnGoal' },
+  );
 
   const fallbackShotReason = shotLevelCapable
     ? `No shot attempt records are available for team ${record.teamAbbrev}.`
-    : `Provider ${snapshotProviderIdFromMetadata(metadata)} does not publish shot-level data (shotLevel capability unavailable).`;
+    : `Provider ${metadata.providerId} does not publish shot-level data (shotLevel capability unavailable).`;
 
   return {
     xgFor,
@@ -747,10 +764,6 @@ function buildTeamMetrics(
     highDangerAttempts:
       shotMetrics?.highDangerAttempts ?? unavailableMetric(fallbackShotReason, recordMeta),
   };
-}
-
-function snapshotProviderIdFromMetadata(metadata: ProviderValueMetadata): string {
-  return metadata.providerId;
 }
 
 export function deriveTeamAnalytics(
@@ -819,19 +832,7 @@ export interface SkaterAnalytics {
 }
 
 function emptySkaterMetrics(reason: string, metadata: ProviderValueMetadata): SkaterMetrics {
-  const unavailable = () => unavailableMetric<number>(reason, metadata);
-  return {
-    xg: unavailable(),
-    goals: unavailable(),
-    goalsMinusXg: unavailable(),
-    xgPer60: unavailable(),
-    finishingPer60: unavailable(),
-    shootingPercentage: unavailable(),
-    attempts: unavailable(),
-    shotsOnGoal: unavailable(),
-    averageShotDistanceFeet: unavailable(),
-    highDangerAttempts: unavailable(),
-  };
+  return emptyMetrics(SKATER_METRIC_KEYS, reason, metadata);
 }
 
 export function deriveSkaterAnalytics(
@@ -884,54 +885,28 @@ export function deriveSkaterAnalytics(
     { goals: 'goals', xg: 'xg' },
   );
 
-  const attempts: MetricResult<number> =
-    shotMetrics && shotMetrics.attempts.value !== null
-      ? shotMetrics.attempts
-      : (() => {
-          const fallback = nonNegativeNumber(record.attempts);
-          if (fallback !== null) {
-            return providerMetric(fallback, recordMeta);
-          }
-          if (shotMetrics?.attempts.reason) {
-            return shotMetrics.attempts;
-          }
-          return unavailableMetric<number>(
-            snapshot.capabilities.shotLevel
-              ? `Provider field "attempts" is missing for player ${playerId} and no shot attempts are available.`
-              : `Provider does not publish shot-level attempts and field "attempts" is missing for player ${playerId}.`,
-            recordMeta,
-          );
-        })();
-
-  const shotsOnGoal: MetricResult<number> =
-    shotMetrics && shotMetrics.shotsOnGoal.value !== null
-      ? shotMetrics.shotsOnGoal
-      : (() => {
-          const fallback = nonNegativeNumber(record.shotsOnGoal);
-          if (fallback !== null) {
-            return providerMetric(fallback, recordMeta);
-          }
-          if (shotMetrics?.shotsOnGoal.reason) {
-            return shotMetrics.shotsOnGoal;
-          }
-          return unavailableMetric<number>(
-            snapshot.capabilities.shotLevel
-              ? `Provider field "shotsOnGoal" is missing for player ${playerId} and shot-level shots on goal are unavailable.`
-              : `Provider does not publish shot-level shots on goal and field "shotsOnGoal" is missing for player ${playerId}.`,
-            recordMeta,
-          );
-        })();
-
-  const shootingPercentage: MetricResult<number> =
-    shotsOnGoal.value === null
-      ? unavailableMetric(
-          `Shooting percentage unavailable: shots on goal are unavailable (${shotsOnGoal.reason ?? 'missing'}).`,
-          recordMeta,
-        )
-      : deriveShootingPercentage(record.goals, shotsOnGoal.value, recordMeta, {
-          goals: 'goals',
-          shotsOnGoal: 'shotsOnGoal',
-        });
+  const attempts = deriveShotCountMetric(
+    shotMetrics?.attempts ?? null,
+    record.attempts,
+    recordMeta,
+    'attempts',
+    `player ${playerId}`,
+    snapshot.capabilities.shotLevel,
+  );
+  const shotsOnGoal = deriveShotCountMetric(
+    shotMetrics?.shotsOnGoal ?? null,
+    record.shotsOnGoal,
+    recordMeta,
+    'shotsOnGoal',
+    `player ${playerId}`,
+    snapshot.capabilities.shotLevel,
+  );
+  const shootingPercentage = deriveShootingPercentageFor(
+    record.goals,
+    shotsOnGoal,
+    recordMeta,
+    { goals: 'goals', shotsOnGoal: 'shotsOnGoal' },
+  );
 
   const fallbackShotReason = snapshot.capabilities.shotLevel
     ? `No shot attempt records are available for player ${playerId}.`
@@ -1013,7 +988,32 @@ export function deriveGoalieGsax(
     );
   }
 
-  const goalieShots = snapshot.shots.filter((shot) => shot.goalieId === playerId);
+  const goalieShots: Shot[] = [];
+  for (const shot of snapshot.shots) {
+    const goalieId = shot.goalieId;
+    if (goalieId === undefined || goalieId === null) {
+      if (shot.goalieInNet === false) {
+        // An empty-net shot with no goalie is not charged to any goalie.
+        continue;
+      }
+      return unavailableMetric(
+        `Missing goalie context: shot in game ${shot.gameId} has no goalieId; goalie GSAx unavailable.`,
+        metadata,
+      );
+    }
+    if (typeof goalieId !== 'number' || !Number.isInteger(goalieId) || goalieId <= 0) {
+      if (shot.goalieInNet === false) {
+        continue;
+      }
+      return unavailableMetric(
+        `Missing goalie context: shot in game ${shot.gameId} has an invalid goalieId; goalie GSAx unavailable.`,
+        metadata,
+      );
+    }
+    if (goalieId === playerId) {
+      goalieShots.push(shot);
+    }
+  }
   if (goalieShots.length === 0) {
     return unavailableMetric(
       `Missing goalie context: no shot-level records identify goalie ${playerId}; goalie GSAx unavailable.`,
@@ -1072,6 +1072,8 @@ export const LEAGUE_AVERAGE_METRIC_KEYS = [
   'xgShare',
   'xgForPer60',
   'xgAgainstPer60',
+  'goalsFor',
+  'goalsAgainst',
   'goalsMinusXgFor',
   'goalsMinusXgAgainst',
   'finishingPer60',
@@ -1084,24 +1086,18 @@ export const LEAGUE_AVERAGE_METRIC_KEYS = [
 
 export type LeagueAverageMetricKey = (typeof LEAGUE_AVERAGE_METRIC_KEYS)[number];
 
-export interface LeagueAverageDenominator {
+export interface LeagueCoverage {
   covered: number;
   expected: number;
   complete: boolean;
   coveredTeamAbbrevs: string[];
   missingTeamAbbrevs: string[] | null;
 }
+
+export type LeagueAverageDenominator = LeagueCoverage;
 
 export interface LeagueAverageMetric extends MetricResult<number> {
   denominator: LeagueAverageDenominator;
-}
-
-export interface LeagueCoverage {
-  expected: number;
-  covered: number;
-  complete: boolean;
-  coveredTeamAbbrevs: string[];
-  missingTeamAbbrevs: string[] | null;
 }
 
 export interface LeagueAverages {
@@ -1136,6 +1132,23 @@ function normalizeTeamList(teamAbbrevs: readonly string[] | undefined): string[]
   return normalized;
 }
 
+function buildCoverage(
+  expectedList: readonly string[] | null,
+  expected: number,
+  coveredTeamAbbrevs: readonly string[],
+): LeagueCoverage {
+  const coveredSet = new Set(coveredTeamAbbrevs);
+  return {
+    covered: coveredTeamAbbrevs.length,
+    expected,
+    complete: coveredTeamAbbrevs.length === expected,
+    coveredTeamAbbrevs: [...coveredTeamAbbrevs],
+    missingTeamAbbrevs: expectedList
+      ? expectedList.filter((abbrev) => !coveredSet.has(abbrev))
+      : null,
+  };
+}
+
 export function deriveLeagueAverages(
   snapshot: ProviderSnapshot,
   options: LeagueAveragesOptions = {},
@@ -1145,21 +1158,30 @@ export function deriveLeagueAverages(
   const expected = expectedList?.length ?? EXPECTED_LEAGUE_TEAM_COUNT;
   const teamByAbbrev = new Map<string, ProviderTeamRecord>();
   for (const record of snapshot.teams) {
-    if (!teamByAbbrev.has(record.teamAbbrev)) {
-      teamByAbbrev.set(record.teamAbbrev, record);
+    const abbrev = record.teamAbbrev.trim().toUpperCase();
+    if (!teamByAbbrev.has(abbrev)) {
+      teamByAbbrev.set(abbrev, record);
     }
   }
   const scopeAbbrevs = expectedList ?? [...teamByAbbrev.keys()];
   const coveredTeamRecords = scopeAbbrevs.filter((abbrev) => teamByAbbrev.has(abbrev));
-  const overallCoverage: LeagueCoverage = {
+  const overallCoverage: LeagueCoverage = buildCoverage(
+    expectedList,
     expected,
-    covered: coveredTeamRecords.length,
-    complete: coveredTeamRecords.length === expected,
-    coveredTeamAbbrevs: coveredTeamRecords,
-    missingTeamAbbrevs: expectedList
-      ? expectedList.filter((abbrev) => !teamByAbbrev.has(abbrev))
-      : null,
-  };
+    snapshot.capabilities.team ? coveredTeamRecords : [],
+  );
+
+  if (!snapshot.capabilities.team) {
+    const reason = `Provider ${snapshot.providerId} does not publish team data (team capability unavailable).`;
+    const unavailableLeagueMetric = (): LeagueAverageMetric => ({
+      ...unavailableMetric<number>(reason, metadata),
+      denominator: buildCoverage(expectedList, expected, []),
+    });
+    const metrics = Object.fromEntries(
+      LEAGUE_AVERAGE_METRIC_KEYS.map((key) => [key, unavailableLeagueMetric()]),
+    ) as Record<LeagueAverageMetricKey, LeagueAverageMetric>;
+    return { metadata, coverage: overallCoverage, metrics };
+  }
 
   const teamMetricsByAbbrev = new Map<string, TeamMetrics>();
   for (const abbrev of coveredTeamRecords) {
@@ -1171,24 +1193,6 @@ export function deriveLeagueAverages(
     );
   }
 
-  if (!snapshot.capabilities.team) {
-    const reason = `Provider ${snapshot.providerId} does not publish team data (team capability unavailable).`;
-    const unavailableLeagueMetric = (): LeagueAverageMetric => ({
-      ...unavailableMetric<number>(reason, metadata),
-      denominator: {
-        covered: 0,
-        expected,
-        complete: false,
-        coveredTeamAbbrevs: [],
-        missingTeamAbbrevs: expectedList ? [...expectedList] : null,
-      },
-    });
-    const metrics = Object.fromEntries(
-      LEAGUE_AVERAGE_METRIC_KEYS.map((key) => [key, unavailableLeagueMetric()]),
-    ) as Record<LeagueAverageMetricKey, LeagueAverageMetric>;
-    return { metadata, coverage: overallCoverage, metrics };
-  }
-
   const buildLeagueMetric = (key: LeagueAverageMetricKey): LeagueAverageMetric => {
     const coveredEntries: Array<{ abbrev: string; value: number }> = [];
     for (const abbrev of coveredTeamRecords) {
@@ -1198,16 +1202,7 @@ export function deriveLeagueAverages(
       }
     }
     const coveredAbbrevs = coveredEntries.map((entry) => entry.abbrev);
-    const coveredSet = new Set(coveredAbbrevs);
-    const denominator: LeagueAverageDenominator = {
-      covered: coveredEntries.length,
-      expected,
-      complete: coveredEntries.length === expected,
-      coveredTeamAbbrevs: coveredAbbrevs,
-      missingTeamAbbrevs: expectedList
-        ? expectedList.filter((abbrev) => !coveredSet.has(abbrev))
-        : null,
-    };
+    const denominator = buildCoverage(expectedList, expected, coveredAbbrevs);
 
     if (coveredEntries.length === 0) {
       return {

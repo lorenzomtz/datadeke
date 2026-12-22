@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MetricResult } from '../../lib/derivedAnalytics';
-import { MetricValue, ProvenanceBadge } from './MetricValue';
+import { MetricValue, ProvenanceBadge } from './index';
 
 const META = {
   providerId: 'moneypuck' as const,
@@ -40,6 +40,9 @@ describe('MetricValue', () => {
     expect(screen.getByText('60%').getAttribute('title')).toMatch(
       /moneypuck · model model-2026\.1 · synced 2026-12-22 · MoneyPuck \(moneypuck\.com\)/,
     );
+    const credit = screen.getByRole('link', { name: /MoneyPuck \(moneypuck\.com\)/ });
+    expect(credit.getAttribute('href')).toBe('https://moneypuck.com/');
+    expect(credit.parentElement?.textContent).toContain('model model-2026.1 · synced 2026-12-22');
   });
 
   it('renders unavailable results as unavailable with a reason instead of zero', () => {
@@ -74,6 +77,9 @@ describe('MetricValue', () => {
     expect(screen.getByText('12.5')).toBeTruthy();
     expect(screen.getByText('provider')).toBeTruthy();
     expect(screen.queryByText('Averaged over 30 of 32 teams.')).toBeNull();
+    expect(screen.getByText('12.5').getAttribute('title')).not.toContain(
+      'Averaged over 30 of 32 teams.',
+    );
   });
 });
 

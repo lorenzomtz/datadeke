@@ -121,7 +121,7 @@ import {
 ### Derived values and provenance
 
 - `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Never relies on colour alone.
-- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, and unavailable reason. Missing values render the `Unavailable` label with a reason and provider metadata title, never zero.
+- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero.
 
 ```tsx
 <MetricValue result={team.metrics.xgShare} format={(value) => `${Math.round(value * 100)}%`} />

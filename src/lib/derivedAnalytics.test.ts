@@ -20,6 +20,7 @@ import {
   deriveSkaterAnalytics,
   deriveTeamAnalytics,
   deriveTeamGameLog,
+  deriveTeamGameLogFromGames,
   deriveTeamPeriodSplits,
   deriveTeamXgAgainst,
   deriveTeamXgAgainstPer60,
@@ -31,6 +32,7 @@ import {
   deriveXgTotal,
   type Provenance,
 } from './derivedAnalytics';
+import { createProviderFixture } from './providerFixtures';
 
 const META = {
   providerId: 'moneypuck' as const,
@@ -352,6 +354,22 @@ describe('period splits', () => {
     expect(noShots.reason).toMatch(/shotLevel/);
   });
 
+  it('normalizes team abbreviations for direct period-split and game-log calls', () => {
+    const snap = snapshot({
+      teams: [teamRecord()],
+      games: [gameRecord()],
+      shots: [shot({ period: 1, teamAbbrev: 'EDM', xg: 0.2 })],
+    });
+
+    expect(deriveTeamPeriodSplits(snap, 'edm').value).toEqual([
+      { period: 1, xgFor: 0.2, goals: 0, attempts: 1, shotsOnGoal: 1 },
+    ]);
+    expect(deriveTeamGameLog(snap, 'edm').value).toHaveLength(1);
+    expect(
+      deriveTeamGameLogFromGames('edm', snap.games, META).value,
+    ).toHaveLength(1);
+  });
+
   it('filters period splits to the requested team', () => {
     const result = deriveTeamPeriodSplits(
       snapshot({
@@ -642,6 +660,22 @@ describe('goalie GSAx', () => {
     expect(GOALIE_GSAX_SHOT_FORMULA).toMatch(/xG allowed − goals allowed/);
   });
 
+  it('returns unavailable when any shot lacks goalie context, even if some shots are attributable', () => {
+    const mixed = deriveGoalieGsax(
+      snapshot({
+        goalies: [playerRecord({ goalsSavedAboveExpected: undefined })],
+        shots: [
+          shot({ goalieId: 8478402, goalieInNet: true, xg: 0.4, goal: true }),
+          shot({ goalieId: undefined, goalieInNet: true, xg: 0.2, goal: false }),
+        ],
+      }),
+      8478402,
+    );
+    expect(mixed.value).toBeNull();
+    expectProvenance(mixed, 'unavailable');
+    expect(mixed.reason).toMatch(/Missing goalie context/i);
+  });
+
   it('returns unavailable when goalie context is missing or no in-net shots exist', () => {
     const missingContext = deriveGoalieGsax(
       snapshot({
@@ -730,7 +764,7 @@ function leagueTeam(index: number, overrides: Partial<ProviderTeamRecord> = {}):
     xgFor: index + 1,
     xgAgainst: 32 - index,
     goalsFor: index + 2,
-    goalsAgainst: 30 - index,
+    goalsAgainst: 32 - index,
     toiSeconds: 3600,
     attempts: 100 + index,
     shotsOnGoal: 50 + index,
@@ -774,9 +808,10 @@ describe('league averages across all 32 teams', () => {
       coveredTeamAbbrevs: LEAGUE_TEAMS,
       missingTeamAbbrevs: [],
     });
-    expect(result.metrics.xgShare.value).toBeCloseTo(
-      teams.reduce((sum, team) => sum + (team.xgFor as number) / ((team.xgFor as number) + (team.xgAgainst as number)), 0) / 32,
-    );
+    // Each team has xG share (i + 1) / 33 for i = 0..31; the 32-team mean is 1/2.
+    expect(result.metrics.xgShare.value).toBeCloseTo(0.5);
+    expect(result.metrics.goalsFor.value).toBeCloseTo(17.5);
+    expect(result.metrics.goalsAgainst.value).toBeCloseTo(16.5);
     expect(result.metrics.averageShotDistanceFeet.value).toBeCloseTo(20);
     expect(result.metrics.highDangerAttempts.value).toBeCloseTo(1);
     expect(result.metrics.attempts.value).toBeCloseTo(2);
@@ -854,6 +889,13 @@ describe('league averages across all 32 teams', () => {
       }),
       { expectedTeamAbbrevs: LEAGUE_TEAMS },
     );
+    expect(noTeamCapability.coverage).toEqual({
+      expected: 32,
+      covered: 0,
+      complete: false,
+      coveredTeamAbbrevs: [],
+      missingTeamAbbrevs: LEAGUE_TEAMS,
+    });
     for (const metric of Object.values(noTeamCapability.metrics)) {
       expect(metric.value).toBeNull();
       expect(metric.provenance).toBe('unavailable');
@@ -873,6 +915,50 @@ describe('league averages across all 32 teams', () => {
     expect(noValues.metrics.xgFor.provenance).toBe('unavailable');
     expect(noValues.metrics.xgFor.reason).toMatch(/0 of 32 teams/);
     expect(noValues.metrics.xgFor.denominator.covered).toBe(0);
+  });
+});
+
+describe('provider fixture integration', () => {
+  it('derives metrics from registry fixture snapshots according to their capabilities', async () => {
+    const full = (await createProviderFixture('full').sync({
+      providerId: 'moneypuck',
+    })) as unknown as ProviderSnapshot;
+    const fullTeam = deriveTeamAnalytics(full, 'ANA');
+    expect(fullTeam.metadata).toEqual({
+      providerId: 'moneypuck',
+      modelVersion: 'published',
+      syncedAt: '2026-12-22T12:00:00.000Z',
+      attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+    });
+    expect(fullTeam.metrics.xgFor).toMatchObject({ value: 10, provenance: 'provider' });
+    expect(fullTeam.metrics.attempts).toMatchObject({ value: 1, provenance: 'derived' });
+    expect(fullTeam.metrics.averageShotDistanceFeet.value).toBeCloseTo(18);
+    expect(fullTeam.metrics.highDangerAttempts.value).toBe(1);
+    expect(fullTeam.gameLog.value).toHaveLength(1);
+    expect(fullTeam.periodSplits.value).toHaveLength(1);
+    expect(deriveGoalieGsax(full, 8000004)).toMatchObject({
+      value: 1.4,
+      provenance: 'provider',
+    });
+
+    const aggregate = (await createProviderFixture('aggregate-only').sync({
+      providerId: 'naturalstattrick',
+    })) as unknown as ProviderSnapshot;
+    const aggregateTeam = deriveTeamAnalytics(aggregate, 'ANA');
+    expect(aggregateTeam.metrics.attempts).toMatchObject({ value: 60, provenance: 'provider' });
+    expect(aggregateTeam.metrics.shotsOnGoal).toMatchObject({ value: 40, provenance: 'provider' });
+    expect(aggregateTeam.metrics.averageShotDistanceFeet.value).toBeNull();
+    expect(aggregateTeam.metrics.averageShotDistanceFeet.reason).toMatch(/shotLevel/);
+    expect(aggregateTeam.periodSplits.value).toBeNull();
+    expect(aggregateTeam.periodSplits.reason).toMatch(/periodSplits/);
+
+    const partial = (await createProviderFixture('partial').sync({
+      providerId: 'pucknightly',
+    })) as unknown as ProviderSnapshot;
+    expect(deriveSkaterAnalytics(partial, 8000001).metrics.xg.value).toBeNull();
+    expect(deriveSkaterAnalytics(partial, 8000001).metrics.xg.reason).toMatch(/skater capability/);
+    expect(deriveGoalieGsax(partial, 8000004).value).toBeNull();
+    expect(deriveGoalieGsax(partial, 8000004).reason).toMatch(/goalie capability/);
   });
 });
 

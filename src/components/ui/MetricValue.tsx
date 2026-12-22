@@ -1,4 +1,6 @@
 import type { MetricResult, Provenance } from '../../lib/derivedAnalytics';
+import { formatSyncedDate } from '../../lib/teamDirectory';
+import { ModelCredit } from './ModelCredit';
 import { Badge, type BadgeTone } from './Primitives';
 import { cx } from './cx';
 
@@ -41,9 +43,9 @@ export function MetricValue<T>({
 }: MetricValueProps<T>) {
   const valueText = result.value === null ? unavailableLabel : format(result.value);
   const metadata = result.metadata;
-  const syncedDate = metadata.syncedAt.slice(0, 10);
+  const syncedDate = formatSyncedDate(metadata.syncedAt);
   const detail = `${metadata.providerId} · model ${metadata.modelVersion} · synced ${syncedDate} · ${metadata.attribution.text}${
-    result.reason ? ` · ${result.reason}` : ''
+    showReason && result.reason ? ` · ${result.reason}` : ''
   }`;
 
   return (
@@ -58,6 +60,12 @@ export function MetricValue<T>({
         {valueText}
       </span>
       <ProvenanceBadge provenance={result.provenance} />
+      <ModelCredit
+        attribution={metadata.attribution}
+        modelVersion={metadata.modelVersion}
+        syncedAt={metadata.syncedAt}
+        className="dd-metric__meta"
+      />
       {showReason && result.reason !== null && (
         <span className="dd-metric__reason">{result.reason}</span>
       )}

@@ -1,10 +1,12 @@
 # Derived Analytics and Provenance
 
 DataDeke is a model consumer, not a model author. The derived-analytics layer in
-`src/lib/derivedAnalytics.ts` turns the active provider's published outputs into the comparison metrics
-shown across the workspace using transparent arithmetic only. It does not fit, train, tune, calibrate,
-or blend an xG model, and it never fills a missing value with zero, an inferred value, or another
-provider's numbers.
+`src/lib/derivedAnalytics.ts` is the pure comparison-metrics layer for the workspace: it turns the active
+provider's published outputs into metrics using transparent arithmetic only. It does not fit, train, tune,
+calibrate, or blend an xG model, and it never fills a missing value with zero, an inferred value, or
+another provider's numbers. It is currently wired into the Team switcher's derived xG-share badge (through
+`teamDirectory.computeXgShare()`) and the Model Hub formula reference; Page-level metric views will consume
+the same module as they land.
 
 ## Provenance contract
 
@@ -37,27 +39,35 @@ Model Hub displays the formula reference from `DERIVED_FORMULAS` and the active 
 
 ## Provider input fields
 
-Adapters normalize provider records into the canonical fields below. Any field can be absent or invalid;
-that produces `unavailable` for the affected metric rather than a substituted value.
+The derived layer reads the canonical fields below from normalized provider records. Provider adapters are
+tracked in #9–#12; until they land, snapshots may omit these fields, in which case the affected metric
+returns `unavailable`. The TypeScript field list is in `src/types/data.ts`.
 
-- **Team record (`ProviderTeamRecord`)**: `teamAbbrev`, `xgFor`, `xgAgainst`, optional `goalsFor`,
-  `goalsAgainst`, `toiSeconds`, `attempts`, `shotsOnGoal`.
+- **Team record (`ProviderTeamRecord`)**: `teamAbbrev`, `xgFor`, `xgAgainst`, `goalsFor`, `goalsAgainst`,
+  `toiSeconds`, `attempts`, `shotsOnGoal`.
 - **Game record (`ProviderGameRecord`)**: `gameId`, `homeTeamAbbrev`, `awayTeamAbbrev`, `xgHome`,
-  `xgAway`, optional `goalsHome`, `goalsAway`.
-- **Skater/goalie record (`ProviderPlayerRecord`)**: `playerId`, `teamAbbrev`, optional `xg`, `goals`,
-  `toiSeconds`, `attempts`, `shotsOnGoal`, `gsax`, `goalsSavedAboveExpected`, `gsaa`.
-- **Shot record (`Shot`)**: `gameId`, `teamAbbrev`, `xg`, optional `playerId`, `period`, `distanceFeet`,
-  `onGoal`, `goal`, `goalieId`, `goalieInNet`.
+  `xgAway`, `goalsHome`, `goalsAway`; `teamAbbrev` is an optional team hint not used for perspective.
+- **Skater/goalie record (`ProviderPlayerRecord`)**: `playerId`, `teamAbbrev`, `xg`, `goals`, `toiSeconds`,
+  `attempts`, `shotsOnGoal`, `gsax`, `goalsSavedAboveExpected`, `gsaa`.
+- **Shot record (`Shot`)**: `gameId`, `teamAbbrev`, `xg`, `playerId`, `period`, `distanceFeet`, `onGoal`,
+  `goal`, `goalieId`, `goalieInNet`.
 
-All numeric inputs must be finite. Counting/rate inputs must be non-negative; goalie GSAx may be
-negative. A shot record is treated as one shot attempt for attempts, period splits, average distance,
-and high-danger counts.
+A missing or invalid field on a record only affects metrics that need it; other metrics on the same record
+can still be available. A shot record is treated as one shot attempt for attempts, period splits, average
+distance, and high-danger counts.
+
+The derived layer requires finite numbers in its arithmetic checks and non-negative values for counting
+and rate inputs; goalie GSAx and goals-above-expected values may be negative. In the data pipeline,
+`scripts/data/validate.mjs` enforces finite nested numbers, non-negative xG/expected-goals metrics, and
+finite (possibly negative) `goalsAboveExpected`/`goalsSavedAboveExpected`/`gsaa`/`gsax` fields. It does not
+validate every canonical input field beyond those generic numeric checks.
 
 ## Formulas and assumptions
 
 | Metric | Formula | Provenance | Missing-data behavior |
 | --- | --- | --- | --- |
 | xG for / xG against | Provider-published `xgFor` / `xgAgainst` | `provider` | Missing or invalid field → `unavailable` with the field name. |
+| Goals for / goals against | Provider-published `goalsFor` / `goalsAgainst` | `provider` | Missing or invalid field → `unavailable` with the field name. |
 | xG total | `xG for + xG against` | `derived` | Unavailable if either side is missing or invalid. |
 | xG share | `xG for ÷ (xG for + xG against)` | `derived` | Unavailable if either side is missing or the combined total is zero. |
 | xG per 60 | `xG ÷ (toiSeconds ÷ 3600)` | `derived` | Unavailable if xG or `toiSeconds` is missing or `toiSeconds` is zero. |
@@ -70,7 +80,7 @@ and high-danger counts.
 | High-danger attempts | Count of shot attempts with `distanceFeet ≤ 20` | `derived` | Uses the documented DataDeke distance rule: **20 feet or closer, inclusive**. This is a transparent proxy, not a provider's arena/zone classification. Missing distance → `unavailable`. |
 | Period splits | Group shot attempts by `period`; sum `xg`, count goals (`goal = true`), attempts, and shots on goal (`onGoal = true`) | `derived` | Requires both `periodSplits` and `shotLevel` Capabilities plus `period`, `xg`, `goal`, and `onGoal` on every shot attempt. Missing values → `unavailable`. |
 | Game-log values | Per game: provider `xgHome`/`xgAway` and `goalsHome`/`goalsAway` from the team's perspective, plus `goals − xG` | `provider` fields + `derived` differences | Requires `gameLog` Capability. Partial game logs keep their row with missing fields marked `unavailable` and a reason; values are never interpolated. |
-| League averages | `sum(team values) ÷ covered teams` | `derived` | Uses all 32 teams when coverage is complete; otherwise averages the teams with values and discloses the denominator `{ covered, expected, complete, coveredTeamAbbrevs, missingTeamAbbrevs }`. Zero covered teams → `unavailable`. |
+| League averages | `sum(team values) ÷ covered teams` | `derived` | Covers every numeric team metric (xG, goals, rates, shooting percentage, shot counts, distance, high danger). Uses all 32 teams when coverage is complete; otherwise averages the teams with values and discloses the denominator `{ covered, expected, complete, coveredTeamAbbrevs, missingTeamAbbrevs }`. Zero covered teams → `unavailable`. |
 | Goalie GSAx | Provider-published `gsax`, `goalsSavedAboveExpected`, or `gsaa`, or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true` | `provider` or `derived` | Field lookup order is `gsax`, `goalsSavedAboveExpected`, `gsaa`. Shot-level derivation requires `goalie` and `shotLevel` Capabilities plus `goalieId`, `goalieInNet`, `xg`, and `goal` on the relevant shots and excludes empty-net shots (`goalieInNet = false`). Missing goalie context → `unavailable`, never zero. |
 
 ### Capability gating

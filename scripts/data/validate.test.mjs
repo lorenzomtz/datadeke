@@ -120,6 +120,17 @@ describe('validateLeagueSnapshot', () => {
     expect(() => validateLeagueSnapshot(badMetric)).toThrow(
       /expectedGoalsPer60 must be a non-negative finite xG value/,
     );
+
+    const signedHockeyMetrics = createValidSnapshot();
+    signedHockeyMetrics.providerSnapshots.moneypuck.goalies[0].goalsSavedAboveExpected = -2.5;
+    signedHockeyMetrics.providerSnapshots.moneypuck.skaters[0].goalsAboveExpected = -1.2;
+    expect(validateLeagueSnapshot(signedHockeyMetrics)).toBe(signedHockeyMetrics);
+
+    const badSignedMetric = createValidSnapshot();
+    badSignedMetric.providerSnapshots.moneypuck.goalies[0].gsax = Number.NaN;
+    expect(() => validateLeagueSnapshot(badSignedMetric)).toThrow(
+      /gsax must be a finite number \(GSAx\/GSAA may be negative\)/,
+    );
   });
 
   it('rejects truncated regular-season schedules', () => {

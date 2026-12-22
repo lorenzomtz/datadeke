@@ -229,7 +229,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--dd-space-1);
   min-width: 0;
 }
 
@@ -242,6 +242,38 @@
 .dd-metric[data-provenance='unavailable'] .dd-metric__value {
   color: var(--dd-muted);
   font-weight: 500;
+}
+
+.dd-metric__meta {
+  flex-basis: 100%;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.4;
+}
+
+.dd-model-credit a,
+.dd-notice__body a {
+  color: var(--dd-accent-deep);
+  text-underline-offset: 2px;
+  transition: color var(--dd-duration-fast) var(--dd-ease-standard);
+}
+
+.dd-model-credit a:hover,
+.dd-notice__body a:hover {
+  color: var(--dd-ink);
+}
+
+.dd-model-credit a:active,
+.dd-notice__body a:active {
+  color: var(--dd-accent);
+}
+
+.dd-model-credit a:focus-visible,
+.dd-notice__body a:focus-visible {
+  outline: var(--dd-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--dd-radius-xs);
 }
 
 .dd-metric__reason {

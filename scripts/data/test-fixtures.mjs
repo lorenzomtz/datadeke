@@ -462,6 +462,10 @@ export function createFixtureProviderSnapshot(
           xgFor: 50 + index,
           xgAgainst: 40 + index,
           goalsFor: 60,
+          goalsAgainst: 55,
+          toiSeconds: 3600,
+          attempts: 120,
+          shotsOnGoal: 90,
         }))
       : [],
     games: normalizedCapabilities.gameLog
@@ -471,6 +475,8 @@ export function createFixtureProviderSnapshot(
           awayTeamAbbrev: game.awayTeam.abbrev,
           xgHome: 2.5,
           xgAway: 1.9,
+          goalsHome: 3,
+          goalsAway: 2,
         }))
       : [],
     skaters: normalizedCapabilities.skater
@@ -479,6 +485,10 @@ export function createFixtureProviderSnapshot(
             playerId: firstSkater.id,
             teamAbbrev: firstTeam.abbrev,
             xg: 8.2,
+            goals: 9,
+            toiSeconds: 1200,
+            attempts: 30,
+            shotsOnGoal: 20,
             goalsAboveExpected: 1.3,
           },
         ]
@@ -498,8 +508,13 @@ export function createFixtureProviderSnapshot(
             gameId: fixture.games[0].id,
             teamAbbrev: firstTeam.abbrev,
             playerId: firstSkater.id,
+            period: 1,
             xg: 0.14,
-            distance: 18,
+            distanceFeet: 18,
+            onGoal: true,
+            goal: false,
+            goalieId: firstGoalie.id,
+            goalieInNet: true,
           },
         ]
       : [],

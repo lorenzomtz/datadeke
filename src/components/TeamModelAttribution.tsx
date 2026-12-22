@@ -1,5 +1,6 @@
 import type { ActiveModelStatus } from '../context/TeamContext';
-import { formatSyncedDate, type TeamModelSummary } from '../lib/teamDirectory';
+import type { TeamModelSummary } from '../lib/teamDirectory';
+import { ModelCredit } from './ui';
 import { cx } from './ui/cx';
 
 interface TeamModelAttributionProps {
@@ -21,11 +22,11 @@ export default function TeamModelAttribution({
     content = (
       <>
         xG share derived from{' '}
-        <a href={activeModel.attribution.url} target="_blank" rel="noreferrer">
-          {activeModel.attribution.text}
-        </a>{' '}
-        · model {activeModel.modelVersion} · synced{' '}
-        {formatSyncedDate(activeModel.syncedAt)}
+        <ModelCredit
+          attribution={activeModel.attribution}
+          modelVersion={activeModel.modelVersion}
+          syncedAt={activeModel.syncedAt}
+        />
       </>
     );
   } else if (activeModel?.supportsTeamXg && activeModelStatus === 'loading') {

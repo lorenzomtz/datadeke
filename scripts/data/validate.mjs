@@ -14,7 +14,8 @@ const RECORD_ARRAYS = [
   ['goalies', 'goalie'],
   ['shots', 'shotLevel'],
 ];
-const XG_METRIC_KEY = /xg|expectedGoals|goalsAboveExpected|goalsSavedAboveExpected/i;
+const XG_METRIC_KEY = /xg|expectedGoals/i;
+const SIGNED_HOCKEY_METRIC_KEY = /goalsAboveExpected|goalsSavedAboveExpected|gsaa|gsax/i;
 
 export class DataValidationError extends Error {
   constructor(errors) {
@@ -385,6 +386,10 @@ function validateProviderMetrics(errors, value, path) {
     if (XG_METRIC_KEY.test(key)) {
       if (typeof child !== 'number' || !Number.isFinite(child) || child < 0) {
         errors.push(`${childPath} must be a non-negative finite xG value.`);
+      }
+    } else if (SIGNED_HOCKEY_METRIC_KEY.test(key)) {
+      if (typeof child !== 'number' || !Number.isFinite(child)) {
+        errors.push(`${childPath} must be a finite number (GSAx/GSAA may be negative).`);
       }
     } else if (typeof child === 'number') {
       if (!Number.isFinite(child)) {

@@ -151,6 +151,16 @@ export function TeamProvider({
     return () => controller.abort();
   }, [source, reloadVersion]);
 
+  const replaceUrl = useCallback((nextUrl: string) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+  }, []);
+
   const applyTeamSelection = useCallback(
     (abbrev: string) => {
       const normalized = abbrev.trim().toUpperCase();
@@ -165,14 +175,10 @@ export function TeamProvider({
       writeStoredTeam(storage, normalized);
 
       if (typeof window !== 'undefined') {
-        const nextUrl = teamSelectionUrl(window.location, normalized);
-        const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-        if (nextUrl !== currentUrl) {
-          window.history.replaceState(window.history.state, '', nextUrl);
-        }
+        replaceUrl(teamSelectionUrl(window.location, normalized));
       }
     },
-    [storage],
+    [storage, replaceUrl],
   );
 
   useEffect(() => {
@@ -222,7 +228,13 @@ export function TeamProvider({
   );
 
   const modelOptions = useMemo(
-    () => buildModelOptions(league?.providers ?? []),
+    () =>
+      league
+        ? buildModelOptions(
+            league.providers ?? [],
+            league.defaultModel ? { defaultModelId: league.defaultModel } : undefined,
+          )
+        : [],
     [league],
   );
 
@@ -243,7 +255,7 @@ export function TeamProvider({
       : null;
 
   useEffect(() => {
-    if (controlledModel || leagueStatus !== 'ready' || !league || selectedModelId === null) {
+    if (controlledModel || leagueStatus !== 'ready' || !league) {
       return;
     }
     const resolvedId = internalModelResolution.modelId;
@@ -255,18 +267,14 @@ export function TeamProvider({
       writeStoredActiveModel(storage, null);
     }
     if (typeof window !== 'undefined') {
-      const nextUrl = modelSelectionUrl(window.location, resolvedId);
-      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      if (nextUrl !== currentUrl) {
-        window.history.replaceState(window.history.state, '', nextUrl);
-      }
+      replaceUrl(modelSelectionUrl(window.location, resolvedId));
     }
   }, [
     controlledModel,
     leagueStatus,
     league,
     internalModelResolution.modelId,
-    selectedModelId,
+    replaceUrl,
     storage,
   ]);
 
@@ -282,14 +290,17 @@ export function TeamProvider({
     return () => window.removeEventListener('popstate', handleModelPopState);
   }, [controlledModel, storage]);
 
-  const previousEffectiveModelRef = useRef<string | null | undefined>(undefined);
+  const previousEffectiveModelRef = useRef<string | null>(null);
   useEffect(() => {
+    if (activeModelIdValue === null) {
+      return;
+    }
     if (previousEffectiveModelRef.current === activeModelIdValue) {
       return;
     }
     const previous = previousEffectiveModelRef.current;
     previousEffectiveModelRef.current = activeModelIdValue;
-    if (previous !== undefined && previous !== activeModelIdValue) {
+    if (previous !== null) {
       setSelectedPlayerId(null);
       setModelChangeVersion((version) => version + 1);
     }
@@ -321,15 +332,11 @@ export function TeamProvider({
       setSelectedModelId(option.providerId);
       writeStoredActiveModel(storage, option.providerId);
       if (typeof window !== 'undefined') {
-        const nextUrl = modelSelectionUrl(window.location, option.providerId);
-        const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-        if (nextUrl !== currentUrl) {
-          window.history.replaceState(window.history.state, '', nextUrl);
-        }
+        replaceUrl(modelSelectionUrl(window.location, option.providerId));
       }
       return true;
     },
-    [league, modelOptions, storage],
+    [league, modelOptions, replaceUrl, storage],
   );
 
   useEffect(() => {

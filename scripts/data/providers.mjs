@@ -144,8 +144,19 @@ async function discoverAdapterModule(providerId) {
   return import(adapterUrl.href);
 }
 
-function unavailableMeta(definition, reason) {
-  return {
+function resolveConfigStatus(providerId, configuredProviderIds) {
+  const definition = XG_PROVIDER_DEFINITIONS[providerId];
+  if (definition.accessTier === 'public-download') {
+    return 'enabled';
+  }
+  if (!Array.isArray(configuredProviderIds)) {
+    return undefined;
+  }
+  return configuredProviderIds.includes(providerId) ? 'configured' : 'unconfigured';
+}
+
+function unavailableMeta(definition, reason, configStatus) {
+  const meta = {
     providerId: definition.providerId,
     name: definition.name,
     status: 'unavailable',
@@ -156,6 +167,10 @@ function unavailableMeta(definition, reason) {
     attribution: { ...definition.attribution },
     href: null,
   };
+  if (configStatus) {
+    meta.configStatus = configStatus;
+  }
+  return meta;
 }
 
 export async function loadProviderSnapshots({
@@ -164,6 +179,7 @@ export async function loadProviderSnapshots({
   cacheDir,
   refreshMode,
   credentialPaths = {},
+  configuredProviderIds,
   concurrency = DEFAULT_CONCURRENCY,
   rateLimitPerMinute = DEFAULT_RATE_LIMIT_PER_MINUTE,
   logger = console,
@@ -187,6 +203,7 @@ export async function loadProviderSnapshots({
       adapter = await discoverAdapterModule(providerId);
     }
     const registryDefinition = XG_PROVIDER_DEFINITIONS[providerId];
+    const configStatus = resolveConfigStatus(providerId, configuredProviderIds);
     const legacyFetch =
       typeof adapter === 'function' ? adapter : adapter?.fetchSnapshot ?? adapter?.default ?? null;
     const directSync =
@@ -235,7 +252,7 @@ export async function loadProviderSnapshots({
       if (!reason) {
         throw new Error(`Provider ${providerId} returned unavailable status without a reason.`);
       }
-      metas.push(unavailableMeta(definition, reason));
+      metas.push(unavailableMeta(definition, reason, configStatus));
       continue;
     }
 
@@ -247,7 +264,7 @@ export async function loadProviderSnapshots({
 
     const snapshot = normalizeProviderSnapshot(result, { providerId, season, now });
     snapshots[providerId] = snapshot;
-    metas.push({
+    const availableMeta = {
       providerId,
       name: definition.name,
       status: 'available',
@@ -257,7 +274,11 @@ export async function loadProviderSnapshots({
       capabilities: snapshot.capabilities,
       attribution: snapshot.attribution,
       href: `providers/${providerId}.json`,
-    });
+    };
+    if (configStatus) {
+      availableMeta.configStatus = configStatus;
+    }
+    metas.push(availableMeta);
   }
 
   return { metas, snapshots };

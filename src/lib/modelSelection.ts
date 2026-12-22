@@ -83,7 +83,9 @@ function isProviderId(value: unknown): value is ProviderId {
 }
 
 function isMissingCredentialReason(reason: string): boolean {
-  return /(credential|api[_ -]?key|missing (?:key|.*key)|unconfigured|\bkey\b)/i.test(reason);
+  return /(unconfigured|not (?:set|configured|provided|found)|missing|requires?|credential|_[a-z0-9]*key\b)/i.test(
+    reason,
+  );
 }
 
 function optionFor(
@@ -135,12 +137,22 @@ function optionFor(
     const reason = isNonEmptyString(meta.reason)
       ? meta.reason.trim()
       : 'Provider is unavailable for this sync.';
-    const unconfigured =
-      definition.accessTier === 'key-required' && isMissingCredentialReason(reason);
+    let status: ModelOptionStatus = 'unavailable';
+    if (definition.accessTier === 'key-required') {
+      if (meta.configStatus === 'unconfigured') {
+        status = 'unconfigured';
+      } else if (meta.configStatus === 'disabled') {
+        status = 'disabled';
+      } else if (meta.configStatus === undefined && isMissingCredentialReason(reason)) {
+        status = 'unconfigured';
+      }
+    } else if (meta.configStatus === 'disabled') {
+      status = 'disabled';
+    }
     return {
       ...base,
       attribution: metaAttribution,
-      status: unconfigured ? 'unconfigured' : 'unavailable',
+      status,
       selectable: false,
       reason,
     };
@@ -208,10 +220,16 @@ export function buildModelOptions(
 }
 
 export function resolveDefaultModelId(options: readonly ModelOption[]): ProviderId | null {
-  const defaultOption = options.find(
+  const configuredDefault = options.find(
+    (option) => option.isDefault && option.selectable,
+  );
+  if (configuredDefault) {
+    return configuredDefault.providerId;
+  }
+  const builtInDefault = options.find(
     (option) => option.providerId === DEFAULT_MODEL_ID && option.selectable,
   );
-  return defaultOption?.providerId ?? options.find((option) => option.selectable)?.providerId ?? null;
+  return builtInDefault?.providerId ?? options.find((option) => option.selectable)?.providerId ?? null;
 }
 
 export function formatAccessTier(accessTier: AccessTier): string {

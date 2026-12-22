@@ -137,8 +137,13 @@ describe('TeamProvider', () => {
     expect(result.current.selectedTeamAbbrev).toBe('ANA');
     expect(result.current.selectedTeam?.team.name).toBe('Anaheim Ducks');
     expect(result.current.directory?.snapshotDate).toBe(baseLeague.snapshotDate);
-    await waitFor(() => expect(window.location.search).toBe('?team=ANA'));
+    await waitFor(() => {
+      const params = new URLSearchParams(window.location.search);
+      expect(params.get('team')).toBe('ANA');
+      expect(params.get('model')).toBe('moneypuck');
+    });
     expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('ANA');
+    expect(window.localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY)).toBe('moneypuck');
   });
 
   it('restores selection from URL query over localStorage and persists on change', async () => {
@@ -156,7 +161,8 @@ describe('TeamProvider', () => {
     act(() => result.current.selectTeam('PIT'));
     expect(result.current.selectedTeamAbbrev).toBe('PIT');
     expect(result.current.selectedTeam?.team.name).toBe('Pittsburgh Penguins');
-    expect(window.location.search).toBe('?team=PIT');
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('PIT');
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
     expect(window.location.hash).toBe('#/shot-lab');
     expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('PIT');
 
@@ -372,6 +378,51 @@ describe('TeamProvider', () => {
     ).toMatchObject({ status: 'unconfigured', selectable: false });
     expect(window.localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY)).toBe('moneypuck');
     expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
+  });
+
+  it('uses the delivered configured default model for fallback when a query value is invalid', async () => {
+    const source = createDataSource({
+      loadLeague: vi.fn(async () => ({
+        ...leagueWithProviders,
+        defaultModel: 'pucknightly' as const,
+      })),
+    });
+    window.history.replaceState(null, '', '/?team=ANA&model=missing#/overview');
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.activeModelId).toBe('pucknightly');
+    expect(result.current.modelNotice).toMatch(/Puck Nightly is now the active model/);
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('pucknightly');
+    expect(result.current.modelOptions.find((option) => option.providerId === 'pucknightly')?.isDefault).toBe(
+      true,
+    );
+  });
+
+  it('keeps transient selection when retrying the same active model', async () => {
+    const source = createDataSource();
+    const { result } = renderHook(
+      () => ({
+        team: useTeamContext(),
+        filter: useTeamScopedState('default-filter'),
+      }),
+      { wrapper: wrapperFor(source) },
+    );
+
+    await waitFor(() => expect(result.current.team.activeModelStatus).toBe('ready'));
+    const modelVersion = result.current.team.modelChangeVersion;
+    act(() => {
+      result.current.team.setSelectedPlayerId(8478402);
+      result.current.filter[1]('oilers-filter');
+    });
+
+    act(() => result.current.team.retry());
+    await waitFor(() => expect(result.current.team.leagueStatus).toBe('ready'));
+    await waitFor(() => expect(result.current.team.activeModelStatus).toBe('ready'));
+    expect(result.current.team.activeModelId).toBe('moneypuck');
+    expect(result.current.team.selectedPlayerId).toBe(8478402);
+    expect(result.current.filter[0]).toBe('oilers-filter');
+    expect(result.current.team.modelChangeVersion).toBe(modelVersion);
   });
 
   it('surfaces malformed provider snapshot errors and can recover by switching models', async () => {

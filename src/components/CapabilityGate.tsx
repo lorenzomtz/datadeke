@@ -4,6 +4,7 @@ import type { ProviderCapabilities } from '../lib/modelRegistry';
 import {
   capabilityLabel,
   findCapabilitySwitchOptions,
+  modelSupportsCapability,
 } from '../lib/modelSelection';
 import { Button, ButtonLink, CapabilityWarning, StatePanel } from './ui';
 import { cx } from './ui/cx';
@@ -41,7 +42,7 @@ export default function CapabilityGate({
     capability === 'shotLevel'
       ? 'Switch to a shot-level model'
       : `Switch to a ${label.toLowerCase()} model`;
-  const supportsCapability = activeModelOption?.capabilities[capability] === true;
+  const supportsCapability = modelSupportsCapability(activeModelOption, capability);
 
   if (leagueStatus === 'loading') {
     return (

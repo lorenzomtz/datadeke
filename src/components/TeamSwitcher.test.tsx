@@ -213,7 +213,8 @@ describe('TeamSwitcher', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
     );
-    expect(window.location.search).toBe('?team=EDM');
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('EDM');
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
     expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('EDM');
 
     fireEvent.click(screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }));

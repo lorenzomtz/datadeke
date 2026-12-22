@@ -1,4 +1,4 @@
-import { CAPABILITY_KEYS } from '../../src/lib/providerRegistry.mjs';
+import { CAPABILITY_KEYS, PROVIDER_STATUSES } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
 
 export const EXPECTED_TEAM_COUNT = 32;
@@ -677,6 +677,19 @@ export function validateLeagueSnapshot(snapshot) {
     teamByAbbrev,
     gamesById,
     playersById,
+  });
+
+  if (snapshot.defaultModel !== undefined && !PROVIDER_IDS.includes(snapshot.defaultModel)) {
+    errors.push(`defaultModel must be one of: ${PROVIDER_IDS.join(', ')}.`);
+  }
+  providers.forEach((meta, index) => {
+    if (
+      isObject(meta) &&
+      meta.configStatus !== undefined &&
+      !PROVIDER_STATUSES.includes(meta.configStatus)
+    ) {
+      errors.push(`providers[${index}].configStatus must be one of: ${PROVIDER_STATUSES.join(', ')}.`);
+    }
   });
 
   if (isObject(snapshot.counts)) {

@@ -1,4 +1,4 @@
-import type { ProviderCapabilities, ProviderId } from '../lib/modelRegistry';
+import type { ProviderCapabilities, ProviderId, ProviderStatus } from '../lib/modelRegistry';
 
 export { PROVIDER_IDS } from '../lib/modelRegistry';
 export type { ProviderCapabilities, ProviderId };
@@ -278,6 +278,8 @@ export interface ProviderMeta {
   capabilities: ProviderCapabilities | null;
   attribution: ProviderAttribution;
   href: string | null;
+  /** Registry configuration state delivered from the sync when available. */
+  configStatus?: ProviderStatus;
 }
 
 export interface PlayerRef {
@@ -371,6 +373,7 @@ export interface LeagueSnapshotCounts {
 export interface LeagueIndex {
   schemaVersion: 1;
   season: string;
+  defaultModel?: ProviderId;
   generatedAt: string;
   snapshotDate: string;
   counts: LeagueSnapshotCounts;
@@ -383,6 +386,7 @@ export interface LeagueIndex {
 export interface Manifest {
   schemaVersion: 1;
   season: string;
+  defaultModel?: ProviderId;
   generatedAt: string;
   snapshotDate: string;
   counts: LeagueSnapshotCounts;

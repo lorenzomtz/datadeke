@@ -19,6 +19,7 @@ function snapshotHeader(snapshot) {
   return {
     schemaVersion: snapshot.schemaVersion,
     season: snapshot.season,
+    ...(snapshot.defaultModel ? { defaultModel: snapshot.defaultModel } : {}),
     generatedAt: snapshot.generatedAt,
     snapshotDate: snapshot.snapshotDate,
   };

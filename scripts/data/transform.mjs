@@ -1,5 +1,6 @@
 import { NHL_ENDPOINT_TEMPLATES } from './nhl-client.mjs';
 import { TEAM_COLORS } from './team-colors.mjs';
+import { DEFAULT_MODEL_ID } from '../../src/lib/providerRegistry.mjs';
 
 export function localized(value) {
   if (typeof value === 'string') {
@@ -255,6 +256,7 @@ function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByPlayerId
 
 export function normalizeLeagueData({
   season,
+  defaultModel = DEFAULT_MODEL_ID,
   standingsPayload,
   teamPayloads,
   providerMetas = [],
@@ -404,6 +406,7 @@ export function normalizeLeagueData({
   const snapshot = {
     schemaVersion: 1,
     season,
+    defaultModel,
     generatedAt: now().toISOString(),
     snapshotDate,
     teams,

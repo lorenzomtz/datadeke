@@ -23,9 +23,15 @@ export {
 } from './MetricValue';
 export { ModelCredit, type ModelCreditProps } from './ModelCredit';
 export {
+  ModelOptionDetails,
+  type ModelOptionDetailsProps,
+} from './ModelOptionCard';
+export {
   CapabilityWarning,
+  InlineAlert,
   ProviderNotice,
   type CapabilityWarningProps,
+  type InlineAlertProps,
   type ProviderNoticeProps,
 } from './Notices';
 export {

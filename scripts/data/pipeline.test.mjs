@@ -49,6 +49,8 @@ describe('syncLeagueData', () => {
     const { snapshot, delivery } = await syncLeagueData({
       season: '20262027',
       providers: ['moneypuck', 'onice'],
+      defaultModel: 'onice',
+      configuredProviderIds: ['onice'],
       refreshMode: 'auto',
       cacheDir,
       outputDir,
@@ -84,6 +86,7 @@ describe('syncLeagueData', () => {
     expect(manifest).toMatchObject({
       schemaVersion: 1,
       season: '20262027',
+      defaultModel: 'onice',
       snapshotDate: '2026-12-21',
       counts: snapshot.counts,
       files: {
@@ -103,16 +106,19 @@ describe('syncLeagueData', () => {
     ]);
     expect(manifest.providers.find((provider) => provider.providerId === 'moneypuck')).toMatchObject({
       status: 'available',
+      configStatus: 'enabled',
       modelVersion: 'test-model-1.0',
       href: 'providers/moneypuck.json',
     });
     expect(manifest.providers.find((provider) => provider.providerId === 'onice')).toMatchObject({
       status: 'unavailable',
+      configStatus: 'configured',
       reason: 'DD_ONICE_API_KEY not configured',
       href: null,
     });
 
     const league = await readJson(path.join(outputDir, 'league.json'));
+    expect(league.defaultModel).toBe('onice');
     expect(league.teams).toHaveLength(32);
     expect(league.standings).toHaveLength(32);
     expect(Object.keys(TEAM_COLORS)).toHaveLength(32);

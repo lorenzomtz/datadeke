@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTeamContext } from '../context/TeamContext';
 import { formatModelSyncDate } from '../lib/modelSelection';
-import { Chip } from './ui';
+import { Chip, ModelCredit } from './ui';
 
 export default function ModelAttributionChip() {
   const { leagueStatus, activeModel, activeModelOption, activeModelStatus } = useTeamContext();
@@ -16,46 +16,42 @@ export default function ModelAttributionChip() {
       return 'No active public model is selected.';
     }
     const credit = attribution ? `${attribution.text} · ` : '';
-    const sync = activeModelStatus === 'loading' ? 'loading' : activeModelStatus === 'error' ? 'sync failed' : `synced ${formatModelSyncDate(syncedAt)}`;
+    const sync =
+      activeModelStatus === 'loading'
+        ? 'loading'
+        : activeModelStatus === 'error'
+          ? 'sync failed'
+          : `synced ${formatModelSyncDate(syncedAt)}`;
     return `Active model: ${name} · ${credit}model ${modelVersion ?? 'unknown'} · ${sync}`;
   }, [activeModelStatus, attribution, modelVersion, name, syncedAt]);
 
   return (
     <Chip className="model-attribution-chip" data-slot="model-attribution" title={title}>
-      {name ? (
+      {name && attribution && modelVersion ? (
         <>
           <span>Model: {name}</span>
-          {modelVersion && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{modelVersion}</span>
-            </>
-          )}
           <span aria-hidden="true">·</span>
-          <span>
-            {activeModelStatus === 'loading'
-              ? 'loading…'
-              : activeModelStatus === 'error'
-                ? `sync failed · synced ${formatModelSyncDate(syncedAt)}`
-                : `synced ${formatModelSyncDate(syncedAt)}`}
-          </span>
-          {attribution && (
-            <>
-              <span aria-hidden="true">·</span>
-              <a href={attribution.url} target="_blank" rel="noreferrer">
-                {attribution.text}
-              </a>
-            </>
-          )}
+          <ModelCredit
+            attribution={attribution}
+            modelVersion={modelVersion}
+            syncedAt={syncedAt ?? ''}
+            status={
+              activeModelStatus === 'loading'
+                ? 'loading'
+                : activeModelStatus === 'error'
+                  ? 'error'
+                  : 'ready'
+            }
+            formatSyncedAt={formatModelSyncDate}
+          />
         </>
       ) : (
         <span>
           Model: {leagueStatus === 'loading' ? 'Loading models…' : 'Not selected'}
         </span>
       )}
-      <a href="#/models" className="model-attribution-chip__hub">
-        Model Hub
-      </a>
+      <span aria-hidden="true">·</span>
+      <a href="#/models">Model Hub</a>
     </Chip>
   );
 }

@@ -7,6 +7,8 @@ export interface ModelCreditProps {
   modelVersion: string;
   syncedAt: string;
   className?: string;
+  status?: 'ready' | 'loading' | 'error';
+  formatSyncedAt?: (value: string) => string;
 }
 
 export function ModelCredit({
@@ -14,13 +16,21 @@ export function ModelCredit({
   modelVersion,
   syncedAt,
   className,
+  status = 'ready',
+  formatSyncedAt = formatSyncedDate,
 }: ModelCreditProps) {
+  const syncText =
+    status === 'loading'
+      ? 'loading…'
+      : status === 'error'
+        ? `sync failed · synced ${formatSyncedAt(syncedAt)}`
+        : `synced ${formatSyncedAt(syncedAt)}`;
   return (
     <span className={cx('dd-model-credit', className)}>
       <a href={attribution.url} target="_blank" rel="noreferrer">
         {attribution.text}
       </a>{' '}
-      · model {modelVersion} · synced {formatSyncedDate(syncedAt)}
+      · model {modelVersion} · {syncText}
     </span>
   );
 }

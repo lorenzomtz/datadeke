@@ -205,13 +205,18 @@ describe('ModelSelector', () => {
     expect(nstOption.textContent).toContain('synced Dec 21');
 
     const oniceOption = within(menu).getByRole('menuitemradio', { name: /onice\.dev/ });
-    expect((oniceOption as HTMLButtonElement).disabled).toBe(true);
+    expect(oniceOption.getAttribute('aria-disabled')).toBe('true');
     expect(oniceOption.textContent).toContain('Unconfigured');
     expect(oniceOption.textContent).toContain('Missing ONICE_API_KEY');
 
     const disabledOption = within(menu).getByRole('menuitemradio', { name: /Puck Nightly/ });
-    expect((disabledOption as HTMLButtonElement).disabled).toBe(true);
+    expect(disabledOption.getAttribute('aria-disabled')).toBe('true');
     expect(disabledOption.textContent).toContain('Disabled');
+    fireEvent.keyDown(menu, { key: 'End' });
+    expect(document.activeElement).toBe(disabledOption);
+
+    fireEvent.click(oniceOption);
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
 
     fireEvent.click(nstOption);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());

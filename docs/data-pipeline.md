@@ -112,7 +112,7 @@ TypeScript definitions live in `src/types/data.ts`.
 - **Game** — regular-season game metadata, home/away teams and scores, state, venue, winning players.
 - **Player** — active roster bio, team, position group, headshot URL or initials fallback, season stats.
 - **SkaterSeason / GoalieSeason** — regular-season NHL counting and rate stats.
-- **ProviderMeta** — configured provider status, model version, sync time, capabilities, attribution, and file href.
+- **ProviderMeta** — delivered data availability (`available` / `unavailable`), registry configuration state (`configStatus`: `enabled`, `configured`, `unconfigured`, or `disabled` when delivered), model version, sync time, capabilities, attribution, and file href. `league.json` and `manifest.json` also carry the configured `defaultModel` used for active-model fallback.
 - **ProviderSnapshot** — provider-isolated xG records: `teams`, `games`, `skaters`, `goalies`, and optional `shots`. Every record carries `providerId`, `modelVersion`, `syncedAt`, and `attribution`. Optional normalized fields used by the derived-analytics layer are documented in [Derived Analytics and Provenance](derived-analytics.md#provider-input-fields).
 - **Shot** — shot-level provider xG record with metadata and non-negative finite `xg`, plus optional normalized `shotId`, `period`, `timeSeconds`, `distanceFeet`, `shotDistance`, `onGoal`, `goal`, `outcome`, `shotType`, `strength`, `situation`, `emptyNet`, `goalieId`, `goalieInNet`, `xCord`, `yCord`, `xCordAdjusted`, `yCordAdjusted`, `arenaAdjustedXCord`, `arenaAdjustedYCord`, `teamAbbrev`, and `opponentTeamAbbrev` context.
 

@@ -41,7 +41,7 @@ export default function PlaceholderPage({
 
   return (
     <PageScaffold page={page} eyebrow={`${metadata.name} workspace`}>
-      {page === 'shotLab' ? (
+      {page === 'shotLab' || page === 'players' ? (
         <CapabilityGate capability="shotLevel" className="placeholder-state">
           {statePanel}
         </CapabilityGate>

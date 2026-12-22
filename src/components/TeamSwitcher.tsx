@@ -244,7 +244,7 @@ export default function TeamSwitcher() {
       <button
         ref={triggerRef}
         type="button"
-        className="team-switcher__trigger"
+        className="dd-menu-trigger team-switcher__trigger"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

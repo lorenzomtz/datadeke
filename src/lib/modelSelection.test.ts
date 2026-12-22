@@ -135,6 +135,50 @@ describe('model catalog options', () => {
     });
   });
 
+  it('prefers delivered registry config status over free-text reasoning', () => {
+    const configuredFailure = meta({
+      providerId: 'onice',
+      name: 'onice.dev',
+      status: 'unavailable',
+      configStatus: 'configured',
+      reason: 'API key quota exceeded.',
+      modelVersion: null,
+      syncedAt: null,
+      capabilities: null,
+      href: null,
+    });
+    const unconfiguredQuietReason = meta({
+      providerId: 'naturalstattrick',
+      name: 'Natural Stat Trick',
+      status: 'unavailable',
+      configStatus: 'unconfigured',
+      reason: 'NATURALSTATTRICK_KEY is not set.',
+      modelVersion: null,
+      syncedAt: null,
+      capabilities: null,
+      href: null,
+    });
+    const options = buildModelOptions([configuredFailure, unconfiguredQuietReason]);
+
+    expect(options.find((option) => option.providerId === 'onice')?.status).toBe('unavailable');
+    expect(options.find((option) => option.providerId === 'naturalstattrick')?.status).toBe(
+      'unconfigured',
+    );
+  });
+
+  it('uses the configured default model for fallback when it is selectable', () => {
+    const options = buildModelOptions(
+      [moneyPuck, naturalStatTrick, oniceUnconfigured, puckNightly],
+      { defaultModelId: 'pucknightly' },
+    );
+
+    expect(resolveDefaultModelId(options)).toBe('pucknightly');
+    expect(resolveModelSelection(options, { queryModel: 'onice' })).toMatchObject({
+      modelId: 'pucknightly',
+      fallbackNotice: expect.stringMatching(/Puck Nightly/),
+    });
+  });
+
   it('finds selectable models that support a capability and formats access metadata', () => {
     const options = buildModelOptions([moneyPuck, naturalStatTrick, oniceUnconfigured]);
 
@@ -143,7 +187,9 @@ describe('model catalog options', () => {
     ]);
     expect(resolveDefaultModelId(options)).toBe('moneypuck');
     expect(
-      resolveDefaultModelId(options.filter((option) => option.providerId !== 'moneypuck')),
+      resolveDefaultModelId(
+        buildModelOptions([naturalStatTrick], { defaultModelId: 'naturalstattrick' }),
+      ),
     ).toBe('naturalstattrick');
     expect(formatAccessTier('public-download')).toBe('Public download');
     expect(formatAccessTier('key-required')).toBe('Free key');

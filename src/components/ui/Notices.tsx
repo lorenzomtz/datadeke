@@ -60,3 +60,34 @@ export function CapabilityWarning({
     </div>
   );
 }
+
+export interface InlineAlertProps {
+  tone?: 'danger' | 'warning';
+  role?: 'alert' | 'status';
+  title?: ReactNode;
+  children: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}
+
+export function InlineAlert({
+  tone = 'danger',
+  role = 'alert',
+  title,
+  children,
+  action,
+  className,
+}: InlineAlertProps) {
+  return (
+    <div
+      className={cx('dd-inline-alert', `dd-inline-alert--${tone}`, className)}
+      role={role}
+    >
+      <div className="dd-inline-alert__content">
+        {title !== undefined && <p className="dd-inline-alert__title">{title}</p>}
+        <p className="dd-inline-alert__body">{children}</p>
+      </div>
+      {action !== undefined && <div className="dd-inline-alert__action">{action}</div>}
+    </div>
+  );
+}

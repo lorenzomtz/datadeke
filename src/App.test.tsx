@@ -301,7 +301,8 @@ describe('App shell and routing', () => {
         screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
       ).toBeTruthy(),
     );
-    expect(window.location.search).toBe('?team=EDM');
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('EDM');
+    expect(new URLSearchParams(window.location.search).get('model')).toBeNull();
     const overviewBar = screen.getByRole('region', { name: 'Selected team context' });
     expect(within(overviewBar).getByText('Edmonton Oilers')).not.toBeNull();
 

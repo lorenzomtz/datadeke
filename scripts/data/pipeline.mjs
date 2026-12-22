@@ -6,16 +6,19 @@ import { normalizeLeagueData } from './transform.mjs';
 import { validateLeagueSnapshot } from './validate.mjs';
 import {
   DEFAULT_CONCURRENCY,
+  DEFAULT_MODEL_ID,
   DEFAULT_RATE_LIMIT_PER_MINUTE,
 } from '../../src/lib/providerRegistry.mjs';
 
 export async function syncLeagueData({
   season,
   providers,
+  defaultModel = DEFAULT_MODEL_ID,
   refreshMode = 'auto',
   cacheDir,
   outputDir,
   credentialPaths = {},
+  configuredProviderIds,
   fetchImpl = fetch,
   providerAdapters = {},
   env = process.env,
@@ -47,6 +50,7 @@ export async function syncLeagueData({
       cacheDir,
       refreshMode,
       credentialPaths,
+      configuredProviderIds,
       concurrency,
       rateLimitPerMinute,
       logger,
@@ -68,6 +72,7 @@ export async function syncLeagueData({
 
   const snapshot = normalizeLeagueData({
     season,
+    defaultModel,
     standingsPayload: leagueRaw.standings,
     teamPayloads: leagueRaw.teams,
     providerMetas: providerResult.metas,

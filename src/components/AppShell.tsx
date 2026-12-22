@@ -15,6 +15,7 @@ import {
 } from '../lib/pageMeta';
 import { useTeamContext } from '../context/TeamContext';
 import { Brand } from './Brand';
+import { InlineAlert } from './ui';
 import ModelAttributionChip from './ModelAttributionChip';
 import ModelSelector from './ModelSelector';
 import TeamSwitcher from './TeamSwitcher';
@@ -169,9 +170,9 @@ export default function AppShell({ page, children }: AppShellProps) {
         </header>
 
         {modelNotice && (
-          <div className="model-fallback-notice" role="status">
-            <span>{modelNotice}</span>
-          </div>
+          <InlineAlert tone="warning" role="status" className="model-fallback-notice">
+            {modelNotice}
+          </InlineAlert>
         )}
 
         <main id="main" tabIndex={-1} className="shell-content" data-page={page}>

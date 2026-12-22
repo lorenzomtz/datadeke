@@ -19,10 +19,11 @@ async function main() {
     return;
   }
 
-  const { env: providerEnv } = resolveProviderRuntime(config, process.env);
+  const { env: providerEnv, configuredProviders } = resolveProviderRuntime(config, process.env);
   const { snapshot, delivery } = await syncLeagueData({
     ...config,
     env: providerEnv,
+    configuredProviderIds: configuredProviders,
     logger: console,
   });
   const { counts } = snapshot;

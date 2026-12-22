@@ -7,68 +7,14 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useTeamContext } from '../context/TeamContext';
-import { CAPABILITY_KEYS, CAPABILITY_LABELS } from '../lib/modelRegistry';
+import type { ModelOption } from '../lib/modelSelection';
 import {
-  formatAccessTier,
-  formatModelSyncDate,
-  type ModelOption,
-} from '../lib/modelSelection';
-import { Badge, Button, StatePanel, type BadgeTone } from './ui';
+  Button,
+  InlineAlert,
+  ModelOptionDetails,
+  StatePanel,
+} from './ui';
 import { cx } from './ui/cx';
-
-const STATUS_LABELS: Record<ModelOption['status'], string> = {
-  enabled: 'Enabled',
-  configured: 'Configured',
-  unconfigured: 'Unconfigured',
-  disabled: 'Disabled',
-  unavailable: 'Unavailable',
-};
-
-const STATUS_TONES: Record<ModelOption['status'], BadgeTone> = {
-  enabled: 'success',
-  configured: 'success',
-  unconfigured: 'warning',
-  disabled: 'neutral',
-  unavailable: 'unavailable',
-};
-
-export function ModelOptionDetails({
-  option,
-  active,
-}: {
-  option: ModelOption;
-  active: boolean;
-}) {
-  return (
-    <>
-      <span className="model-option__head">
-        <Badge tone={`provider-${option.providerId}`}>{option.name}</Badge>
-        <Badge tone={STATUS_TONES[option.status]}>{STATUS_LABELS[option.status]}</Badge>
-        {option.isDefault && <Badge tone="info">Default</Badge>}
-        {active && (
-          <span className="model-option__selected" aria-hidden="true">
-            Selected
-          </span>
-        )}
-      </span>
-      <span className="model-option__meta">
-        <span>model {option.modelVersion}</span>
-        <span aria-hidden="true">·</span>
-        <span>{formatAccessTier(option.accessTier)}</span>
-        <span aria-hidden="true">·</span>
-        <span>synced {formatModelSyncDate(option.syncedAt)}</span>
-      </span>
-      <span className="model-option__capabilities" aria-label={`${option.name} capabilities`}>
-        {CAPABILITY_KEYS.map((key) => (
-          <Badge key={key} tone={option.capabilities[key] ? 'neutral' : 'unavailable'}>
-            {CAPABILITY_LABELS[key]}
-          </Badge>
-        ))}
-      </span>
-      {option.reason && <span className="model-option__reason">{option.reason}</span>}
-    </>
-  );
-}
 
 export default function ModelSelector() {
   const {
@@ -96,7 +42,21 @@ export default function ModelSelector() {
       ? modelOptions.find((option) => option.providerId === activeModelId)?.name ?? null
       : null);
   const selectedProviderId = activeModelOption?.providerId ?? activeModelId;
-  const loading = activeModelStatus === 'loading';
+  const loading = activeModelStatus === 'loading' || leagueStatus === 'loading';
+  const triggerLabel = activeName
+    ? `Model: ${activeName}`
+    : leagueStatus === 'loading'
+      ? 'Model: Loading models'
+      : leagueStatus === 'error'
+        ? 'Model: Models unavailable'
+        : 'Model: Not selected';
+  const triggerText =
+    activeName ??
+    (leagueStatus === 'loading'
+      ? 'Loading models…'
+      : leagueStatus === 'error'
+        ? 'Models unavailable'
+        : 'Not selected');
 
   useEffect(() => {
     if (!open) {
@@ -115,6 +75,20 @@ export default function ModelSelector() {
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [open]);
 
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const menu = menuRef.current;
+    if (!menu) {
+      return;
+    }
+    const target =
+      menu.querySelector<HTMLButtonElement>('[aria-checked="true"]') ??
+      menu.querySelector<HTMLButtonElement>('[role="menuitemradio"]');
+    target?.focus();
+  }, [open]);
+
   const closeAndFocus = () => {
     setOpen(false);
     triggerRef.current?.focus();
@@ -130,26 +104,12 @@ export default function ModelSelector() {
     }
   };
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const menu = menuRef.current;
-    if (!menu) {
-      return;
-    }
-    const target =
-      menu.querySelector<HTMLButtonElement>('[aria-checked="true"]:not(:disabled)') ??
-      menu.querySelector<HTMLButtonElement>('[role="menuitemradio"]:not(:disabled)');
-    target?.focus();
-  }, [open]);
+  const menuOptions = () => [
+    ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []),
+  ];
 
   const focusOption = (index: number) => {
-    const options = [
-      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitemradio"]:not(:disabled)',
-      ) ?? []),
-    ];
+    const options = menuOptions();
     if (options.length === 0) {
       return;
     }
@@ -163,35 +123,38 @@ export default function ModelSelector() {
       closeAndFocus();
       return;
     }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    const options = menuOptions();
+    if (options.length === 0) {
+      return;
+    }
+    const currentIndex = options.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
-      const options = [
-        ...(menuRef.current?.querySelectorAll<HTMLButtonElement>(
-          '[role="menuitemradio"]:not(:disabled)',
-        ) ?? []),
-      ];
-      const currentIndex = options.indexOf(document.activeElement as HTMLButtonElement);
-      if (options.length > 0) {
-        focusOption(currentIndex < 0 ? 0 : currentIndex + (event.key === 'ArrowDown' ? 1 : -1));
-      }
-    } else if (event.key === 'Home' || event.key === 'End') {
+      focusOption(currentIndex < 0 ? 0 : currentIndex + 1);
+    } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      const options = [
-        ...(menuRef.current?.querySelectorAll<HTMLButtonElement>(
-          '[role="menuitemradio"]:not(:disabled)',
-        ) ?? []),
-      ];
-      if (options.length > 0) {
-        focusOption(event.key === 'Home' ? 0 : options.length - 1);
-      }
+      focusOption(currentIndex < 0 ? options.length - 1 : currentIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusOption(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusOption(options.length - 1);
     }
   };
 
   const handleSelect = (option: ModelOption) => {
+    if (!option.selectable) {
+      return;
+    }
     if (selectModel(option.providerId)) {
       closeAndFocus();
     }
   };
+
+  const hasSelectedOption = modelOptions.some(
+    (option) => option.providerId === selectedProviderId,
+  );
 
   return (
     <div
@@ -211,8 +174,8 @@ export default function ModelSelector() {
       <button
         ref={triggerRef}
         type="button"
-        className="model-selector__trigger"
-        aria-label={activeName ? `Model: ${activeName}` : 'Model: Not selected'}
+        className="dd-menu-trigger model-selector__trigger"
+        aria-label={triggerLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -222,14 +185,7 @@ export default function ModelSelector() {
         onKeyDown={handleTriggerKeyDown}
       >
         <span className="model-selector__label">Model</span>
-        <span className="model-selector__value">
-          {activeName ??
-            (leagueStatus === 'loading'
-              ? 'Loading models…'
-              : leagueStatus === 'error'
-                ? 'Models unavailable'
-                : 'Not selected')}
-        </span>
+        <span className="model-selector__value">{triggerText}</span>
         {activeModelOption && (
           <span className="model-selector__version">{activeModelOption.modelVersion}</span>
         )}
@@ -244,58 +200,63 @@ export default function ModelSelector() {
       </button>
 
       {(activeModelError || (leagueStatus === 'error' && leagueError)) && (
-        <div className="model-selector__error" role="alert">
-          <span>{activeModelError ?? leagueError}</span>
-          <Button variant="ghost" size="sm" onClick={retry}>
-            Retry model data
-          </Button>
-        </div>
+        <InlineAlert
+          className="model-selector__error"
+          action={
+            <Button variant="ghost" size="sm" onClick={retry}>
+              Retry model data
+            </Button>
+          }
+        >
+          {activeModelError ?? leagueError}
+        </InlineAlert>
       )}
 
       {open && (
         <div className="model-selector__panel" id={menuId}>
-          <div
-            ref={menuRef}
-            className="model-selector__menu"
-            role="menu"
-            aria-label="Select active model"
-            onKeyDown={handleMenuKeyDown}
-          >
-            {modelOptions.map((option) => {
-              const selected = option.providerId === selectedProviderId;
-              const firstSelectable = modelOptions.find((entry) => entry.selectable);
-              const hasSelectableSelected = modelOptions.some(
-                (entry) => entry.providerId === selectedProviderId && entry.selectable,
-              );
-              const isTabStop =
-                selected ||
-                (!hasSelectableSelected && option.providerId === firstSelectable?.providerId);
-              return (
-                <button
-                  key={option.providerId}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={selected}
-                  aria-label={`${option.name}${selected ? ', selected' : ''}`}
-                  tabIndex={isTabStop ? 0 : -1}
-                  disabled={!option.selectable}
-                  className={cx(
-                    'model-option',
-                    selected && 'is-selected',
-                    !option.selectable && 'is-disabled',
-                  )}
-                  onClick={() => handleSelect(option)}
-                >
-                  <ModelOptionDetails option={option} active={selected} />
-                </button>
-              );
-            })}
-          </div>
-          <div className="model-selector__footer">
-            <a href="#/models" onClick={() => setOpen(false)}>
-              Model Hub · setup and capability matrix
-            </a>
-          </div>
+          {leagueStatus !== 'ready' || modelOptions.length === 0 ? (
+            <p className="model-selector__empty-note">
+              Public model metadata is unavailable until the league snapshot loads.
+            </p>
+          ) : (
+            <>
+              <div
+                ref={menuRef}
+                className="model-selector__menu"
+                role="menu"
+                aria-label="Select active model"
+                onKeyDown={handleMenuKeyDown}
+              >
+                {modelOptions.map((option, index) => {
+                  const selected = option.providerId === selectedProviderId;
+                  const isTabStop = selected || (!hasSelectedOption && index === 0);
+                  return (
+                    <button
+                      key={option.providerId}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      aria-disabled={!option.selectable}
+                      tabIndex={isTabStop ? 0 : -1}
+                      className={cx(
+                        'dd-option',
+                        selected && 'is-selected',
+                        !option.selectable && 'is-disabled',
+                      )}
+                      onClick={() => handleSelect(option)}
+                    >
+                      <ModelOptionDetails option={option} active={selected} />
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="model-selector__footer">
+                <a href="#/models" onClick={() => setOpen(false)}>
+                  Model Hub · setup and capability matrix
+                </a>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -347,12 +308,16 @@ export function ModelSelectionList({ className }: { className?: string }) {
   return (
     <div className={cx('model-selection-list', className)}>
       {activeModelStatus === 'error' && (
-        <div className="model-selection-list__error" role="alert">
-          <p>{activeModelError ?? 'The active model snapshot could not be loaded.'}</p>
-          <Button variant="ghost" size="sm" onClick={retry}>
-            Retry model data
-          </Button>
-        </div>
+        <InlineAlert
+          className="model-selection-list__error"
+          action={
+            <Button variant="ghost" size="sm" onClick={retry}>
+              Retry model data
+            </Button>
+          }
+        >
+          {activeModelError ?? 'The active model snapshot could not be loaded.'}
+        </InlineAlert>
       )}
       <fieldset className="model-selection-list__fieldset">
         <legend className="dd-field-label">Active model</legend>
@@ -365,8 +330,7 @@ export function ModelSelectionList({ className }: { className?: string }) {
                 key={option.providerId}
                 htmlFor={inputId}
                 className={cx(
-                  'model-option',
-                  'model-option--radio',
+                  'dd-option',
                   selected && 'is-selected',
                   !option.selectable && 'is-disabled',
                 )}
@@ -383,7 +347,7 @@ export function ModelSelectionList({ className }: { className?: string }) {
                     selectModel(option.providerId);
                   }}
                 />
-                <span className="model-option__body">
+                <span className="dd-option__body">
                   <ModelOptionDetails option={option} active={selected} />
                 </span>
               </label>

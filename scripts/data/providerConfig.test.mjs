@@ -55,6 +55,23 @@ describe('provider runtime credentials', () => {
     });
   });
 
+  it('reports credentials loaded through --credentials-file as file-sourced without secrets', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'datadeke-creds-file-'));
+    tempDirs.push(dir);
+    const credentialsFile = path.join(dir, 'credentials.env');
+    await writeFile(credentialsFile, 'ONICE_API_KEY=super-secret-value\n', 'utf8');
+    const config = parseConfig(
+      ['--credentials-file', credentialsFile, '--providers', 'onice', '--default-model', 'onice'],
+      {},
+      dir,
+    );
+    const output = buildProviderStatusOutput(config, {});
+
+    expect(output).toContain('onice.dev (onice): configured · key-required · default');
+    expect(output).toContain(`credential: file:${credentialsFile}`);
+    expect(output).not.toContain('super-secret-value');
+  });
+
   it('treats missing or empty credential files as unconfigured', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'datadeke-keys-'));
     tempDirs.push(dir);

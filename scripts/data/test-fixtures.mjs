@@ -442,46 +442,66 @@ export function createFixtureProviderSnapshot(
   const firstTeam = fixture.teams[0];
   const firstSkater = firstTeam.roster.forwards[0];
   const firstGoalie = firstTeam.roster.goalies[0];
+  const normalizedCapabilities = {
+    shotLevel: false,
+    team: false,
+    skater: false,
+    goalie: false,
+    gameLog: false,
+    situation: false,
+    periodSplits: false,
+    ...capabilities,
+  };
   return {
     modelVersion,
     syncedAt,
-    capabilities,
-    teams: fixture.teams.map((team, index) => ({
-      teamAbbrev: team.abbrev,
-      xgFor: 50 + index,
-      xgAgainst: 40 + index,
-      goalsFor: 60,
-    })),
-    games: fixture.games.map((game) => ({
-      gameId: game.id,
-      homeTeamAbbrev: game.homeTeam.abbrev,
-      awayTeamAbbrev: game.awayTeam.abbrev,
-      xgHome: 2.5,
-      xgAway: 1.9,
-    })),
-    skaters: [
-      {
-        playerId: firstSkater.id,
-        teamAbbrev: firstTeam.abbrev,
-        xg: 8.2,
-        goalsAboveExpected: 1.3,
-      },
-    ],
-    goalies: [
-      {
-        playerId: firstGoalie.id,
-        teamAbbrev: firstTeam.abbrev,
-        goalsSavedAboveExpected: 2.1,
-      },
-    ],
-    shots: [
-      {
-        gameId: fixture.games[0].id,
-        teamAbbrev: firstTeam.abbrev,
-        playerId: firstSkater.id,
-        xg: 0.14,
-        distance: 18,
-      },
-    ],
+    capabilities: normalizedCapabilities,
+    teams: normalizedCapabilities.team
+      ? fixture.teams.map((team, index) => ({
+          teamAbbrev: team.abbrev,
+          xgFor: 50 + index,
+          xgAgainst: 40 + index,
+          goalsFor: 60,
+        }))
+      : [],
+    games: normalizedCapabilities.gameLog
+      ? fixture.games.map((game) => ({
+          gameId: game.id,
+          homeTeamAbbrev: game.homeTeam.abbrev,
+          awayTeamAbbrev: game.awayTeam.abbrev,
+          xgHome: 2.5,
+          xgAway: 1.9,
+        }))
+      : [],
+    skaters: normalizedCapabilities.skater
+      ? [
+          {
+            playerId: firstSkater.id,
+            teamAbbrev: firstTeam.abbrev,
+            xg: 8.2,
+            goalsAboveExpected: 1.3,
+          },
+        ]
+      : [],
+    goalies: normalizedCapabilities.goalie
+      ? [
+          {
+            playerId: firstGoalie.id,
+            teamAbbrev: firstTeam.abbrev,
+            goalsSavedAboveExpected: 2.1,
+          },
+        ]
+      : [],
+    shots: normalizedCapabilities.shotLevel
+      ? [
+          {
+            gameId: fixture.games[0].id,
+            teamAbbrev: firstTeam.abbrev,
+            playerId: firstSkater.id,
+            xg: 0.14,
+            distance: 18,
+          },
+        ]
+      : [],
   };
 }

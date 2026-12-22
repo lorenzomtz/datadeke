@@ -132,4 +132,25 @@ describe('validateLeagueSnapshot', () => {
       /team ANA has only 81 regular-season games/,
     );
   });
+
+  it('omits fixture records for capabilities marked false', () => {
+    const fixture = createNhlFixture();
+    const partial = createFixtureProviderSnapshot(fixture, {
+      capabilities: {
+        shotLevel: false,
+        team: true,
+        skater: false,
+        goalie: false,
+        gameLog: true,
+        situation: false,
+        periodSplits: false,
+      },
+    });
+
+    expect(partial.teams).toHaveLength(32);
+    expect(partial.games.length).toBeGreaterThan(0);
+    expect(partial.skaters).toEqual([]);
+    expect(partial.goalies).toEqual([]);
+    expect(partial.shots).toEqual([]);
+  });
 });

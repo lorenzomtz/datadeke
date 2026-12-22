@@ -8,22 +8,11 @@ import {
 
 async function main() {
   loadEnvFiles({ cwd: process.cwd(), env: process.env });
-  const initialConfig = parseConfig(process.argv.slice(2), process.env, process.cwd());
-  if (initialConfig.help) {
+  const config = parseConfig(process.argv.slice(2), process.env, process.cwd());
+  if (config.help) {
     console.log(formatHelp());
     return;
   }
-
-  if (initialConfig.credentialsFile) {
-    loadEnvFiles({
-      cwd: process.cwd(),
-      files: [initialConfig.credentialsFile],
-      env: process.env,
-    });
-  }
-  const config = initialConfig.credentialsFile
-    ? parseConfig(process.argv.slice(2), process.env, process.cwd())
-    : initialConfig;
 
   if (config.status) {
     console.log(buildProviderStatusOutput(config, process.env));

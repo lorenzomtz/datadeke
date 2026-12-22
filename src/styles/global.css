@@ -882,6 +882,33 @@ ul {
   line-height: 1.6;
 }
 
+.provider-capabilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.provider-capabilities .dd-chip {
+  font-size: 9px;
+}
+
+.provider-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 /* --------------------------------------------------------------------------
    Placeholder pages
    -------------------------------------------------------------------------- */

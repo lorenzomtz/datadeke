@@ -28,7 +28,9 @@ function snapshotFor(provider) {
     syncedAt: '2026-12-22T12:00:00.000Z',
     capabilities,
     attribution: { ...provider.attribution },
-    teams: [{ teamAbbrev: 'ANA', xgFor: 10, xgAgainst: 8 }],
+    teams: capabilities.team
+      ? [{ teamAbbrev: 'ANA', xgFor: 10, xgAgainst: 8 }]
+      : [],
     games: capabilities.gameLog
       ? [
           {

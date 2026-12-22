@@ -161,4 +161,44 @@ describe('loadProviderSnapshots', () => {
       }),
     ).rejects.toThrow(/onice.*bad key/);
   });
+
+  it('invokes adapters through the typed XgProvider sync contract with configured limits', async () => {
+    let receivedConfig = null;
+    const result = await loadProviderSnapshots({
+      providerIds: ['onice'],
+      season: '20262027',
+      cacheDir: '/tmp',
+      refreshMode: 'offline',
+      credentialPaths: { onice: '/keys/onice.key' },
+      concurrency: 3,
+      rateLimitPerMinute: 45,
+      logger: silentLogger,
+      now: () => NOW,
+      discoverAdapters: false,
+      providerAdapters: {
+        onice: {
+          async sync(config) {
+            receivedConfig = config;
+            return {
+              modelVersion: 'sync-v1',
+              capabilities: { team: true },
+              teams: [{ teamAbbrev: 'EDM', xgFor: 12 }],
+            };
+          },
+        },
+      },
+    });
+
+    expect(receivedConfig).toMatchObject({
+      providerId: 'onice',
+      season: '20262027',
+      credentialPath: '/keys/onice.key',
+      concurrency: 3,
+      rateLimitPerMinute: 45,
+    });
+    expect(result.snapshots.onice).toMatchObject({
+      modelVersion: 'sync-v1',
+      capabilities: { team: true, shotLevel: false },
+    });
+  });
 });

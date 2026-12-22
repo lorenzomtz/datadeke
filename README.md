@@ -38,7 +38,8 @@ original analytics are CC BY 4.0 with attribution.
 
 DataDeke is independent and is not affiliated with or endorsed by these providers. Provider names and marks
 belong to their respective owners. Provider metadata, methodology/terms links, access tiers, and capability
-flags live in the public model provider registry (`src/lib/modelRegistry.ts`); see
+flags live in the public model provider registry (`src/lib/providerRegistry.mjs`, typed by
+`src/lib/providerRegistry.d.mts` and exposed through `src/lib/modelRegistry.ts`); see
 [`docs/data-pipeline.md`](docs/data-pipeline.md) for configuration, status output, and the adapter contract.
 
 ## Getting started
@@ -126,12 +127,15 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   │   ├── AppShell.tsx        # sidebar, mobile nav, top bar, footer
 │   │   ├── Brand.tsx           # BrandMark + Brand wordmark
 │   │   └── ui/                 # shared design-system primitives
-│   ├── content/providers.ts    # public model provider links/summaries
+│   ├── content/providers.ts    # normalized public model metadata from the provider registry
 │   ├── lib/
 │   │   ├── documentMeta.ts     # runtime page-scoped metadata adapter
 │   │   ├── documentMeta.test.ts
+│   │   ├── modelRegistry.ts    # typed re-export of the provider registry contract
 │   │   ├── pageMeta.ts         # site metadata, page catalog, build placeholder resolver
 │   │   ├── pageMeta.test.ts
+│   │   ├── providerFixtures.mjs/.ts/.d.mts # full, partial, aggregate-only, unconfigured fixtures
+│   │   ├── providerRegistry.mjs/.d.mts     # provider metadata, validation, status, capability labels
 │   │   ├── router.ts           # canonical hash route resolution
 │   │   └── router.test.ts
 │   ├── pages/

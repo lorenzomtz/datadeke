@@ -76,6 +76,19 @@ describe('provider test fixtures', () => {
     });
   });
 
+  it('omits records for capabilities marked false', async () => {
+    const partial = createProviderFixture('partial');
+    partial.capabilities.team = false;
+    const snapshot = await partial.sync({ providerId: 'pucknightly' });
+
+    expect('status' in snapshot).toBe(false);
+    if ('status' in snapshot) {
+      throw new Error('Expected a snapshot from the partial fixture.');
+    }
+    expect(snapshot.teams).toEqual([]);
+    expect(snapshot.shots?.length).toBeGreaterThan(0);
+  });
+
   it('can drive registry status for every fixture shape', () => {
     const providers: XgProvider[] = [
       createProviderFixture('full'),

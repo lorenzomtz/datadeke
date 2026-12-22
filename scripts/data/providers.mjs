@@ -2,6 +2,8 @@ import { access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   CAPABILITY_KEYS,
+  DEFAULT_CONCURRENCY,
+  DEFAULT_RATE_LIMIT_PER_MINUTE,
   XG_PROVIDER_DEFINITIONS,
 } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
@@ -159,12 +161,11 @@ function unavailableMeta(definition, reason) {
 export async function loadProviderSnapshots({
   providerIds = PROVIDER_IDS,
   season,
-  defaultModel,
   cacheDir,
   refreshMode,
   credentialPaths = {},
-  concurrency = 6,
-  rateLimitPerMinute = 60,
+  concurrency = DEFAULT_CONCURRENCY,
+  rateLimitPerMinute = DEFAULT_RATE_LIMIT_PER_MINUTE,
   logger = console,
   providerAdapters = {},
   env = process.env,
@@ -185,38 +186,43 @@ export async function loadProviderSnapshots({
     if (!adapter && discoverAdapters) {
       adapter = await discoverAdapterModule(providerId);
     }
-    const fetchSnapshot =
+    const registryDefinition = XG_PROVIDER_DEFINITIONS[providerId];
+    const legacyFetch =
       typeof adapter === 'function' ? adapter : adapter?.fetchSnapshot ?? adapter?.default ?? null;
-
-    if (typeof fetchSnapshot !== 'function') {
-      metas.push(unavailableMeta(definition, 'Provider adapter is not implemented yet.'));
-      continue;
-    }
+    const directSync =
+      adapter && typeof adapter === 'object' && typeof adapter.sync === 'function'
+        ? adapter.sync.bind(adapter)
+        : null;
+    const provider =
+      legacyFetch || directSync
+        ? {
+            ...registryDefinition,
+            sync: async (providerConfig) =>
+              directSync
+                ? directSync(providerConfig)
+                : legacyFetch({
+                    ...providerConfig,
+                    now,
+                    fetchImpl,
+                    logger,
+                    config: providerConfig,
+                  }),
+          }
+        : registryDefinition;
 
     let result;
     try {
-      result = await fetchSnapshot({
+      const providerConfig = {
         providerId,
         season,
         cacheDir,
         refreshMode,
         env,
-        now,
-        fetchImpl,
-        logger,
         concurrency,
         rateLimitPerMinute,
-        config: {
-          providerId,
-          season,
-          cacheDir,
-          refreshMode,
-          concurrency,
-          rateLimitPerMinute,
-          credentialPath: credentialPaths[providerId] ?? null,
-          env,
-        },
-      });
+        credentialPath: credentialPaths[providerId] ?? null,
+      };
+      result = await provider.sync(providerConfig);
     } catch (error) {
       throw new Error(`Provider ${providerId} adapter failed: ${error.message}`, { cause: error });
     }

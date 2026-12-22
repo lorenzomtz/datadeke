@@ -1,6 +1,7 @@
 import { BrandMark } from '../components/Brand';
 import { Button, ButtonLink, Card, Chip, Eyebrow, ProviderNotice, SectionHeader } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
+import { getEnabledCapabilities } from '../lib/modelRegistry';
 import { ROADMAP_URL } from '../lib/pageMeta';
 
 const PRINCIPLES = [
@@ -146,6 +147,21 @@ export default function OverviewPage() {
                   </a>
                 </div>
                 <p>{provider.summary}</p>
+                <ul
+                  className="provider-capabilities"
+                  aria-label={`${provider.name} capabilities`}
+                >
+                  {getEnabledCapabilities(provider.capabilities).map(({ key, label }) => (
+                    <li key={key}>
+                      <Chip tone="muted">{label}</Chip>
+                    </li>
+                  ))}
+                </ul>
+                <div className="provider-meta">
+                  <span>{provider.accessTier === 'key-required' ? 'Free key' : 'Public download'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Model {provider.modelVersion}</span>
+                </div>
               </Card>
             ))}
           </ul>

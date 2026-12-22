@@ -4,11 +4,14 @@ import { createNhlClient } from './nhl-client.mjs';
 import { loadProviderSnapshots } from './providers.mjs';
 import { normalizeLeagueData } from './transform.mjs';
 import { validateLeagueSnapshot } from './validate.mjs';
+import {
+  DEFAULT_CONCURRENCY,
+  DEFAULT_RATE_LIMIT_PER_MINUTE,
+} from '../../src/lib/providerRegistry.mjs';
 
 export async function syncLeagueData({
   season,
   providers,
-  defaultModel,
   refreshMode = 'auto',
   cacheDir,
   outputDir,
@@ -18,8 +21,8 @@ export async function syncLeagueData({
   env = process.env,
   logger = console,
   now = () => new Date(),
-  concurrency = 6,
-  rateLimitPerMinute = 60,
+  concurrency = DEFAULT_CONCURRENCY,
+  rateLimitPerMinute = DEFAULT_RATE_LIMIT_PER_MINUTE,
   retryAttempts = 3,
   retryDelayMs = 250,
   discoverAdapters = true,
@@ -41,7 +44,6 @@ export async function syncLeagueData({
     loadProviderSnapshots({
       providerIds: providers,
       season,
-      defaultModel,
       cacheDir,
       refreshMode,
       credentialPaths,

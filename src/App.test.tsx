@@ -114,6 +114,22 @@ describe('App shell and routing', () => {
     expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe('Overview');
   });
 
+  it('renders capability labels from normalized provider metadata on Overview', async () => {
+    render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
+
+    const capabilityLists = screen.getAllByRole('list', { name: /capabilities$/i });
+    expect(capabilityLists).toHaveLength(4);
+    const naturalStatTrick = screen.getByRole('list', {
+      name: 'Natural Stat Trick capabilities',
+    });
+    expect(within(naturalStatTrick).queryByText('Shot-level xG')).toBeNull();
+    expect(within(naturalStatTrick).getByText('Game log')).not.toBeNull();
+    expect(within(naturalStatTrick).getByText('Situation splits')).not.toBeNull();
+    const moneyPuck = screen.getByRole('list', { name: 'MoneyPuck capabilities' });
+    expect(within(moneyPuck).getByText('Shot-level xG')).not.toBeNull();
+  });
+
   it('exposes all five page links in desktop and mobile navigation', async () => {
     render(<App />);
     await waitFor(() => expect(window.location.hash).toBe('#/overview'));

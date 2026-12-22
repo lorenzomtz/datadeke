@@ -16,11 +16,13 @@ export interface PublicModelProvider {
   name: string;
   url: string;
   summary: string;
+  modelVersion: string;
   accessTier: AccessTier;
   capabilities: ProviderCapabilities;
   attribution: ProviderAttribution;
   methodology: ProviderMethodology;
   coverage: ProviderCoverage;
+  syncMethods: readonly string[];
 }
 
 /**
@@ -36,11 +38,13 @@ export const PUBLIC_MODEL_PROVIDERS: readonly PublicModelProvider[] = PROVIDER_I
       name: definition.displayName,
       url: definition.attribution.url,
       summary: definition.methodology.summary,
+      modelVersion: definition.modelVersion,
       accessTier: definition.accessTier,
       capabilities: definition.capabilities,
       attribution: definition.attribution,
       methodology: definition.methodology,
       coverage: definition.coverage,
+      syncMethods: definition.syncMethods,
     };
   },
 );

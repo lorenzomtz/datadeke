@@ -1,19 +1,12 @@
-export const PROVIDER_IDS = ['moneypuck', 'naturalstattrick', 'onice', 'pucknightly'] as const;
-export type ProviderId = (typeof PROVIDER_IDS)[number];
+import type { ProviderCapabilities, ProviderId } from '../lib/modelRegistry';
 
+export { PROVIDER_IDS } from '../lib/modelRegistry';
+export type { ProviderCapabilities, ProviderId };
+
+/** Attribution stamped onto delivered provider records. Registry metadata uses label/url/termsUrl. */
 export interface ProviderAttribution {
   text: string;
   url: string;
-}
-
-export interface ProviderCapabilities {
-  shotLevel: boolean;
-  team: boolean;
-  skater: boolean;
-  goalie: boolean;
-  gameLog: boolean;
-  situation: boolean;
-  periodSplits: boolean;
 }
 
 /** Metadata stamped onto every provider xG value. */

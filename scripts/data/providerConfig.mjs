@@ -5,6 +5,7 @@ import {
   createProviderRegistry,
   formatProviderStatus,
 } from '../../src/lib/providerRegistry.mjs';
+import { readEnvFile } from './config.mjs';
 
 /**
  * Resolve key-required provider credentials for server-side sync. The returned
@@ -14,6 +15,9 @@ import {
  */
 export function resolveProviderRuntime(config, env = process.env) {
   const effectiveEnv = { ...env };
+  const credentialsFileValues = config.credentialsFile
+    ? readEnvFile(config.credentialsFile)
+    : {};
   const configuredProviders = [];
   const credentialSources = {};
 
@@ -28,6 +32,14 @@ export function resolveProviderRuntime(config, env = process.env) {
     if (typeof directValue === 'string' && directValue.trim()) {
       configuredProviders.push(providerId);
       credentialSources[providerId] = `env:${requirement.envVar}`;
+      continue;
+    }
+
+    const credentialsFileValue = credentialsFileValues[requirement.envVar];
+    if (typeof credentialsFileValue === 'string' && credentialsFileValue.trim()) {
+      effectiveEnv[requirement.envVar] = credentialsFileValue.trim();
+      configuredProviders.push(providerId);
+      credentialSources[providerId] = `file:${config.credentialsFile}`;
       continue;
     }
 

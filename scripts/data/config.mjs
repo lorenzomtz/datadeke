@@ -134,6 +134,12 @@ export function loadEnvFiles({
   return env;
 }
 
+export function readEnvFile(file, cwd = process.cwd()) {
+  const env = {};
+  loadEnvFiles({ cwd, files: [file], env });
+  return env;
+}
+
 function splitFlag(argv, index) {
   const token = argv[index];
   const equalsIndex = token.indexOf('=');
@@ -232,14 +238,25 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
         : 'DD_PROVIDERS';
   const providers = parseProviderList(rawProviders, providersSource);
 
-  const defaultModel = String(
-    options.defaultModel ?? env.DD_DEFAULT_MODEL ?? DEFAULT_MODEL_ID,
-  ).trim();
-  if (!PROVIDER_IDS.includes(defaultModel)) {
-    const source = options.defaultModel !== undefined ? '--default-model' : 'DD_DEFAULT_MODEL';
-    throw new Error(
-      `Invalid default model "${defaultModel}" in ${source}. Expected one of: ${PROVIDER_IDS.join(', ')}.`,
-    );
+  const rawDefaultModel = options.defaultModel ?? env.DD_DEFAULT_MODEL;
+  let defaultModel;
+  if (rawDefaultModel !== undefined) {
+    defaultModel = String(rawDefaultModel).trim();
+    if (!PROVIDER_IDS.includes(defaultModel)) {
+      const source = options.defaultModel !== undefined ? '--default-model' : 'DD_DEFAULT_MODEL';
+      throw new Error(
+        `Invalid default model "${defaultModel}" in ${source}. Expected one of: ${PROVIDER_IDS.join(', ')}.`,
+      );
+    }
+    if (providers.length > 0 && !providers.includes(defaultModel)) {
+      throw new Error(
+        `Default model "${defaultModel}" must be one of the enabled providers: ${providers.join(', ')}.`,
+      );
+    }
+  } else if (providers.length === 0 || providers.includes(DEFAULT_MODEL_ID)) {
+    defaultModel = DEFAULT_MODEL_ID;
+  } else {
+    defaultModel = providers[0];
   }
 
   const refreshMode = parseRefreshMode(

@@ -194,6 +194,12 @@ describe('provider registry validation', () => {
     expect(() => createProviderRegistry([missingSync])).toThrow(/sync.*function/i);
   });
 
+  it('rejects unsupported provider ids', () => {
+    const unsupported = cloneProvider(XG_PROVIDER_DEFINITIONS.moneypuck);
+    (unsupported as unknown as { id: string }).id = 'unknown-provider';
+    expect(() => createProviderRegistry([unsupported])).toThrow(/supported provider/i);
+  });
+
   it('requires key-based providers to document their credential requirement', () => {
     const keyProvider = cloneProvider(XG_PROVIDER_DEFINITIONS.onice);
     keyProvider.credentials = null;
@@ -271,6 +277,21 @@ describe('provider registry configuration and status', () => {
     ).toThrow(/configured provider.*missing-model/i);
   });
 
+  it('rejects a disabled default model and chooses an enabled default when unset', () => {
+    expect(() =>
+      createProviderRegistry(Object.values(XG_PROVIDER_DEFINITIONS), {
+        enabledProviders: ['onice'],
+        defaultModel: 'moneypuck',
+      }),
+    ).toThrow(/default model.*must be enabled/i);
+
+    const registry = createProviderRegistry(Object.values(XG_PROVIDER_DEFINITIONS), {
+      enabledProviders: ['naturalstattrick', 'onice'],
+    });
+    expect(registry.defaultProvider.id).toBe('naturalstattrick');
+    expect(registry.getStatus('naturalstattrick')?.isDefault).toBe(true);
+  });
+
   it('formats status without exposing credential values', () => {
     const registry = createProviderRegistry(Object.values(XG_PROVIDER_DEFINITIONS), {
       enabledProviders: ['moneypuck', 'onice', 'naturalstattrick'],
@@ -286,6 +307,7 @@ describe('provider registry configuration and status', () => {
     expect(output).toContain('Natural Stat Trick (naturalstattrick): unconfigured');
     expect(output).toContain('onice.dev (onice): configured');
     expect(output).toContain('Puck Nightly (pucknightly): disabled');
+    expect(output).toContain('Situation splits');
     expect(output).toContain('env:ONICE_API_KEY');
     expect(output).not.toMatch(/super-secret-value/);
   });

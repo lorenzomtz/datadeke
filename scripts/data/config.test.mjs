@@ -161,6 +161,7 @@ describe('parseConfig', () => {
     const config = parseConfig(['--status'], { DD_PROVIDERS: 'pucknightly' }, '/work');
 
     expect(config.providers).toEqual(['pucknightly']);
+    expect(config.defaultModel).toBe('pucknightly');
     expect(config.status).toBe(true);
   });
 
@@ -175,6 +176,7 @@ describe('parseConfig', () => {
     [[], { DD_REFRESH: 'sometimes' }, /refresh/i],
     [[], { DD_PROVIDERS: 'moneypuck,nope' }, /provider/i],
     [[], { DD_DEFAULT_MODEL: 'nope' }, /default model/i],
+    [[], { DD_PROVIDERS: 'onice', DD_DEFAULT_MODEL: 'moneypuck' }, /must be one of the enabled/i],
     [[], { DD_CONCURRENCY: '0' }, /concurrency/i],
     [[], { DD_CONCURRENCY: '1.5' }, /concurrency/i],
     [[], { DD_RATE_LIMIT: '-2' }, /rate limit/i],

@@ -245,8 +245,8 @@ function validateProvider(provider, context) {
   }
   if (!isNonEmptyString(provider.id)) {
     errors.push(`${context}.id is required.`);
-  } else if (!/^[a-z0-9][a-z0-9-]*$/.test(provider.id)) {
-    errors.push(`${context}.id must be a lowercase slug.`);
+  } else if (!PROVIDER_IDS.includes(provider.id)) {
+    errors.push(`${context}.id "${provider.id}" is not a supported provider.`);
   }
   if (!isNonEmptyString(provider.displayName)) {
     errors.push(`${context}.displayName is required.`);
@@ -419,16 +419,29 @@ export class ProviderRegistry {
       validateProviderList(config.enabledProviders, 'enabled provider list', knownIds) ?? [
         ...providerById.keys(),
       ];
+    const enabledSet = new Set(enabled);
     const explicitConfigured = validateProviderList(
       config.configuredProviders,
       'configured provider list',
       knownIds,
     );
-    const defaultModel = config.defaultModel ?? (knownIds.has(DEFAULT_MODEL_ID) ? DEFAULT_MODEL_ID : definitions[0].id);
-    if (!isNonEmptyString(defaultModel) || !providerById.has(defaultModel)) {
-      throw new ProviderRegistryError([
-        `Default model "${defaultModel}" is not a registered provider.`,
-      ]);
+    let defaultModel;
+    if (config.defaultModel !== undefined) {
+      defaultModel = config.defaultModel;
+      if (!isNonEmptyString(defaultModel) || !providerById.has(defaultModel)) {
+        throw new ProviderRegistryError([
+          `Default model "${defaultModel}" is not a registered provider.`,
+        ]);
+      }
+      if (enabled.length > 0 && !enabledSet.has(defaultModel)) {
+        throw new ProviderRegistryError([
+          `Default model "${defaultModel}" must be enabled.`,
+        ]);
+      }
+    } else if (enabledSet.has(DEFAULT_MODEL_ID)) {
+      defaultModel = DEFAULT_MODEL_ID;
+    } else {
+      defaultModel = enabled[0] ?? definitions[0].id;
     }
     const rateLimitPerMinute = validatePositiveNumber(
       config.rateLimitPerMinute ?? DEFAULT_RATE_LIMIT_PER_MINUTE,
@@ -444,7 +457,6 @@ export class ProviderRegistry {
     }
     const credentialSources = config.credentialSources ?? {};
 
-    const enabledSet = new Set(enabled);
     const configuredSet = new Set(
       definitions
         .filter((provider) => provider.accessTier === 'public-download')
@@ -585,8 +597,8 @@ export function formatProviderStatus(registryOrStatuses) {
     }
     lines.push(`- ${entry.displayName} (${entry.id}): ${tags.join(' · ')}`);
 
-    const enabledCapabilities = CAPABILITY_KEYS.filter(
-      (key) => entry.capabilities?.[key] === true,
+    const enabledCapabilities = getEnabledCapabilities(entry.capabilities).map(
+      ({ label }) => label,
     );
     lines.push(
       `  capabilities: ${enabledCapabilities.length > 0 ? enabledCapabilities.join(', ') : 'none'}`,

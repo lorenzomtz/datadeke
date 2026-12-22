@@ -10,6 +10,8 @@ const SHOT_OUTCOMES = Object.freeze({
   MISS: 'miss',
 });
 const BLOCKED_EVENT = 'BLOCKED';
+const SITUATION_KEYS = Object.freeze(['5on5', '5on4', '4on5', 'other']);
+const SITUATION_KEY_SET = new Set(SITUATION_KEYS);
 
 const TEAM_COLUMNS = Object.freeze([
   'team',
@@ -67,6 +69,7 @@ const GAME_COLUMNS = Object.freeze([
   'shotsOnGoalFor',
   'shotAttemptsFor',
   'iceTime',
+  'playoffGame',
 ]);
 
 const SHOT_COLUMNS = Object.freeze([
@@ -120,7 +123,7 @@ function seasonInfo(season) {
   };
 }
 
-export function moneypuckUrls(season) {
+function moneypuckUrls(season) {
   const { startYear } = seasonInfo(season);
   return Object.freeze({
     teams: `https://moneypuck.com/moneypuck/playerData/seasonSummary/${startYear}/regular/teams.csv`,
@@ -291,8 +294,65 @@ function readText(value, context, column) {
   return text;
 }
 
-function normalizeSeasons(season, year) {
-  return season.trim() === year;
+function readSituation(record, context) {
+  const situation = record.situation.trim();
+  if (situation !== 'all' && !SITUATION_KEY_SET.has(situation)) {
+    throw new Error(
+      `${context}: unsupported situation "${record.situation}" (expected all, 5on5, 5on4, 4on5, or other).`,
+    );
+  }
+  return situation;
+}
+
+function assertKnownTeam(teamAbbrev, teamAbbrevs, context) {
+  if (!teamAbbrevs.has(teamAbbrev)) {
+    throw new Error(
+      `${context}: team "${teamAbbrev}" is missing from the current-season team summary.`,
+    );
+  }
+}
+
+function assertTeamCoverage({
+  source,
+  seasonYear,
+  teamAbbrevs,
+  coveredTeamAbbrevs,
+  rowLabel,
+}) {
+  const missingTeams = [...teamAbbrevs]
+    .filter((abbrev) => !coveredTeamAbbrevs.has(abbrev))
+    .sort();
+  if (missingTeams.length > 0) {
+    throw new Error(
+      `MoneyPuck ${source}: missing ${rowLabel} for team(s) ${missingTeams.join(', ')} in season ${seasonYear} (partial season).`,
+    );
+  }
+}
+
+function assignSituation(entry, situation, values, context) {
+  if (situation === 'all') {
+    if (entry.all) {
+      throw new Error(`${context}: duplicates "all" situation row.`);
+    }
+    entry.all = values;
+    return;
+  }
+  if (entry.situations[situation]) {
+    throw new Error(`${context}: duplicates "${situation}" situation row.`);
+  }
+  entry.situations[situation] = values;
+}
+
+function teamValues(record, context) {
+  return {
+    xgFor: readNumber(record, 'xGoalsFor', context, { min: 0 }),
+    xgAgainst: readNumber(record, 'xGoalsAgainst', context, { min: 0 }),
+    goalsFor: readNumber(record, 'goalsFor', context, { min: 0 }),
+    goalsAgainst: readNumber(record, 'goalsAgainst', context, { min: 0 }),
+    toiSeconds: readNumber(record, 'iceTime', context, { min: 0 }),
+    attempts: readNumber(record, 'shotAttemptsFor', context, { min: 0 }),
+    shotsOnGoal: readNumber(record, 'shotsOnGoalFor', context, { min: 0 }),
+  };
 }
 
 function parseTeamsCsv(text, info) {
@@ -301,131 +361,152 @@ function parseTeamsCsv(text, info) {
   const teamsByAbbrev = new Map();
   for (const { record, lineNumber } of reader.rows()) {
     const context = `MoneyPuck ${source} row ${lineNumber}`;
-    if (!normalizeSeasons(record.season, info.startYear)) {
+    if (record.season.trim() !== info.startYear) {
       throw new Error(
         `${context}: season "${record.season}" does not match expected ${info.startYear}.`,
       );
     }
-    if (record.situation !== 'all') {
-      continue;
-    }
     const teamAbbrev = readTeamAbbrev(record.team, context, 'team');
-    if (teamsByAbbrev.has(teamAbbrev)) {
-      throw new Error(`${context}: duplicates team "${teamAbbrev}".`);
+    const situation = readSituation(record, context);
+    let entry = teamsByAbbrev.get(teamAbbrev);
+    if (!entry) {
+      entry = { teamAbbrev, all: null, situations: {}, gamesPlayed: null };
+      teamsByAbbrev.set(teamAbbrev, entry);
     }
-    teamsByAbbrev.set(teamAbbrev, {
-      teamAbbrev,
-      xgFor: readNumber(record, 'xGoalsFor', context, { min: 0 }),
-      xgAgainst: readNumber(record, 'xGoalsAgainst', context, { min: 0 }),
-      goalsFor: readNumber(record, 'goalsFor', context, { min: 0 }),
-      goalsAgainst: readNumber(record, 'goalsAgainst', context, { min: 0 }),
-      toiSeconds: readNumber(record, 'iceTime', context, { min: 0 }),
-      attempts: readNumber(record, 'shotAttemptsFor', context, { min: 0 }),
-      shotsOnGoal: readNumber(record, 'shotsOnGoalFor', context, { min: 0 }),
-    });
+    const values = teamValues(record, context);
+    if (situation === 'all') {
+      assignSituation(entry, situation, values, context);
+      entry.gamesPlayed = readNumber(record, 'games_played', context, {
+        integer: true,
+        min: 0,
+      });
+    } else {
+      assignSituation(entry, situation, values, context);
+    }
   }
   if (teamsByAbbrev.size !== EXPECTED_TEAM_COUNT) {
     throw new Error(
       `MoneyPuck ${source}: expected ${EXPECTED_TEAM_COUNT} teams for ${info.startYear}, found ${teamsByAbbrev.size}.`,
     );
   }
-  return [...teamsByAbbrev.values()].sort((left, right) =>
-    left.teamAbbrev.localeCompare(right.teamAbbrev),
-  );
+  return [...teamsByAbbrev.values()]
+    .map((entry) => {
+      if (!entry.all) {
+        throw new Error(
+          `MoneyPuck ${source}: team "${entry.teamAbbrev}" is missing an "all" situation row.`,
+        );
+      }
+      return {
+        teamAbbrev: entry.teamAbbrev,
+        ...entry.all,
+        gamesPlayed: entry.gamesPlayed,
+        situations: entry.situations,
+      };
+    })
+    .sort((left, right) => left.teamAbbrev.localeCompare(right.teamAbbrev));
 }
 
-function parseSkatersCsv(text, info, teamAbbrevs) {
-  const source = 'skaters.csv';
-  const reader = createCsvReader(text, source, SKATER_COLUMNS);
-  const skatersByPlayerId = new Map();
+function parsePlayerSummaryCsv(
+  text,
+  info,
+  teamAbbrevs,
+  { source, columns, rowLabel, idLabel, readValues },
+) {
+  const reader = createCsvReader(text, source, columns);
+  const entriesByPlayerId = new Map();
   for (const { record, lineNumber } of reader.rows()) {
     const context = `MoneyPuck ${source} row ${lineNumber}`;
-    if (!normalizeSeasons(record.season, info.startYear)) {
+    if (record.season.trim() !== info.startYear) {
       throw new Error(
         `${context}: season "${record.season}" does not match expected ${info.startYear}.`,
       );
-    }
-    if (record.situation !== 'all') {
-      continue;
     }
     const playerId = readNumber(record, 'playerId', context, {
       integer: true,
       min: 1,
     });
-    if (skatersByPlayerId.has(playerId)) {
-      throw new Error(`${context}: duplicates skater playerId ${playerId}.`);
-    }
     const teamAbbrev = readTeamAbbrev(record.team, context, 'team');
-    if (!teamAbbrevs.has(teamAbbrev)) {
+    assertKnownTeam(teamAbbrev, teamAbbrevs, context);
+    const situation = readSituation(record, context);
+    let entry = entriesByPlayerId.get(playerId);
+    if (!entry) {
+      entry = { playerId, teamAbbrev, all: null, situations: {} };
+      entriesByPlayerId.set(playerId, entry);
+    } else if (entry.teamAbbrev !== teamAbbrev) {
       throw new Error(
-        `${context}: team "${teamAbbrev}" is missing from the current-season team summary.`,
+        `${context}: ${idLabel} playerId ${playerId} has conflicting teams "${entry.teamAbbrev}" and "${teamAbbrev}".`,
       );
     }
-    skatersByPlayerId.set(playerId, {
-      playerId,
-      teamAbbrev,
+    assignSituation(entry, situation, readValues(record, context), context);
+  }
+  if (entriesByPlayerId.size === 0) {
+    throw new Error(
+      `MoneyPuck ${source}: no ${idLabel} rows found for season ${info.startYear}.`,
+    );
+  }
+  const coveredTeamAbbrevs = new Set();
+  const records = [...entriesByPlayerId.values()].map((entry) => {
+    if (!entry.all) {
+      throw new Error(
+        `MoneyPuck ${source}: ${idLabel} ${entry.playerId} is missing an "all" situation row.`,
+      );
+    }
+    coveredTeamAbbrevs.add(entry.teamAbbrev);
+    return {
+      playerId: entry.playerId,
+      teamAbbrev: entry.teamAbbrev,
+      ...entry.all,
+      situations: entry.situations,
+    };
+  });
+  assertTeamCoverage({
+    source,
+    seasonYear: info.startYear,
+    teamAbbrevs,
+    coveredTeamAbbrevs,
+    rowLabel,
+  });
+  return records.sort((left, right) => left.playerId - right.playerId);
+}
+
+function parseSkatersCsv(text, info, teamAbbrevs) {
+  return parsePlayerSummaryCsv(text, info, teamAbbrevs, {
+    source: 'skaters.csv',
+    columns: SKATER_COLUMNS,
+    rowLabel: 'skater rows',
+    idLabel: 'skater',
+    readValues: (record, context) => ({
       xg: readNumber(record, 'I_F_xGoals', context, { min: 0 }),
       goals: readNumber(record, 'I_F_goals', context, { min: 0 }),
       toiSeconds: readNumber(record, 'icetime', context, { min: 0 }),
       attempts: readNumber(record, 'I_F_shotAttempts', context, { min: 0 }),
       shotsOnGoal: readNumber(record, 'I_F_shotsOnGoal', context, { min: 0 }),
-    });
-  }
-  if (skatersByPlayerId.size === 0) {
-    throw new Error(`MoneyPuck ${source}: no skater rows found for season ${info.startYear}.`);
-  }
-  return [...skatersByPlayerId.values()].sort(
-    (left, right) => left.playerId - right.playerId,
-  );
+    }),
+  });
 }
 
 function parseGoaliesCsv(text, info, teamAbbrevs) {
-  const source = 'goalies.csv';
-  const reader = createCsvReader(text, source, GOALIE_COLUMNS);
-  const goaliesByPlayerId = new Map();
-  for (const { record, lineNumber } of reader.rows()) {
-    const context = `MoneyPuck ${source} row ${lineNumber}`;
-    if (!normalizeSeasons(record.season, info.startYear)) {
-      throw new Error(
-        `${context}: season "${record.season}" does not match expected ${info.startYear}.`,
-      );
-    }
-    if (record.situation !== 'all') {
-      continue;
-    }
-    const playerId = readNumber(record, 'playerId', context, {
-      integer: true,
-      min: 1,
-    });
-    if (goaliesByPlayerId.has(playerId)) {
-      throw new Error(`${context}: duplicates goalie playerId ${playerId}.`);
-    }
-    const teamAbbrev = readTeamAbbrev(record.team, context, 'team');
-    if (!teamAbbrevs.has(teamAbbrev)) {
-      throw new Error(
-        `${context}: team "${teamAbbrev}" is missing from the current-season team summary.`,
-      );
-    }
-    goaliesByPlayerId.set(playerId, {
-      playerId,
-      teamAbbrev,
+  return parsePlayerSummaryCsv(text, info, teamAbbrevs, {
+    source: 'goalies.csv',
+    columns: GOALIE_COLUMNS,
+    rowLabel: 'goalie rows',
+    idLabel: 'goalie',
+    readValues: (record, context) => ({
       xg: readNumber(record, 'xGoals', context, { min: 0 }),
       goals: readNumber(record, 'goals', context, { min: 0 }),
       toiSeconds: readNumber(record, 'icetime', context, { min: 0 }),
       attempts: readNumber(record, 'unblocked_shot_attempts', context, { min: 0 }),
       shotsOnGoal: readNumber(record, 'ongoal', context, { min: 0 }),
-    });
-  }
-  if (goaliesByPlayerId.size === 0) {
-    throw new Error(`MoneyPuck ${source}: no goalie rows found for season ${info.startYear}.`);
-  }
-  return [...goaliesByPlayerId.values()].sort(
-    (left, right) => left.playerId - right.playerId,
-  );
+    }),
+  });
 }
 
-function parseGamesCsv(text, info, teamAbbrevs) {
+function parseGamesCsv(text, info, teams) {
   const source = 'all_teams.csv';
+  const teamAbbrevs = new Set(teams.map((team) => team.teamAbbrev));
+  const expectedGamesByTeam = new Map(
+    teams.map((team) => [team.teamAbbrev, team.gamesPlayed]),
+  );
   const reader = createCsvReader(text, source, GAME_COLUMNS);
   const gamesById = new Map();
   for (const { record, lineNumber } of reader.rows()) {
@@ -433,9 +514,13 @@ function parseGamesCsv(text, info, teamAbbrevs) {
     if (record.season !== info.startYear) {
       continue;
     }
-    if (record.position !== 'Team Level' || record.situation !== 'all') {
+    if (record.position !== 'Team Level') {
       continue;
     }
+    if (readBinary(record, 'playoffGame', context)) {
+      continue;
+    }
+    const situation = readSituation(record, context);
     const gameId = readNumber(record, 'gameId', context, {
       integer: true,
       min: 1,
@@ -445,11 +530,7 @@ function parseGamesCsv(text, info, teamAbbrevs) {
       context,
       'playerTeam',
     );
-    if (!teamAbbrevs.has(teamAbbrev)) {
-      throw new Error(
-        `${context}: team "${teamAbbrev}" is missing from the current-season team summary.`,
-      );
-    }
+    assertKnownTeam(teamAbbrev, teamAbbrevs, context);
     const side = record.home_or_away.trim().toUpperCase();
     if (side !== 'HOME' && side !== 'AWAY') {
       throw new Error(
@@ -458,63 +539,119 @@ function parseGamesCsv(text, info, teamAbbrevs) {
     }
     let game = gamesById.get(gameId);
     if (!game) {
-      game = { gameId, home: null, away: null };
+      game = {
+        gameId,
+        sides: {
+          home: { teamAbbrev: null, all: null, situations: {} },
+          away: { teamAbbrev: null, all: null, situations: {} },
+        },
+      };
       gamesById.set(gameId, game);
     }
-    const key = side === 'HOME' ? 'home' : 'away';
-    if (game[key]) {
+    const sideKey = side === 'HOME' ? 'home' : 'away';
+    const sideEntry = game.sides[sideKey];
+    if (sideEntry.teamAbbrev && sideEntry.teamAbbrev !== teamAbbrev) {
       throw new Error(
-        `${context}: duplicates ${side.toLowerCase()} team for game ${gameId}.`,
+        `${context}: ${side} team for game ${gameId} conflicts with earlier team "${sideEntry.teamAbbrev}".`,
       );
     }
-    game[key] = {
-      teamAbbrev,
-      xgFor: readNumber(record, 'xGoalsFor', context, { min: 0 }),
-      xgAgainst: readNumber(record, 'xGoalsAgainst', context, { min: 0 }),
-      goalsFor: readNumber(record, 'goalsFor', context, { min: 0 }),
-      goalsAgainst: readNumber(record, 'goalsAgainst', context, { min: 0 }),
-      shotsOnGoal: readNumber(record, 'shotsOnGoalFor', context, { min: 0 }),
-    };
+    sideEntry.teamAbbrev = teamAbbrev;
+    assignSituation(
+      sideEntry,
+      situation,
+      {
+        xgFor: readNumber(record, 'xGoalsFor', context, { min: 0 }),
+        xgAgainst: readNumber(record, 'xGoalsAgainst', context, { min: 0 }),
+        goalsFor: readNumber(record, 'goalsFor', context, { min: 0 }),
+        goalsAgainst: readNumber(record, 'goalsAgainst', context, { min: 0 }),
+        shotsOnGoal: readNumber(record, 'shotsOnGoalFor', context, { min: 0 }),
+      },
+      context,
+    );
   }
   if (gamesById.size === 0) {
     throw new Error(
       `MoneyPuck ${source}: no game-level rows found for season ${info.startYear} (partial season or missing file).`,
     );
   }
-  const games = [...gamesById.values()].sort((left, right) => left.gameId - right.gameId);
   const teamsWithGames = new Set();
+  const gameCountsByTeam = new Map();
+  const games = [...gamesById.values()].sort((left, right) => left.gameId - right.gameId);
   const records = games.map((game) => {
-    if (!game.home || !game.away) {
+    const { home, away } = game.sides;
+    if (!home.teamAbbrev || !home.all) {
       throw new Error(
-        `MoneyPuck ${source}: game ${game.gameId} must include both HOME and AWAY Team Level rows.`,
+        `MoneyPuck ${source}: game ${game.gameId} must include a HOME Team Level "all" row.`,
       );
     }
-    if (game.home.teamAbbrev === game.away.teamAbbrev) {
+    if (!away.teamAbbrev || !away.all) {
+      throw new Error(
+        `MoneyPuck ${source}: game ${game.gameId} must include an AWAY Team Level "all" row.`,
+      );
+    }
+    if (home.teamAbbrev === away.teamAbbrev) {
       throw new Error(
         `MoneyPuck ${source}: game ${game.gameId} cannot have the same home and away team.`,
       );
     }
-    teamsWithGames.add(game.home.teamAbbrev);
-    teamsWithGames.add(game.away.teamAbbrev);
+    const situations = {};
+    for (const situation of SITUATION_KEYS) {
+      const homeSituation = home.situations[situation];
+      const awaySituation = away.situations[situation];
+      if (!homeSituation && !awaySituation) {
+        continue;
+      }
+      if (!homeSituation || !awaySituation) {
+        throw new Error(
+          `MoneyPuck ${source}: game ${game.gameId} situation "${situation}" must include both HOME and AWAY rows.`,
+        );
+      }
+      situations[situation] = {
+        xgHome: homeSituation.xgFor,
+        xgAway: awaySituation.xgFor,
+        goalsHome: homeSituation.goalsFor,
+        goalsAway: awaySituation.goalsFor,
+        shotsOnGoalHome: homeSituation.shotsOnGoal,
+        shotsOnGoalAway: awaySituation.shotsOnGoal,
+      };
+    }
+    teamsWithGames.add(home.teamAbbrev);
+    teamsWithGames.add(away.teamAbbrev);
+    gameCountsByTeam.set(
+      home.teamAbbrev,
+      (gameCountsByTeam.get(home.teamAbbrev) ?? 0) + 1,
+    );
+    gameCountsByTeam.set(
+      away.teamAbbrev,
+      (gameCountsByTeam.get(away.teamAbbrev) ?? 0) + 1,
+    );
     return {
       gameId: game.gameId,
-      homeTeamAbbrev: game.home.teamAbbrev,
-      awayTeamAbbrev: game.away.teamAbbrev,
-      xgHome: game.home.xgFor,
-      xgAway: game.away.xgFor,
-      goalsHome: game.home.goalsFor,
-      goalsAway: game.away.goalsFor,
-      shotsOnGoalHome: game.home.shotsOnGoal,
-      shotsOnGoalAway: game.away.shotsOnGoal,
+      homeTeamAbbrev: home.teamAbbrev,
+      awayTeamAbbrev: away.teamAbbrev,
+      xgHome: home.all.xgFor,
+      xgAway: away.all.xgFor,
+      goalsHome: home.all.goalsFor,
+      goalsAway: away.all.goalsFor,
+      shotsOnGoalHome: home.all.shotsOnGoal,
+      shotsOnGoalAway: away.all.shotsOnGoal,
+      situations,
     };
   });
-  const missingTeams = [...teamAbbrevs]
-    .filter((abbrev) => !teamsWithGames.has(abbrev))
-    .sort();
-  if (missingTeams.length > 0) {
-    throw new Error(
-      `MoneyPuck ${source}: missing game-level rows for team(s) ${missingTeams.join(', ')} in season ${info.startYear} (partial season).`,
-    );
+  assertTeamCoverage({
+    source,
+    seasonYear: info.startYear,
+    teamAbbrevs,
+    coveredTeamAbbrevs: teamsWithGames,
+    rowLabel: 'game-level rows',
+  });
+  for (const [teamAbbrev, expectedGames] of expectedGamesByTeam) {
+    const actualGames = gameCountsByTeam.get(teamAbbrev) ?? 0;
+    if (actualGames !== expectedGames) {
+      throw new Error(
+        `MoneyPuck ${source}: team ${teamAbbrev} has ${actualGames} game-level row(s) but teams.csv reports games_played ${expectedGames} (partial season).`,
+      );
+    }
   }
   return records;
 }
@@ -656,6 +793,7 @@ function parseShotsZip(buffer, info, games, teamAbbrevs) {
   const shots = [];
   const seenShotKeys = new Set();
   const teamsWithShots = new Set();
+  const gamesWithShots = new Set();
   for (const { record, lineNumber } of reader.rows()) {
     const context = `MoneyPuck ${source} row ${lineNumber}`;
     const rowSeason = record.season.trim();
@@ -664,10 +802,8 @@ function parseShotsZip(buffer, info, games, teamAbbrevs) {
         `${context}: season "${rowSeason}" does not match expected ${info.startYear}.`,
       );
     }
-    if (record.isPlayoffGame !== '0') {
-      throw new Error(
-        `${context}: column "isPlayoffGame" must be 0 for the regular-season shot download (found "${record.isPlayoffGame}").`,
-      );
+    if (readBinary(record, 'isPlayoffGame', context)) {
+      continue;
     }
     const event = record.event.trim().toUpperCase();
     if (event === BLOCKED_EVENT) {
@@ -710,11 +846,7 @@ function parseShotsZip(buffer, info, games, teamAbbrevs) {
         `${context}: teamCode "${teamCode}" does not match the ${shootingSide} team "${expectedTeamCode}" for game ${gameId}.`,
       );
     }
-    if (!teamAbbrevs.has(teamCode)) {
-      throw new Error(
-        `${context}: team "${teamCode}" is missing from the current-season team summary.`,
-      );
-    }
+    assertKnownTeam(teamCode, teamAbbrevs, context);
     const opponentTeamAbbrev = shootingSide === 'HOME' ? awayTeamCode : homeTeamCode;
     const homeSkaters = readNumber(record, 'homeSkatersOnIce', context, {
       integer: true,
@@ -727,15 +859,9 @@ function parseShotsZip(buffer, info, games, teamAbbrevs) {
     const forSkaters = shootingSide === 'HOME' ? homeSkaters : awaySkaters;
     const againstSkaters = shootingSide === 'HOME' ? awaySkaters : homeSkaters;
     const goal = readBinary(record, 'goal', context);
-    const sourceOnGoal = readNumber(record, 'shotWasOnGoal', context);
-    if (sourceOnGoal !== 0 && sourceOnGoal !== 1) {
-      throw new Error(
-        `${context}: column "shotWasOnGoal" must be 0 or 1 (found "${record.shotWasOnGoal}").`,
-      );
-    }
-    const onGoal = sourceOnGoal === 1;
-    const eventGoal = event === 'GOAL';
-    const eventOnGoal = event === 'GOAL' || event === 'SHOT';
+    const onGoal = readBinary(record, 'shotWasOnGoal', context);
+    const eventGoal = outcome === 'goal';
+    const eventOnGoal = outcome === 'goal' || outcome === 'shot-on-goal';
     if (goal !== eventGoal) {
       throw new Error(
         `${context}: column "goal" (${record.goal}) disagrees with event "${event}".`,
@@ -807,18 +933,26 @@ function parseShotsZip(buffer, info, games, teamAbbrevs) {
     }
     shots.push(shot);
     teamsWithShots.add(teamCode);
+    gamesWithShots.add(gameId);
   }
   if (shots.length === 0) {
     throw new Error(
       `MoneyPuck ${source}: no shot records found for season ${info.startYear} (partial season).`,
     );
   }
-  const missingTeams = [...teamAbbrevs]
-    .filter((abbrev) => !teamsWithShots.has(abbrev))
-    .sort();
-  if (missingTeams.length > 0) {
+  assertTeamCoverage({
+    source,
+    seasonYear: info.startYear,
+    teamAbbrevs,
+    coveredTeamAbbrevs: teamsWithShots,
+    rowLabel: 'shot rows',
+  });
+  const gamesWithoutShots = games
+    .map((game) => game.gameId)
+    .filter((gameId) => !gamesWithShots.has(gameId));
+  if (gamesWithoutShots.length > 0) {
     throw new Error(
-      `MoneyPuck ${source}: no shots for team(s) ${missingTeams.join(', ')} in season ${info.startYear} (partial season).`,
+      `MoneyPuck ${source}: no shot rows for game(s) ${gamesWithoutShots.join(', ')} in season ${info.startYear} (partial season).`,
     );
   }
   return shots;
@@ -870,7 +1004,7 @@ export async function sync(config) {
   const games = parseGamesCsv(
     await cache.fetchText(urls.games),
     info,
-    teamAbbrevs,
+    teams,
   );
   const shots = parseShotsZip(
     await cache.fetchBuffer(urls.shots),

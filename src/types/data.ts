@@ -187,6 +187,8 @@ export interface ProviderTeamRecord extends ProviderValueMetadata {
   toiSeconds?: number;
   attempts?: number;
   shotsOnGoal?: number;
+  gamesPlayed?: number;
+  situations?: Record<string, unknown>;
   [metric: string]: unknown;
 }
 
@@ -201,9 +203,11 @@ export interface ProviderGameRecord extends ProviderValueMetadata {
   goalsAway?: number;
   shotsOnGoalHome?: number;
   shotsOnGoalAway?: number;
+  situations?: Record<string, unknown>;
   [metric: string]: unknown;
 }
 
+/** Provider season participant. May include players beyond the current active NHL roster. */
 export interface ProviderPlayerRecord extends ProviderValueMetadata {
   playerId: number;
   teamAbbrev: string;
@@ -216,6 +220,7 @@ export interface ProviderPlayerRecord extends ProviderValueMetadata {
   goalsSavedAboveExpected?: number;
   gsax?: number;
   gsaa?: number;
+  situations?: Record<string, unknown>;
   [metric: string]: unknown;
 }
 

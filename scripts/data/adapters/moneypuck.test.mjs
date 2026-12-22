@@ -144,7 +144,7 @@ function createMoneyPuckFixture() {
         team,
         'Team Level',
         situation,
-        '20',
+        '1',
         String(Math.round(60000 * factor)),
         String(xgFor * factor),
         String(xgAgainst * factor),
@@ -212,9 +212,10 @@ function createMoneyPuckFixture() {
       'shotsOnGoalFor',
       'shotAttemptsFor',
       'iceTime',
+      'playoffGame',
     ],
   ];
-  // Older-season rows should be ignored by the current-season adapter.
+  // Older-season and playoff rows should be ignored by the current-season adapter.
   gamesRows.push([
     'ANA',
     '2025',
@@ -233,7 +234,33 @@ function createMoneyPuckFixture() {
     '99',
     '150',
     '3600',
+    '0',
   ]);
+  for (const [team, opponent, side] of [
+    [TEAMS[0], TEAMS[1], 'HOME'],
+    [TEAMS[1], TEAMS[0], 'AWAY'],
+  ]) {
+    gamesRows.push([
+      team,
+      YEAR,
+      team,
+      '2026029999',
+      team,
+      opponent,
+      side,
+      '20261220',
+      'Team Level',
+      'all',
+      '9',
+      '1',
+      '8',
+      '0',
+      '40',
+      '80',
+      '3600',
+      '1',
+    ]);
+  }
 
   const shotRows = [
     [
@@ -302,6 +329,7 @@ function createMoneyPuckFixture() {
         '31',
         '64',
         '3600',
+        '0',
       ]);
       gamesRows.push([
         awayTeam,
@@ -321,6 +349,7 @@ function createMoneyPuckFixture() {
         '27',
         '58',
         '3600',
+        '0',
       ]);
     }
 
@@ -485,6 +514,39 @@ function createMoneyPuckFixture() {
       ]);
     }
   }
+  // Playoff shots may be present in the listed archive; they are excluded from
+  // the regular-season canonical snapshot.
+  shotId += 1;
+  shotRows.push([
+    String(shotId),
+    'GOAL',
+    '20001',
+    YEAR,
+    '1',
+    'HOME',
+    TEAMS[0],
+    TEAMS[0],
+    TEAMS[1],
+    '5',
+    '5',
+    '1',
+    '60',
+    'WRIST',
+    '0',
+    '1.0',
+    '0.5',
+    '1',
+    '950001',
+    '900000',
+    '20',
+    '0',
+    '20',
+    '0',
+    '21',
+    '1',
+    '15.0',
+    '15.0',
+  ]);
 
   return {
     teamsCsv: csv(teamsRows),
@@ -614,6 +676,8 @@ describe('MoneyPuck adapter', () => {
       shotsOnGoal: 70,
       providerId: 'moneypuck',
     });
+    expect(snapshot.teams[0].situations['5on5'].xgFor).toBeCloseTo(32.4);
+    expect(snapshot.teams[0].situations['5on5'].attempts).toBe(96);
     expect(snapshot.skaters).toHaveLength(32);
     expect(snapshot.skaters[0]).toMatchObject({
       playerId: 900000,
@@ -625,6 +689,7 @@ describe('MoneyPuck adapter', () => {
       shotsOnGoal: 30,
       providerId: 'moneypuck',
     });
+    expect(snapshot.skaters[0].situations['5on5'].xg).toBeCloseTo(3.75);
     expect(snapshot.goalies).toHaveLength(32);
     expect(snapshot.goalies[0]).toMatchObject({
       playerId: 950000,
@@ -635,6 +700,7 @@ describe('MoneyPuck adapter', () => {
       attempts: 100,
       shotsOnGoal: 60,
     });
+    expect(snapshot.goalies[0].situations['5on5'].xg).toBeCloseTo(9);
     expect(snapshot.goalies[0]).not.toHaveProperty('goalsSavedAboveExpected');
     expect(snapshot.games).toHaveLength(16);
     expect(snapshot.games[0]).toMatchObject({
@@ -646,6 +712,8 @@ describe('MoneyPuck adapter', () => {
       goalsHome: 3,
       goalsAway: 2,
     });
+    expect(snapshot.games[0].situations['5on5'].xgHome).toBeCloseTo(2.6);
+    expect(snapshot.games[0].situations['5on5'].xgAway).toBeCloseTo(2);
 
     // 16 games x 2 complete shots, plus one empty-net goal and one blocked row.
     expect(snapshot.shots).toHaveLength(33);
@@ -810,6 +878,79 @@ describe('MoneyPuck adapter', () => {
     });
     await expect(loadMoneyPuck(noGamesMock.fetchImpl, noGamesCacheDir)).rejects.toThrow(
       /MoneyPuck all_teams\.csv.*no game-level rows.*2026/i,
+    );
+  });
+
+  it('fails clearly when skater, goalie, game, or shot coverage is partial', async () => {
+    const fixture = createMoneyPuckFixture();
+    const missingTeam = TEAMS[31];
+    const partialSkaters = csv(
+      fixture.rows.skatersRows.filter(
+        (row, index) => index === 0 || row[3] !== missingTeam,
+      ),
+    );
+    const skaterCache = await makeTempDir();
+    const skaterMock = createMockFetch(fixture, {
+      overrides: {
+        [moneypuckUrls().skaters]: { text: partialSkaters, contentType: 'text/csv' },
+      },
+    });
+    await expect(loadMoneyPuck(skaterMock.fetchImpl, skaterCache)).rejects.toThrow(
+      new RegExp(`MoneyPuck skaters\\.csv: missing skater rows for team\\(s\\) ${missingTeam}.*partial season`, 'i'),
+    );
+
+    const partialGoalies = csv(
+      fixture.rows.goaliesRows.filter(
+        (row, index) => index === 0 || row[3] !== missingTeam,
+      ),
+    );
+    const goalieCache = await makeTempDir();
+    const goalieMock = createMockFetch(fixture, {
+      overrides: {
+        [moneypuckUrls().goalies]: { text: partialGoalies, contentType: 'text/csv' },
+      },
+    });
+    await expect(loadMoneyPuck(goalieMock.fetchImpl, goalieCache)).rejects.toThrow(
+      new RegExp(`MoneyPuck goalies\\.csv: missing goalie rows for team\\(s\\) ${missingTeam}.*partial season`, 'i'),
+    );
+
+    const tallTeams = csv(
+      fixture.rows.teamsRows.map((row, index) =>
+        index > 0 && row[0] === TEAMS[0] && row[5] === 'all'
+          ? row.map((value, field) => (field === 6 ? '2' : value))
+          : row,
+      ),
+    );
+    const gameCache = await makeTempDir();
+    const gameMock = createMockFetch(fixture, {
+      overrides: {
+        [moneypuckUrls().teams]: { text: tallTeams, contentType: 'text/csv' },
+      },
+    });
+    await expect(loadMoneyPuck(gameMock.fetchImpl, gameCache)).rejects.toThrow(
+      new RegExp(
+        `MoneyPuck all_teams\\.csv: team ${TEAMS[0]} has 1 game-level row\\(s\\) but teams\\.csv reports games_played 2`,
+      ),
+    );
+
+    const partialShotRows = fixture.rows.shotRows.filter((row, index) => {
+      if (index === 0) {
+        return true;
+      }
+      // Keep only the first 15 games' shots, leaving game 2026020016 empty.
+      return row[2] !== '20016';
+    });
+    const shotsCache = await makeTempDir();
+    const shotsMock = createMockFetch(fixture, {
+      overrides: {
+        [moneypuckUrls().shots]: {
+          buffer: createZip(`shots_${YEAR}.csv`, csv(partialShotRows)),
+          contentType: 'application/zip',
+        },
+      },
+    });
+    await expect(loadMoneyPuck(shotsMock.fetchImpl, shotsCache)).rejects.toThrow(
+      /MoneyPuck shots_2026\.csv: missing shot rows for team\(s\) WPG, WSH.*partial season/i,
     );
   });
 

@@ -1,6 +1,7 @@
 import { PROVIDER_IDS } from './config.mjs';
 
 export const EXPECTED_TEAM_COUNT = 32;
+export const MIN_GAMES_PER_TEAM = 82;
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const SEASON_PATTERN = /^(\d{4})(\d{4})$/;
@@ -13,16 +14,7 @@ const RECORD_ARRAYS = [
   ['goalies', 'goalie'],
   ['shots', 'shotLevel'],
 ];
-const XG_KEYS = [
-  'xg',
-  'xgFor',
-  'xgAgainst',
-  'expectedGoals',
-  'expectedGoalsFor',
-  'expectedGoalsAgainst',
-  'goalsAboveExpected',
-  'goalsSavedAboveExpected',
-];
+const XG_METRIC_KEY = /xg|expectedGoals|goalsAboveExpected|goalsSavedAboveExpected/i;
 
 export class DataValidationError extends Error {
   constructor(errors) {
@@ -256,6 +248,10 @@ function validateGames(errors, games, season, teamsById, teamByAbbrev) {
   for (const [abbrev, count] of teamGameCounts) {
     if (count === 0) {
       errors.push(`games: team ${abbrev} has no regular-season schedule/results.`);
+    } else if (count < MIN_GAMES_PER_TEAM) {
+      errors.push(
+        `games: team ${abbrev} has only ${count} regular-season games (expected at least ${MIN_GAMES_PER_TEAM}).`,
+      );
     }
   }
 }
@@ -264,6 +260,9 @@ function validatePlayers(errors, players, season, teamByAbbrev) {
   const seenPlayers = new Set();
   const playersById = new Map();
   const teamCounts = new Map([...teamByAbbrev.keys()].map((abbrev) => [abbrev, 0]));
+  const teamPositionCounts = new Map(
+    [...teamByAbbrev.keys()].map((abbrev) => [abbrev, { skater: 0, goalie: 0 }]),
+  );
   players.forEach((player, index) => {
     const path = `players[${index}]`;
     if (!isObject(player)) {
@@ -282,6 +281,9 @@ function validatePlayers(errors, players, season, teamByAbbrev) {
       errors.push(`${path}.teamAbbrev references unknown team "${player.teamAbbrev}".`);
     } else {
       teamCounts.set(player.teamAbbrev, teamCounts.get(player.teamAbbrev) + 1);
+      const groupKey = player.positionGroup === 'goalie' ? 'goalie' : 'skater';
+      const positionCounts = teamPositionCounts.get(player.teamAbbrev);
+      positionCounts[groupKey] += 1;
     }
     for (const field of ['name', 'firstName', 'lastName', 'initials']) {
       if (!isNonEmptyString(player[field])) {
@@ -319,6 +321,13 @@ function validatePlayers(errors, players, season, teamByAbbrev) {
   for (const [abbrev, count] of teamCounts) {
     if (count === 0) {
       errors.push(`players: team ${abbrev} has no active roster players.`);
+    }
+    const positionCounts = teamPositionCounts.get(abbrev);
+    if (positionCounts.skater === 0) {
+      errors.push(`players: team ${abbrev} has no active skaters.`);
+    }
+    if (positionCounts.goalie === 0) {
+      errors.push(`players: team ${abbrev} has no active goalies.`);
     }
   }
   return playersById;
@@ -363,6 +372,30 @@ function validateSeasonStats(errors, stats, label, { season, playersById, goalie
   });
 }
 
+function validateProviderMetrics(errors, value, path) {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => validateProviderMetrics(errors, item, `${path}[${index}]`));
+    return;
+  }
+  if (!isObject(value)) {
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    const childPath = `${path}.${key}`;
+    if (XG_METRIC_KEY.test(key)) {
+      if (typeof child !== 'number' || !Number.isFinite(child) || child < 0) {
+        errors.push(`${childPath} must be a non-negative finite xG value.`);
+      }
+    } else if (typeof child === 'number') {
+      if (!Number.isFinite(child)) {
+        errors.push(`${childPath} must be finite.`);
+      }
+    } else if (isObject(child) || Array.isArray(child)) {
+      validateProviderMetrics(errors, child, childPath);
+    }
+  }
+}
+
 function validateProviderRecord(
   errors,
   record,
@@ -382,14 +415,7 @@ function validateProviderRecord(
   if (!sameAttribution(record.attribution, snapshot.attribution)) {
     errors.push(`${path}.attribution must match provider snapshot attribution.`);
   }
-  for (const [key, value] of Object.entries(record)) {
-    if (typeof value === 'number' && !Number.isFinite(value)) {
-      errors.push(`${path}.${key} must be finite.`);
-    }
-    if (XG_KEYS.includes(key) && (!isFiniteNumber(value) || value < 0)) {
-      errors.push(`${path}.${key} must be a non-negative finite xG value.`);
-    }
-  }
+  validateProviderMetrics(errors, record, path);
 }
 
 function validateProviderSnapshots(errors, providers, providerSnapshots, context) {
@@ -434,6 +460,8 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     }
     if (!isObject(meta.capabilities) || !CAPABILITY_KEYS.every((key) => typeof meta.capabilities[key] === 'boolean')) {
       errors.push(`${path}.capabilities must include boolean values for ${CAPABILITY_KEYS.join(', ')}.`);
+    } else if (!CAPABILITY_KEYS.some((key) => meta.capabilities[key] === true)) {
+      errors.push(`${path}.capabilities must enable at least one capability.`);
     }
     if (meta.href !== `providers/${meta.providerId}.json`) {
       errors.push(`${path}.href must be providers/${meta.providerId}.json.`);
@@ -487,6 +515,9 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
       if (records.length > 0 && snapshot.capabilities?.[capability] !== true) {
         errors.push(`${path}.${arrayKey} has records but capability "${capability}" is false.`);
       }
+      if (records.length === 0 && snapshot.capabilities?.[capability] === true) {
+        errors.push(`${path}.${arrayKey} is empty but capability "${capability}" is true.`);
+      }
       const seenIds = new Set();
       records.forEach((record, index) => {
         const recordPath = `${path}.${arrayKey}[${index}]`;
@@ -506,6 +537,10 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
           if (!isInteger(record.gameId) || !gamesById.has(record.gameId)) {
             errors.push(`${recordPath}.gameId must reference a canonical game.`);
           }
+          if (seenIds.has(record.gameId)) {
+            errors.push(`${recordPath}.gameId duplicates game ${record.gameId}.`);
+          }
+          seenIds.add(record.gameId);
           if (record.teamAbbrev !== undefined && !teamByAbbrev.has(record.teamAbbrev)) {
             errors.push(`${recordPath}.teamAbbrev references unknown team "${record.teamAbbrev}".`);
           }
@@ -514,6 +549,10 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
           if (!isInteger(record.playerId) || !player) {
             errors.push(`${recordPath}.playerId must reference a canonical player.`);
           } else {
+            if (seenIds.has(record.playerId)) {
+              errors.push(`${recordPath}.playerId duplicates player ${record.playerId}.`);
+            }
+            seenIds.add(record.playerId);
             if (!teamByAbbrev.has(record.teamAbbrev)) {
               errors.push(`${recordPath}.teamAbbrev references unknown team "${record.teamAbbrev}".`);
             }
@@ -612,6 +651,16 @@ export function validateLeagueSnapshot(snapshot) {
     playersById,
     goalie: true,
   });
+  const skaterStatTeams = new Set(skaters.filter(isObject).map((row) => row.teamAbbrev));
+  const goalieStatTeams = new Set(goalies.filter(isObject).map((row) => row.teamAbbrev));
+  for (const abbrev of teamByAbbrev.keys()) {
+    if (!skaterStatTeams.has(abbrev)) {
+      errors.push(`skaters: team ${abbrev} has no skater season stats.`);
+    }
+    if (!goalieStatTeams.has(abbrev)) {
+      errors.push(`goalies: team ${abbrev} has no goalie season stats.`);
+    }
+  }
 
   const providers = Array.isArray(snapshot.providers) ? snapshot.providers : [];
   validateProviderSnapshots(errors, providers, snapshot.providerSnapshots, {

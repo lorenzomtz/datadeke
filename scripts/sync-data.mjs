@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { formatHelp, parseConfig } from './data/config.mjs';
+import { formatHelp, loadEnvFiles, parseConfig } from './data/config.mjs';
 import { syncLeagueData } from './data/pipeline.mjs';
 
 async function main() {
+  loadEnvFiles({ cwd: process.cwd(), env: process.env });
   const config = parseConfig(process.argv.slice(2), process.env, process.cwd());
   if (config.help) {
     console.log(formatHelp());

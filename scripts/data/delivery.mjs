@@ -15,6 +15,39 @@ function compactJson(value) {
   return `${JSON.stringify(value)}\n`;
 }
 
+function snapshotHeader(snapshot) {
+  return {
+    schemaVersion: snapshot.schemaVersion,
+    season: snapshot.season,
+    generatedAt: snapshot.generatedAt,
+    snapshotDate: snapshot.snapshotDate,
+  };
+}
+
+function playerRef(player) {
+  return {
+    playerId: player.id,
+    name: player.name,
+    initials: player.initials,
+    teamAbbrev: player.teamAbbrev,
+    sweaterNumber: player.sweaterNumber,
+    positionCode: player.positionCode,
+    positionGroup: player.positionGroup,
+    headshotUrl: player.headshotUrl,
+    active: player.active,
+    href: `players/${player.id}.json`,
+  };
+}
+
+function providerSliceHeader(provider) {
+  return {
+    modelVersion: provider.modelVersion,
+    syncedAt: provider.syncedAt,
+    capabilities: provider.capabilities,
+    attribution: provider.attribution,
+  };
+}
+
 function teamRosterRefs(players, teamAbbrev) {
   const groupOrder = { forward: 0, defense: 1, goalie: 2 };
   return players
@@ -25,17 +58,7 @@ function teamRosterRefs(players, teamAbbrev) {
         (left.sweaterNumber ?? 999) - (right.sweaterNumber ?? 999) ||
         left.name.localeCompare(right.name),
     )
-    .map((player) => ({
-      playerId: player.id,
-      name: player.name,
-      initials: player.initials,
-      sweaterNumber: player.sweaterNumber,
-      positionCode: player.positionCode,
-      positionGroup: player.positionGroup,
-      headshotUrl: player.headshotUrl,
-      active: player.active,
-      href: `players/${player.id}.json`,
-    }));
+    .map(playerRef);
 }
 
 function providerSlicesForTeam(snapshot, teamAbbrev) {
@@ -48,20 +71,24 @@ function providerSlicesForTeam(snapshot, teamAbbrev) {
     if (!provider) {
       continue;
     }
+    const teamRecord = provider.teams.find((record) => record.teamAbbrev === teamAbbrev) ?? null;
+    const games = provider.games.filter(
+      (record) =>
+        record.teamAbbrev === teamAbbrev ||
+        record.homeTeamAbbrev === teamAbbrev ||
+        record.awayTeamAbbrev === teamAbbrev,
+    );
+    const skaters = provider.skaters.filter((record) => record.teamAbbrev === teamAbbrev);
+    const goalies = provider.goalies.filter((record) => record.teamAbbrev === teamAbbrev);
+    if (!teamRecord && games.length === 0 && skaters.length === 0 && goalies.length === 0) {
+      continue;
+    }
     slices[meta.providerId] = {
-      modelVersion: provider.modelVersion,
-      syncedAt: provider.syncedAt,
-      capabilities: provider.capabilities,
-      attribution: provider.attribution,
-      team: provider.teams.find((record) => record.teamAbbrev === teamAbbrev) ?? null,
-      games: provider.games.filter(
-        (record) =>
-          record.teamAbbrev === teamAbbrev ||
-          record.homeTeamAbbrev === teamAbbrev ||
-          record.awayTeamAbbrev === teamAbbrev,
-      ),
-      skaters: provider.skaters.filter((record) => record.teamAbbrev === teamAbbrev),
-      goalies: provider.goalies.filter((record) => record.teamAbbrev === teamAbbrev),
+      ...providerSliceHeader(provider),
+      team: teamRecord,
+      games,
+      skaters,
+      goalies,
     };
   }
   return slices;
@@ -84,10 +111,7 @@ function providerSlicesForPlayer(snapshot, player) {
       continue;
     }
     slices[meta.providerId] = {
-      modelVersion: provider.modelVersion,
-      syncedAt: provider.syncedAt,
-      capabilities: provider.capabilities,
-      attribution: provider.attribution,
+      ...providerSliceHeader(provider),
       skater,
       goalie,
       shots,
@@ -101,11 +125,9 @@ export function buildDeliveryFiles(snapshot) {
   const games = snapshot.games;
   const teamsByAbbrev = new Map(snapshot.teams.map((team) => [team.abbrev, team]));
 
+  const header = snapshotHeader(snapshot);
   files.set(DELIVERY_FILES.manifest, {
-    schemaVersion: snapshot.schemaVersion,
-    season: snapshot.season,
-    generatedAt: snapshot.generatedAt,
-    snapshotDate: snapshot.snapshotDate,
+    ...header,
     counts: snapshot.counts,
     files: { ...DELIVERY_FILES },
     providers: snapshot.providers,
@@ -113,10 +135,7 @@ export function buildDeliveryFiles(snapshot) {
   });
 
   files.set(DELIVERY_FILES.league, {
-    schemaVersion: snapshot.schemaVersion,
-    season: snapshot.season,
-    generatedAt: snapshot.generatedAt,
-    snapshotDate: snapshot.snapshotDate,
+    ...header,
     counts: snapshot.counts,
     files: { ...DELIVERY_FILES },
     providers: snapshot.providers,
@@ -156,10 +175,7 @@ export function buildDeliveryFiles(snapshot) {
       });
 
     files.set(`teams/${team.abbrev}.json`, {
-      schemaVersion: snapshot.schemaVersion,
-      season: snapshot.season,
-      generatedAt: snapshot.generatedAt,
-      snapshotDate: snapshot.snapshotDate,
+      ...header,
       team,
       standings: snapshot.standings.find((row) => row.teamAbbrev === team.abbrev) ?? null,
       roster: teamRosterRefs(snapshot.players, team.abbrev),
@@ -168,33 +184,17 @@ export function buildDeliveryFiles(snapshot) {
     });
   }
 
+  const playerEntries = snapshot.players.map(playerRef);
   files.set(DELIVERY_FILES.playerIndex, {
-    schemaVersion: snapshot.schemaVersion,
-    season: snapshot.season,
-    generatedAt: snapshot.generatedAt,
-    snapshotDate: snapshot.snapshotDate,
+    ...header,
     count: snapshot.players.length,
-    players: snapshot.players.map((player) => ({
-      playerId: player.id,
-      name: player.name,
-      initials: player.initials,
-      teamAbbrev: player.teamAbbrev,
-      sweaterNumber: player.sweaterNumber,
-      positionCode: player.positionCode,
-      positionGroup: player.positionGroup,
-      headshotUrl: player.headshotUrl,
-      active: player.active,
-      href: `players/${player.id}.json`,
-    })),
+    players: playerEntries,
   });
 
   for (const player of snapshot.players) {
     const team = teamsByAbbrev.get(player.teamAbbrev);
     files.set(`players/${player.id}.json`, {
-      schemaVersion: snapshot.schemaVersion,
-      season: snapshot.season,
-      generatedAt: snapshot.generatedAt,
-      snapshotDate: snapshot.snapshotDate,
+      ...header,
       player,
       team: {
         id: team.id,

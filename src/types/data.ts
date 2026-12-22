@@ -248,6 +248,7 @@ export interface PlayerRef {
   playerId: number;
   name: string;
   initials: string;
+  teamAbbrev: string;
   sweaterNumber: number | null;
   positionCode: string | null;
   positionGroup: PositionGroup;

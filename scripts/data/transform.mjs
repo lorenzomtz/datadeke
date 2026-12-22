@@ -155,18 +155,7 @@ function normalizeGame(raw) {
 }
 
 function gameSignature(game) {
-  return [
-    game.id,
-    game.gameDate,
-    game.startTimeUTC,
-    game.homeTeam.abbrev,
-    game.homeTeam.id,
-    game.homeTeam.score,
-    game.awayTeam.abbrev,
-    game.awayTeam.id,
-    game.awayTeam.score,
-    game.state,
-  ].join('|');
+  return JSON.stringify(game);
 }
 
 function normalizeSkaterStats(raw, { playerId, teamAbbrev, season }) {
@@ -218,7 +207,7 @@ function normalizeGoalieStats(raw, { playerId, teamAbbrev, season }) {
   };
 }
 
-function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByName, goalieStatsByName }) {
+function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByPlayerId, goalieStatsByPlayerId }) {
   const playerId = Number.isInteger(raw.id) ? raw.id : raw.playerId;
   if (!Number.isInteger(playerId)) {
     throw new Error(`Roster entry for ${teamAbbrev} is missing a player id.`);
@@ -234,7 +223,7 @@ function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByName, go
     throw new Error(`Player ${playerId} for ${teamAbbrev} is missing initials fallback.`);
   }
   const statsRaw =
-    group === 'goalie' ? goalieStatsByName.get(playerId) : skaterStatsByName.get(playerId);
+    group === 'goalie' ? goalieStatsByPlayerId.get(playerId) : skaterStatsByPlayerId.get(playerId);
   const seasonStats = statsRaw
     ? group === 'goalie'
       ? normalizeGoalieStats(statsRaw, { playerId, teamAbbrev, season })
@@ -243,26 +232,23 @@ function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByName, go
   const headshotUrl = raw.headshot || statsRaw?.headshot || null;
 
   return {
-    player: {
-      id: playerId,
-      name,
-      firstName,
-      lastName,
-      initials,
-      teamAbbrev,
-      sweaterNumber: Number.isInteger(raw.sweaterNumber) ? raw.sweaterNumber : null,
-      positionCode: raw.positionCode ?? null,
-      positionGroup: group,
-      shootsCatches: raw.shootsCatches ?? null,
-      birthDate: raw.birthDate ?? null,
-      birthCity: localized(raw.birthCity),
-      birthCountry: raw.birthCountry ?? null,
-      heightInInches: optionalNumber(raw.heightInInches),
-      weightInPounds: optionalNumber(raw.weightInPounds),
-      headshotUrl,
-      active: true,
-      seasonStats,
-    },
+    id: playerId,
+    name,
+    firstName,
+    lastName,
+    initials,
+    teamAbbrev,
+    sweaterNumber: Number.isInteger(raw.sweaterNumber) ? raw.sweaterNumber : null,
+    positionCode: raw.positionCode ?? null,
+    positionGroup: group,
+    shootsCatches: raw.shootsCatches ?? null,
+    birthDate: raw.birthDate ?? null,
+    birthCity: localized(raw.birthCity),
+    birthCountry: raw.birthCountry ?? null,
+    heightInInches: optionalNumber(raw.heightInInches),
+    weightInPounds: optionalNumber(raw.weightInPounds),
+    headshotUrl,
+    active: true,
     seasonStats,
   };
 }
@@ -365,10 +351,10 @@ export function normalizeLeagueData({
   for (const abbrev of [...teamAbbrevs].sort()) {
     const payload = teamDataByAbbrev.get(abbrev);
     const roster = payload.roster ?? {};
-    const skaterStatsByName = new Map(
+    const skaterStatsByPlayerId = new Map(
       (payload.clubStats?.skaters ?? []).map((entry) => [entry.playerId, entry]),
     );
-    const goalieStatsByName = new Map(
+    const goalieStatsByPlayerId = new Map(
       (payload.clubStats?.goalies ?? []).map((entry) => [entry.playerId, entry]),
     );
     const groups = [
@@ -383,11 +369,11 @@ export function normalizeLeagueData({
         throw new Error(`Roster ${key} for ${abbrev} must be an array.`);
       }
       for (const entry of entries) {
-        const { player } = normalizePlayer(entry, group, {
+        const player = normalizePlayer(entry, group, {
           teamAbbrev: abbrev,
           season,
-          skaterStatsByName,
-          goalieStatsByName,
+          skaterStatsByPlayerId,
+          goalieStatsByPlayerId,
         });
         const existing = playersById.get(player.id);
         if (existing && existing.teamAbbrev !== abbrev) {

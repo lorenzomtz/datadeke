@@ -264,53 +264,61 @@ export function createNhlFixture({
   }
 
   const rawGames = [];
-  for (let index = 0; index + 1 < teams.length; index += 2) {
-    const home = teams[index];
-    const away = teams[index + 1];
-    const homeRoster = rosters.get(home.abbrev);
-    const awayRoster = rosters.get(away.abbrev);
-    const game = {
-      id: 2026020001 + index / 2,
-      season: Number(season),
-      gameType: 2,
-      gameDate: snapshotDate,
-      startTimeUTC: `${snapshotDate}T${String(17 + (index % 4)).padStart(2, '0')}:00:00Z`,
-      venue: { default: 'Test Arena' },
-      neutralSite: false,
-      gameState: 'FINAL',
-      gameScheduleState: 'OK',
-      periodDescriptor: { number: 3, periodType: 'REG' },
-      gameOutcome: { lastPeriodType: 'REG' },
-      homeTeam: {
-        id: home.id,
-        abbrev: home.abbrev,
-        commonName: { default: `${home.abbrev} Club` },
-        placeName: { default: `Test City ${index + 1}` },
-        logo: `https://assets.example.test/logos/${home.abbrev}_light.svg`,
-        darkLogo: `https://assets.example.test/logos/${home.abbrev}_dark.svg`,
-        score: 3,
-      },
-      awayTeam: {
-        id: away.id,
-        abbrev: away.abbrev,
-        commonName: { default: `${away.abbrev} Club` },
-        placeName: { default: `Test City ${index + 2}` },
-        logo: `https://assets.example.test/logos/${away.abbrev}_light.svg`,
-        darkLogo: `https://assets.example.test/logos/${away.abbrev}_dark.svg`,
-        score: 2,
-      },
-      winningGoalie: {
-        playerId: homeRoster.clubStats.goalies[0].playerId,
-        firstName: { default: 'Fourth' },
-        lastName: { default: 'Netminder' },
-      },
-      winningGoalScorer: {
-        playerId: homeRoster.clubStats.skaters[0].playerId,
-        firstName: { default: 'First' },
-        lastName: { default: 'Striker' },
-      },
-    };
-    rawGames.push(game);
+  const baseDateMs = Date.parse(`${snapshotDate}T00:00:00Z`);
+  const rounds = 82;
+  for (let round = 0; round < rounds; round += 1) {
+    const pairCount = Math.floor(teams.length / 2);
+    for (let pairIndex = 0; pairIndex < pairCount; pairIndex += 1) {
+      const home = teams[(pairIndex * 2 + round) % teams.length];
+      const away = teams[(pairIndex * 2 + 1 + round) % teams.length];
+      const homeRoster = rosters.get(home.abbrev);
+      const awayRoster = rosters.get(away.abbrev);
+      const gameDate = new Date(baseDateMs - (rounds - round) * 2 * 86400000)
+        .toISOString()
+        .slice(0, 10);
+      const game = {
+        id: 2026020001 + rawGames.length,
+        season: Number(season),
+        gameType: 2,
+        gameDate,
+        startTimeUTC: `${gameDate}T${String(17 + (rawGames.length % 4)).padStart(2, '0')}:${String((rawGames.length * 7) % 60).padStart(2, '0')}:00Z`,
+        venue: { default: 'Test Arena' },
+        neutralSite: false,
+        gameState: 'FINAL',
+        gameScheduleState: 'OK',
+        periodDescriptor: { number: 3, periodType: 'REG' },
+        gameOutcome: { lastPeriodType: 'REG' },
+        homeTeam: {
+          id: home.id,
+          abbrev: home.abbrev,
+          commonName: { default: `${home.abbrev} Club` },
+          placeName: { default: `Test City ${teams.indexOf(home) + 1}` },
+          logo: `https://assets.example.test/logos/${home.abbrev}_light.svg`,
+          darkLogo: `https://assets.example.test/logos/${home.abbrev}_dark.svg`,
+          score: 3,
+        },
+        awayTeam: {
+          id: away.id,
+          abbrev: away.abbrev,
+          commonName: { default: `${away.abbrev} Club` },
+          placeName: { default: `Test City ${teams.indexOf(away) + 1}` },
+          logo: `https://assets.example.test/logos/${away.abbrev}_light.svg`,
+          darkLogo: `https://assets.example.test/logos/${away.abbrev}_dark.svg`,
+          score: 2,
+        },
+        winningGoalie: {
+          playerId: homeRoster.clubStats.goalies[0].playerId,
+          firstName: { default: 'Fourth' },
+          lastName: { default: 'Netminder' },
+        },
+        winningGoalScorer: {
+          playerId: homeRoster.clubStats.skaters[0].playerId,
+          firstName: { default: 'First' },
+          lastName: { default: 'Striker' },
+        },
+      };
+      rawGames.push(game);
+    }
   }
 
   const standingsRows = teams.map((team, index) =>

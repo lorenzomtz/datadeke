@@ -69,7 +69,7 @@ describe('syncLeagueData', () => {
     expect(snapshot.counts).toEqual({
       teams: 32,
       standings: 32,
-      games: 16,
+      games: 1312,
       players: 128,
       skaters: 96,
       goalies: 32,
@@ -135,7 +135,7 @@ describe('syncLeagueData', () => {
     });
     expect(team.standings.teamAbbrev).toBe('ANA');
     expect(team.roster).toHaveLength(4);
-    expect(team.games).toHaveLength(1);
+    expect(team.games).toHaveLength(82);
     expect(team.games[0].perspective).toMatchObject({
       isHome: true,
       opponentAbbrev: 'BOS',
@@ -331,6 +331,27 @@ describe('syncLeagueData', () => {
       }),
     ).rejects.toThrow(/expected 32 teams/);
     expect(await exists(outputDir)).toBe(false);
+  });
+
+  it('fails when duplicate game entries disagree in metadata', async () => {
+    const workDir = await makeTempDir();
+    const fixture = createNhlFixture();
+    fixture.byAbbrev.get('BOS').schedule.games[0].venue.default = 'Conflicting Arena';
+    const fixtureFetch = createFixtureFetch(fixture);
+
+    await expect(
+      syncLeagueData({
+        season: '20262027',
+        providers: [],
+        refreshMode: 'auto',
+        cacheDir: path.join(workDir, 'cache'),
+        outputDir: path.join(workDir, 'public/data'),
+        fetchImpl: fixtureFetch.fetchImpl,
+        logger: silentLogger,
+        now: () => NOW,
+        discoverAdapters: false,
+      }),
+    ).rejects.toThrow(/Conflicting duplicate game/);
   });
 
   it('fails before delivery when a provider adapter throws', async () => {

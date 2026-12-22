@@ -6,13 +6,11 @@ export const PROVIDER_DEFINITIONS = Object.freeze({
   moneypuck: Object.freeze({
     providerId: 'moneypuck',
     name: 'MoneyPuck',
-    url: 'https://moneypuck.com/',
     attribution: Object.freeze({ text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' }),
   }),
   naturalstattrick: Object.freeze({
     providerId: 'naturalstattrick',
     name: 'Natural Stat Trick',
-    url: 'https://www.naturalstattrick.com/',
     attribution: Object.freeze({
       text: 'Natural Stat Trick (naturalstattrick.com)',
       url: 'https://www.naturalstattrick.com/',
@@ -21,13 +19,11 @@ export const PROVIDER_DEFINITIONS = Object.freeze({
   onice: Object.freeze({
     providerId: 'onice',
     name: 'onice.dev',
-    url: 'https://onice.dev/',
     attribution: Object.freeze({ text: 'Data: onice.dev', url: 'https://onice.dev/' }),
   }),
   pucknightly: Object.freeze({
     providerId: 'pucknightly',
     name: 'Puck Nightly',
-    url: 'https://pucknightly.com/',
     attribution: Object.freeze({
       text: 'Source: Puck Nightly (pucknightly.com)',
       url: 'https://pucknightly.com/',
@@ -153,6 +149,20 @@ async function discoverAdapterModule(providerId) {
   return import(adapterUrl.href);
 }
 
+function unavailableMeta(definition, reason) {
+  return {
+    providerId: definition.providerId,
+    name: definition.name,
+    status: 'unavailable',
+    reason,
+    modelVersion: null,
+    syncedAt: null,
+    capabilities: null,
+    attribution: { ...definition.attribution },
+    href: null,
+  };
+}
+
 export async function loadProviderSnapshots({
   providerIds = PROVIDER_IDS,
   season,
@@ -182,17 +192,7 @@ export async function loadProviderSnapshots({
       typeof adapter === 'function' ? adapter : adapter?.fetchSnapshot ?? adapter?.default ?? null;
 
     if (typeof fetchSnapshot !== 'function') {
-      metas.push({
-        providerId,
-        name: definition.name,
-        status: 'unavailable',
-        reason: 'Provider adapter is not implemented yet.',
-        modelVersion: null,
-        syncedAt: null,
-        capabilities: null,
-        attribution: { ...definition.attribution },
-        href: null,
-      });
+      metas.push(unavailableMeta(definition, 'Provider adapter is not implemented yet.'));
       continue;
     }
 
@@ -217,17 +217,7 @@ export async function loadProviderSnapshots({
       if (!reason) {
         throw new Error(`Provider ${providerId} returned unavailable status without a reason.`);
       }
-      metas.push({
-        providerId,
-        name: definition.name,
-        status: 'unavailable',
-        reason,
-        modelVersion: null,
-        syncedAt: null,
-        capabilities: null,
-        attribution: { ...definition.attribution },
-        href: null,
-      });
+      metas.push(unavailableMeta(definition, reason));
       continue;
     }
 

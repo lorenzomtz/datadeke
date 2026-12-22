@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const PROVIDER_IDS = Object.freeze([
@@ -68,6 +69,44 @@ function parseRefreshMode(raw, sourceLabel) {
     );
   }
   return value;
+}
+
+export function loadEnvFiles({
+  cwd = process.cwd(),
+  files = ['.env.local', '.env'],
+  env = process.env,
+} = {}) {
+  for (const file of files) {
+    const fullPath = path.resolve(cwd, file);
+    if (!existsSync(fullPath)) {
+      continue;
+    }
+    const contents = readFileSync(fullPath, 'utf8');
+    for (const rawLine of contents.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) {
+        continue;
+      }
+      const assignment = line.startsWith('export ') ? line.slice(7).trim() : line;
+      const equalsIndex = assignment.indexOf('=');
+      if (equalsIndex <= 0) {
+        continue;
+      }
+      const key = assignment.slice(0, equalsIndex).trim();
+      if (!key || env[key] !== undefined) {
+        continue;
+      }
+      let value = assignment.slice(equalsIndex + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      env[key] = value;
+    }
+  }
+  return env;
 }
 
 function splitFlag(argv, index) {

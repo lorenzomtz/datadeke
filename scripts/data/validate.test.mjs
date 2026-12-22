@@ -86,4 +86,48 @@ describe('validateLeagueSnapshot', () => {
     delete snapshot.providerSnapshots.moneypuck;
     expect(() => validateLeagueSnapshot(snapshot)).toThrow(/providerSnapshots\.moneypuck is missing/);
   });
+
+  it('rejects empty available providers, duplicate provider game ids, and nested/negative xG metrics', () => {
+    const emptyProvider = createValidSnapshot();
+    const emptyCapabilities = {
+      team: false,
+      game: false,
+      skater: false,
+      goalie: false,
+      shotLevel: false,
+    };
+    emptyProvider.providers[0].capabilities = emptyCapabilities;
+    Object.assign(emptyProvider.providerSnapshots.moneypuck, {
+      capabilities: emptyCapabilities,
+      teams: [],
+      games: [],
+      skaters: [],
+      goalies: [],
+      shots: [],
+    });
+    expect(() => validateLeagueSnapshot(emptyProvider)).toThrow(/must enable at least one capability/);
+
+    const duplicateProviderGames = createValidSnapshot();
+    duplicateProviderGames.providerSnapshots.moneypuck.games.push({
+      ...duplicateProviderGames.providerSnapshots.moneypuck.games[0],
+    });
+    expect(() => validateLeagueSnapshot(duplicateProviderGames)).toThrow(/gameId duplicates game/);
+
+    const badMetric = createValidSnapshot();
+    badMetric.providerSnapshots.moneypuck.teams[0].expectedGoalsPer60 = -5;
+    expect(() => validateLeagueSnapshot(badMetric)).toThrow(
+      /expectedGoalsPer60 must be a non-negative finite xG value/,
+    );
+  });
+
+  it('rejects truncated regular-season schedules', () => {
+    const snapshot = createValidSnapshot();
+    const gameIndex = snapshot.games.findIndex(
+      (game) => game.homeTeam.abbrev === 'ANA' || game.awayTeam.abbrev === 'ANA',
+    );
+    snapshot.games.splice(gameIndex, 1);
+    expect(() => validateLeagueSnapshot(snapshot)).toThrow(
+      /team ANA has only 81 regular-season games/,
+    );
+  });
 });

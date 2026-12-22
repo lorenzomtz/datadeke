@@ -25,7 +25,7 @@ Refresh modes:
 - `force` ignores cached validators, fetches every endpoint, and overwrites cache entries.
 - `offline` reads only the local cache and fails with an actionable cache-miss error.
 
-Provider credentials belong in local environment or ignored `.env` files only. They are never written to cache or delivered snapshots.
+Provider credentials belong in local environment or ignored `.env` files only. The CLI loads `.env.local` then `.env` from the working directory before reading configuration; existing environment variables take precedence. Credentials are never written to cache or delivered snapshots.
 
 ## NHL endpoints used
 
@@ -102,7 +102,7 @@ Validation runs before delivery and fails with `DataValidationError` listing eve
 
 - exactly 32 teams with unique ids/abbreviations, names, conferences, divisions, colours, and light/dark logos;
 - 32 unique standings rows matching teams and the snapshot date;
-- unique regular-season games with valid dates, known teams, non-negative scores, and at least one game per team;
-- active players with known teams, unique ids, position groups, initials fallback when headshots are null, and matching season stats;
-- provider metadata/snapshot consistency, supported provider IDs, capability flags matching populated record arrays, canonical team/game/player references, finite xG values, and complete metadata on every record;
+- unique regular-season games with valid dates, known teams, non-negative scores, at least 82 games per team, and identical duplicate schedules (conflicting duplicate game metadata fails);
+- active players with known teams, unique ids, position groups, at least one active skater and goalie per team, initials fallback when headshots are null, matching season stats, and at least one skater and goalie stat line per team;
+- provider metadata/snapshot consistency, supported provider IDs, available providers exposing at least one capability with non-empty matching record arrays, unique team/game/player record ids, canonical references, finite non-negative xG metrics at any nesting depth, and complete metadata on every record;
 - count totals matching the arrays.

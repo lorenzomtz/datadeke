@@ -6,7 +6,9 @@ The league-wide snapshot is produced by one command:
 pnpm data
 ```
 
-It fetches NHL league facts, runs configured provider adapters, validates the canonical snapshot, and writes split payloads for lazy loading to `public/data/`.
+It fetches league-wide NHL facts for all 32 teams, runs configured provider adapters, validates the canonical snapshot, and writes split payloads for lazy loading to `public/data/`.
+
+See also [Getting Started](getting-started.md), [Provider Setup](providers.md), [Architecture](architecture.md), and the [Contributing Guide](../CONTRIBUTING.md).
 
 ## Configuration
 

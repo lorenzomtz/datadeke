@@ -1,0 +1,119 @@
+# Architecture
+
+DataDeke is a client-side React Single Page Application built with [Vite](https://vite.dev/guide/) and [TypeScript](https://www.typescriptlang.org/docs/handbook/intro.html). League and provider data are precomputed by a Node.js data sync and shipped as static split JSON files under `public/data/`; there is no application server or database at runtime. Package management is [pnpm](https://pnpm.io/motivation).
+
+DataDeke consumes public expected-goals models. It does not fit, train, tune, calibrate, or publish its own xG model, and it never blends values from different Public model providers.
+
+## Runtime application
+
+```text
+index.html
+  └─ src/main.tsx                 # React entry, local font imports, global styles
+       └─ App.tsx                 # hash Route state, page metadata, scroll reset
+            ├─ AppShell           # sidebar/mobile nav, top bar slots, footer
+            └─ Page component
+                 ├─ OverviewPage  # live landing Page
+                 └─ PlaceholderPage for Shot Lab, Players, Standings, Model Hub
+```
+
+- **Pages and Routes:** `src/lib/pageMeta.ts` owns the Page catalog, Site metadata, titles in the `{Page} · DataDeke` convention, and build-time `%DD_*%` metadata placeholders. `src/lib/router.ts` resolves canonical hash Routes and normalizes unknown routes to Overview.
+- **Shell:** `src/components/AppShell.tsx` provides the desktop sidebar, mobile navigation, shared top bar with team/model switcher slots, skip link, live Page announcement, and footer. All data views default to all 32 NHL teams; there is no tracked-team shortlist.
+- **Design system:** `src/styles/tokens.css` defines the locked Glacier palette and typography tokens; `src/components/ui/` contains shared primitives documented in [Design System](design-system.md). Pages use those primitives instead of page-specific clones.
+- **Document metadata:** `src/lib/documentMeta.ts` applies runtime title, description, Open Graph, and Twitter text per Page. `index.html` carries the static markup and placeholders resolved by the Vite plugin in `vite.config.ts`.
+
+### Page map
+
+| Page | Route | Current state | Target content and capability behavior |
+| --- | --- | --- | --- |
+| Overview | `#/overview` | Live landing Page | Brand and principles, provider cards with normalized capability labels, model version, access tier, and attribution note. Planned milestone content: team header/KPIs, xG trend chart, finishing leaders, shot-map preview, goaltending/GSAx card, recent form. Missing capabilities show an explicit unavailable state. |
+| Shot Lab | `#/shot-lab` | Placeholder | Planned filters/perspectives, D3 rink shot map, xG hexbin heat map, summary panel, xG-by-period chart, top shooters, and shot log with attribution footnote. Aggregate-only providers such as Natural Stat Trick or onice.dev show a capability-unavailable state for shot-level views with a switch-model action instead of substituting values. |
+| Players | `#/players` | Placeholder | Planned league-wide finishing scatter (creation vs. finish), player card with mini shot map, and bounded leaderboard across all 32 teams. Missing skater or shot-level capabilities are shown as unavailable. |
+| Standings | `#/standings` | Placeholder | Planned league pace map, conference tables, and cut-line/playoff explainer using the canonical all-32-team league snapshot. Missing team/game-log capabilities are stated explicitly. |
+| Model Hub | `#/models` | Placeholder | Planned provider cards, setup guidance, attribution/terms links, capability matrix, status (`enabled`, `configured`, `unconfigured`, `disabled`), default/active model behavior, setup guidance, and comparison entry point. Never displays credentials. |
+
+Every Page route is shareable and updates document metadata, active navigation state, and the polite page-change announcement. See the current shell behavior in `src/App.test.tsx` and routing in `src/lib/router.test.ts`.
+
+## League data flow
+
+```text
+NHL API + configured Public model providers
+  │
+  ▼
+scripts/sync-data.mjs                  # CLI entry: load env/config, status or sync
+  ├─ scripts/data/config.mjs           # env/CLI settings and credential paths
+  ├─ scripts/data/providerConfig.mjs   # resolves credentials, sanitized status output
+  └─ scripts/data/pipeline.mjs         # orchestrates fetch, normalize, validate, deliver
+       ├─ cache.mjs / nhl-client.mjs   # cached NHL Web API requests
+       ├─ providers.mjs                # registry adapter loading through XgProvider.sync
+       ├─ transform.mjs                # canonical Teams, Games, Players, season stats
+       ├─ validate.mjs                 # rejects incomplete/inconsistent snapshots
+       └─ delivery.mjs                 # staged, atomic split-JSON delivery
+            │
+            ▼
+public/data/
+  ├─ manifest.json                     # counts, provider statuses, sources, file map
+  ├─ league.json                       # all 32 teams, standings, provider metadata
+  ├─ teams/{abbrev}.json               # team info, roster refs, games, provider slices
+  ├─ players/index.json + {id}.json    # searchable index and player payloads
+  └─ providers/{providerId}.json       # provider-isolated normalized snapshots
+```
+
+The full pipeline contract, refresh modes, canonical entities, delivered schema, and validation rules are documented in [League Data Pipeline](data-pipeline.md). The sync runs server-side only; the delivered snapshot is static data for the Page layer.
+
+Key delivery guarantees:
+
+- Raw responses cache by URL under `.cache/nhl/` with ETag/Last-Modified support and atomic writes.
+- Snapshots are validated before any output is written. Delivery stages files and swaps directories so failed syncs never leave partial data.
+- Provider records are isolated by provider. Every record carries `providerId`, `modelVersion`, `syncedAt`, and `attribution`; records from different providers or model versions are never merged into one field.
+- Missing provider credentials produce an explicit unavailable provider status/reason, never a silent fallback to another provider or a scraping path.
+
+## Provider registry and capability gating
+
+The Provider registry is the single source of truth for provider identity, model version metadata, access tier (`public-download` or `key-required`), methodology summary/URL, terms URL, exact attribution label/URL, coverage, sync methods, and Capability flags.
+
+- **Canonical registry:** `src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`.
+- **Capabilities:** `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits`. Capability flags drive UI availability and labels through `CAPABILITY_LABELS` and `getEnabledCapabilities()`; they also determine which snapshot record arrays may contain data.
+- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields.
+- **Provider status:** resolved from enabled providers and credential availability as `enabled`, `configured`, `unconfigured`, or `disabled`. `pnpm data --status` prints status, capabilities, attribution, and credential locations without credential values.
+- **Capability gating:** if the active provider lacks a capability, the affected Page shows an unavailable state and, where useful, an action to switch models. DataDeke never fills missing capability values from another provider.
+- **Adapter contract:** adapters expose `XgProvider.sync(config)` (or the legacy `fetchSnapshot(context)` shape) and return a normalized `ProviderSnapshot` or `{ status: 'unavailable', reason }`. See [Provider Setup](providers.md) and [Contributing](../CONTRIBUTING.md#adding-a-provider-adapter).
+- **Fixtures:** `src/lib/providerFixtures.mjs` provides full, partial, aggregate-only, and unconfigured provider fixtures for contract tests.
+
+## Derived analytics and provenance
+
+The foundation stores provider outputs with their metadata. The derived analytics layer (issue #6) is planned as transparent arithmetic over provider-published values only; it must not fit or train a model. Its provenance contract:
+
+- Every displayed derived value carries a provenance label: `provider` for values published by the provider, `derived` for DataDeke arithmetic, or `unavailable` when the provider capability or field is missing.
+- Missing fields return `null` plus a reason. They never become zero, an inferred value, or another model’s value.
+- League averages use all 32 teams when coverage is complete and disclose the denominator otherwise.
+- Goalie GSAx is derived only from provider-published GSAA/GSAx fields or, when shot-level xG with goalie-in-net context exists, `xG allowed − goals allowed`; the formula and provenance are stated in the UI and docs.
+- Every xG-dependent view displays the active provider’s required attribution, model version, and sync date. The Model Hub explains which numbers are provider-published versus DataDeke-derived.
+
+## Visualization responsibilities
+
+Chart libraries are introduced with the chart milestones; the intended split is:
+
+- **Observable Plot** — standard statistical charts: trends, finishing/scatter comparisons, cross-model comparison dots/bars, and sorted rankings. Plot’s grammar keeps scales, axes, and marks consistent with accessible defaults. Reference: [Observable Plot documentation](https://observablehq.com/plot/).
+- **D3** — custom rink geometry and spatial visuals: the Shot Lab rink, shot map, hexbin heat map, and any custom spatial annotations that need precise coordinate control. Reference: [D3 documentation](https://d3js.org/).
+
+Both paths use the shared Glacier tokens in `src/styles/tokens.css`; multi-series charts pair colour with direct labels, markers, or patterns instead of relying on colour alone. Charts must expose accessible tabular alternatives or summaries, respect `prefers-reduced-motion`, and show capability-unavailable states when the active provider cannot support the view.
+
+## Model Hub behavior
+
+Model Hub (`#/models`) is planned for M2 (issues #13–#15) and is currently a Placeholder Page. Its contract:
+
+- Provider cards show methodology summary with links, access tier and setup steps, required attribution/terms links, Capability labels, Provider status, model version, and sync date.
+- Controls enable/configure Public model providers and link to local setup instructions; credentials are never displayed.
+- A capability matrix compares `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits` across enabled providers and highlights aggregate-only providers.
+- Active-model selection persists in the URL query (`?model=<id>`) and `localStorage`, falls back to the configured default with a visible notice when invalid/disabled, and drives every xG-dependent view with exactly one provider.
+- Model comparison allows choosing entity, metric, and 32-team scope; excluded providers appear with reasons and missing values are shown as N/A, never interpolated or blended.
+- Explanations state that DataDeke does not train or publish xG, why model values differ, and how derived metrics and provenance work.
+
+## Documentation map
+
+- [Getting Started](getting-started.md) — clone, run, sync, cache reset, assets.
+- [Provider Setup](providers.md) — access tiers, configuration, attribution, terms, key handling, reporting issues.
+- [League Data Pipeline](data-pipeline.md) — full sync configuration, schema, validation, adapter contract.
+- [Design System](design-system.md) — Glacier tokens, shared UI primitives, state patterns, accessibility.
+- [Contributing Guide](../CONTRIBUTING.md) — workflow, checks, adding provider adapters.
+- `docs/agents/` — agent workflow notes for issues, labels, and domain docs.

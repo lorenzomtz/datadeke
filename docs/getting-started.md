@@ -1,0 +1,119 @@
+# Getting Started
+
+This guide takes a new contributor from a fresh clone to a running DataDeke workspace and a synced league snapshot. For provider credentials, read [Provider Setup](providers.md); for the pipeline configuration reference, read [League Data Pipeline](data-pipeline.md).
+
+## Requirements
+
+- [Node.js](https://nodejs.org/) 20 or newer
+- [pnpm](https://pnpm.io/) 12 (`packageManager` is pinned in `package.json`)
+- Git
+
+Check the installed versions:
+
+```bash
+node --version
+pnpm --version
+```
+
+## Clone and install
+
+```bash
+git clone https://github.com/lorenzomtz/datadeke.git
+cd datadeke
+pnpm install
+```
+
+No provider credentials are required just to start the app. Public-download providers need no key; key-required providers stay `unconfigured` until you add a local key.
+
+## Run the app
+
+```bash
+pnpm dev       # Vite development server at http://localhost:5173
+pnpm build     # TypeScript check + production build into dist/
+pnpm preview   # preview the production build at http://localhost:4173
+pnpm test      # Vitest suite
+pnpm typecheck # TypeScript project build check
+```
+
+Open `http://localhost:5173/`. The default route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; those four are placeholders until their feature milestones land.
+
+## Configure local settings
+
+Copy the example environment file before adding local settings:
+
+```bash
+cp .env.example .env.local
+```
+
+`.env.local` and other `.env.*` files are ignored by Git; `.env.example` is the only committed example and contains placeholders only.
+
+- `VITE_SITE_URL` — public origin used for absolute Open Graph and Twitter metadata URLs during a production build. Local builds fall back to `http://localhost:5173`.
+- `DD_*` settings — season, enabled providers, default model, refresh mode, cache/output directories, concurrency, rate limit, and credential paths. See [League Data Pipeline](data-pipeline.md#configuration) for the full table.
+
+Never put credentials in a `VITE_*` variable. Vite exposes `VITE_*` values to the browser bundle. Provider credentials belong only in ignored local environment files or local key files and are read server-side by the data sync command.
+
+## Sync a league snapshot
+
+The league data command is:
+
+```bash
+pnpm data
+```
+
+It fetches league-wide NHL facts for all 32 teams, runs configured public model provider adapters, validates the canonical snapshot, and atomically delivers split JSON files to `public/data/`. A failed run writes no partial snapshot.
+
+Check provider configuration first without making network requests:
+
+```bash
+pnpm data --status
+```
+
+Status output distinguishes `enabled`, `configured`, `unconfigured`, and `disabled` Public model providers and never prints credential values. See [Provider Setup](providers.md) to configure key-required providers.
+
+Useful sync variants:
+
+```bash
+pnpm data --season=20262027
+pnpm data --providers=moneypuck,onice
+pnpm data --enabled-providers=moneypuck,pucknightly
+pnpm data --default-model=moneypuck
+pnpm data --refresh=force
+pnpm data --refresh=offline
+pnpm data --cache-dir=.cache/nhl --output-dir=public/data
+pnpm data --help
+```
+
+With the current foundation, no provider adapter modules exist yet. A default sync still fetches and validates the all-32-team NHL snapshot, records configured providers in `manifest.json` and `league.json` with an explicit unavailable reason, and writes no provider payload files. Provider adapters are tracked in issues #9–#12.
+
+### Cache and reset options
+
+Raw NHL responses are cached one file per URL under `.cache/nhl/` by default. Cache entries include ETag, Last-Modified, fetch time, and body.
+
+- `--refresh=auto` (default) sends conditional requests and reuses cached bodies on `304`.
+- `--refresh=force` ignores cached validators and overwrites cache entries.
+- `--refresh=offline` makes no network requests and fails with an actionable cache-miss error when an entry is missing.
+- Reset the raw response cache by deleting `.cache/nhl/` (or the directory passed with `--cache-dir`), then run `pnpm data` again.
+- Delivered files in `public/data/` are replaced by an atomic directory swap; stale team and player files from older snapshots are removed. Re-run `pnpm data` to regenerate them.
+
+## Assets and build output
+
+- Static public assets live in `public/`: branding files (`favicon.svg`, `og-image.png`, `site.webmanifest`) and the generated `public/data/` snapshot.
+- Fonts (Barlow Condensed, DM Sans, JetBrains Mono) are bundled locally through `@fontsource/*` imports in `src/main.tsx`; the app does not depend on a remote font CDN.
+- Design tokens and primitive styles live in `src/styles/` and `src/components/ui/`; see [Design System](design-system.md).
+- Production builds write to `dist/`, which is ignored by Git. Preview a build with `pnpm preview`.
+- Vite’s HTML transform resolves `%DD_*%` metadata placeholders from `src/lib/pageMeta.ts` at build time. Unknown placeholders fail the build.
+
+## Troubleshooting
+
+- **`pnpm data --status` shows a provider as `unconfigured`** — the provider requires a key and none was found. Follow [Provider Setup](providers.md); do not paste keys into logs or issues.
+- **`pnpm data` fails with a validation error** — the error lists every actionable data problem and no output is delivered. Fix or report the data issue; see [Reporting data issues](providers.md#reporting-data-issues).
+- **`offline` sync fails with a cache miss** — populate `.cache/nhl/` with an online run (`pnpm data`) or pass a different `--cache-dir`.
+- **Port already in use** — stop the other process or pass Vite’s `--port` option to `pnpm dev`/`pnpm preview`.
+- **Build metadata points at localhost** — set `VITE_SITE_URL` in `.env.local` or the build environment before `pnpm build`.
+
+## Next steps
+
+- [Provider Setup](providers.md) — access tiers, local configuration, attribution, terms, and key handling.
+- [Architecture](architecture.md) — data flow, provider registry, capability gating, provenance, visualization responsibilities, and Page map.
+- [League Data Pipeline](data-pipeline.md) — full configuration and pipeline reference.
+- [Contributing Guide](../CONTRIBUTING.md) — workflow and how to add a provider adapter.

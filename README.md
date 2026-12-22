@@ -4,67 +4,113 @@
 
 DataDeke is an independent hockey analytics workspace for exploring publicly available expected-goals
 models across every NHL team, skater, and shot. It does not train or publish an expected-goals model of its
-own; it normalizes and presents outputs from user-configurable public models with clear attribution.
+own; it normalizes and presents outputs from user-configurable Public model providers with clear attribution.
 
-> **Status:** Foundation. Issue [#1](https://github.com/lorenzomtz/datadeke/issues/1) establishes the DataDeke
-> brand, metadata, landing page, and project scaffold. Feature work is tracked in
-> [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues) across six milestones.
+> **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
+> (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
+> template and linkage workflow (#41–#43), and developer documentation (#7). Overview is live; Shot Lab,
+> Players, Standings, and Model Hub are Placeholder Pages. Derived analytics (#6), provider adapters
+> (#9–#12), and the analysis Page milestones remain. Track work in
+> [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
 
-- **All 32 teams.** The full league is in scope — every team, player, and game. There is no tracked-team
-  shortlist.
-- **Public models, chosen by the user.** DataDeke is designed to work with free, non-paid public xG models
-  that have clear, legitimate access paths. Each view names the active model, version, and sync date.
+- **All 32 teams.** The full league is always in scope — every team, player, and game. There is no
+  tracked-team shortlist.
+- **Public models, chosen by the user.** DataDeke works with free, non-paid Public model providers that have
+  clear, legitimate access paths. Each view names the active model, version, and sync date.
 - **No blended black box.** Models stay separate. DataDeke does not average providers, invent missing values,
-  or fit its own xG model. Missing capabilities are shown as unavailable.
+  fit, train, tune, calibrate, or blend an xG model of its own. Missing capabilities are shown as unavailable.
 - **Attribution stays separate.** Provider names, marks, and data belong to their creators. DataDeke is not
-  affiliated with or endorsed by any provider, and each adapter follows that provider's published terms and
+  affiliated with or endorsed by any provider, and each adapter follows that provider’s published terms and
   access rules.
+
+## Quick start
+
+Requires [Node.js](https://nodejs.org/) 20+ and [pnpm](https://pnpm.io/) 12.
+
+```bash
+git clone https://github.com/lorenzomtz/datadeke.git
+cd datadeke
+pnpm install
+pnpm dev          # app at http://localhost:5173
+```
+
+Check local settings and sync a league snapshot:
+
+```bash
+cp .env.example .env.local   # optional: add local settings and provider keys here
+pnpm data --status           # enabled/configured/provider status without secrets
+pnpm data                    # fetch, validate, and deliver the all-32-team snapshot to public/data/
+```
+
+The default `pnpm data` run fetches league data and writes the split snapshot under `public/data/`. Provider
+adapters are tracked in #9–#12; until they land, configured providers are recorded as unavailable with an
+explicit reason. No credentials are required to run the app or the league sync.
+
+Other commands:
+
+```bash
+pnpm build        # type-check and production build
+pnpm preview      # preview the production build at http://localhost:4173
+pnpm test         # Vitest suite
+pnpm typecheck    # TypeScript project check
+```
+
+See [Getting Started](docs/getting-started.md) for the full clone-to-sync walkthrough, cache/reset options,
+asset handling, and troubleshooting.
 
 ## Public model providers
 
-| Provider | Focus | Planned access path |
-| --- | --- | --- |
-| [MoneyPuck](https://moneypuck.com/) | Gradient-boosted xG with public shot-level data | Listed public downloads; credit required; non-commercial/journalistic use; no unapproved scraping |
-| [Natural Stat Trick](https://www.naturalstattrick.com/) | Public xG and advanced-stat tables | Approved free account access key on `data.naturalstattrick.com`; aggregate-only; rate-limited |
-| [onice.dev](https://onice.dev/) | Independent xG, Corsi, RAPM, and advanced-stat tables | Free account API key on `onice.dev/api/v1/` (newest two seasons; 3,000 credits/month and 100/day; aggregate-only; “Data: onice.dev” link next to numbers; non-commercial); free non-commercial CSV downloads as an optional offline fallback; no paid endpoints or scraping |
-| [Puck Nightly](https://pucknightly.com/) | Own logistic-regression xG with open shot-level data (unblocked shots) and team/skater/goalie/game logs | Open CC BY 4.0 datasets via hourly JSON at `pucknightly.com/api/open` or weekly CSV exports; attribution “Source: Puck Nightly (pucknightly.com)” with link; current-season open tables; no website scraping |
+DataDeke’s set is intentionally limited to free, non-paid Public model providers with documented access
+paths. Paid or subscription-gated providers, unapproved scraping, and credential sharing are out of scope.
 
-The planned provider set is intentionally limited to free, non-paid models with documented access paths.
-Paid or subscription-gated providers are out of scope. MoneyPuck and the onice.dev free plan are limited to
-non-commercial use with attribution; Natural Stat Trick requires an approved free access key; Puck Nightly’s
-original analytics are CC BY 4.0 with attribution.
+| Provider | Access tier | Local setup | Capabilities | Required attribution |
+| --- | --- | --- | --- | --- |
+| [MoneyPuck](https://moneypuck.com/) | `public-download` | None; default model | Full shot-level, team, skater, goalie, game log, situation, period splits | `MoneyPuck (moneypuck.com)` |
+| [Natural Stat Trick](https://www.naturalstattrick.com/) | `key-required` | Approved free key via `NATURALSTATTRICK_KEY` or key file | Aggregate team/skater/goalie, game log, situation; no shot-level or period splits | `Natural Stat Trick (naturalstattrick.com)` |
+| [onice.dev](https://onice.dev/) | `key-required` | Free API key via `ONICE_API_KEY` or key file | Aggregate team/skater/goalie, game log, situation; no shot-level or period splits | `Data: onice.dev` |
+| [Puck Nightly](https://pucknightly.com/) | `public-download` | None | Full shot-level, team, skater, goalie, game log, situation, period splits | `Source: Puck Nightly (pucknightly.com)` |
+
+Provider access rules, limits, terms, key handling, missing-key guidance, and issue-reporting steps are in
+[Provider Setup](docs/providers.md). Provider metadata, methodology/terms links, access tiers, coverage, and
+Capability flags live in the Provider registry (`src/lib/providerRegistry.mjs`, typed by
+`src/lib/providerRegistry.d.mts` and exposed through `src/lib/modelRegistry.ts`). Adapter implementation
+details and the full pipeline contract are in [League Data Pipeline](docs/data-pipeline.md).
 
 DataDeke is independent and is not affiliated with or endorsed by these providers. Provider names and marks
-belong to their respective owners. Provider metadata, methodology/terms links, access tiers, and capability
-flags live in the public model provider registry (`src/lib/providerRegistry.mjs`, typed by
-`src/lib/providerRegistry.d.mts` and exposed through `src/lib/modelRegistry.ts`); see
-[`docs/data-pipeline.md`](docs/data-pipeline.md) for configuration, status output, and the adapter contract.
+belong to their respective owners.
 
-## Getting started
+## Architecture and Pages
 
-Requires Node.js 20+ and pnpm 12.
+DataDeke is a client-side React SPA built with Vite and TypeScript. `pnpm data` caches NHL API responses,
+runs configured provider adapters, validates the canonical snapshot, and atomically delivers split JSON
+payloads to `public/data/`. Provider records stay isolated by provider and carry `providerId`,
+`modelVersion`, `syncedAt`, and `attribution`; Capability flags drive UI availability and labels through the
+normalized contract. See [Architecture](docs/architecture.md) for data flow, provenance rules, visualization
+responsibilities, and Model Hub behavior.
 
-```bash
-pnpm install
-pnpm dev       # local development server
-pnpm build     # type-check and production build
-pnpm preview   # preview the production build
-pnpm test      # run Vitest tests
-pnpm typecheck # TypeScript project build check
-pnpm data      # sync, validate, and deliver the league snapshot
-pnpm data --status # report enabled/configured provider status without secrets
-```
+| Page | Route | Current state | Planned content |
+| --- | --- | --- | --- |
+| Overview | `#/overview` | Live landing Page | Brand/principles, provider cards; planned team KPIs, xG trend, finishing leaders, shot-map preview, goaltending, recent form |
+| Shot Lab | `#/shot-lab` | Placeholder | Filters/perspectives, D3 rink and shot map, xG hexbin heat map, summary, period chart, top shooters, shot log with attribution |
+| Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
+| Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
+| Model Hub | `#/models` | Placeholder | Provider cards, setup guidance, capability matrix, active-model selection, attribution/provenance, model comparison |
 
-The league data pipeline writes split index, team, player, and provider payloads to `public/data/`. See
-[`docs/data-pipeline.md`](docs/data-pipeline.md) for configuration, cached refresh modes, NHL endpoints,
-provider adapter contracts, and delivered file layout.
+Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and defaults to all 32 NHL teams.
+When the active provider lacks a Capability, the affected Page shows an unavailable state instead of
+substituting another provider’s values. Page details are in the [Page map](docs/architecture.md#page-map).
 
-The current app shell provides shareable hash routes for the five pages (`#/overview`, `#/shot-lab`,
-`#/players`, `#/standings`, `#/models`), desktop sidebar and mobile navigation, a shared top bar with team and
-model switcher slots, and a footer. Overview is the landing page; the remaining pages are placeholders until
-their feature milestones land.
+## Documentation
+
+- [Getting Started](docs/getting-started.md) — clone, run, sync, cache reset, assets, troubleshooting.
+- [Provider Setup](docs/providers.md) — provider matrix, local configuration, access rules, attribution, key handling, data issues.
+- [Architecture](docs/architecture.md) — SPA structure, data flow, Provider registry, Capability gating, provenance, Page map, visualization and Model Hub responsibilities.
+- [League Data Pipeline](docs/data-pipeline.md) — sync configuration, refresh modes, canonical entities, validation, adapter contract, delivered files.
+- [Design System](docs/design-system.md) — Glacier tokens, shared UI primitives, state patterns, accessibility.
+- [Contributing Guide](CONTRIBUTING.md) — workflow, checks, coding standards, and adding a provider adapter.
+- [GLOSSARY.md](GLOSSARY.md) — domain language used across the codebase and docs.
 
 ## Brand and metadata
 
@@ -85,26 +131,22 @@ their feature milestones land.
 
 ### Page title convention
 
-Document titles follow **`{Page} · DataDeke`**. Pages are defined in the page catalog in
-`src/lib/pageMeta.ts` (`Overview`, `Shot Lab`, `Players`, `Standings`, `Model Hub`); resolve page metadata
+Document titles follow **`{Page} · DataDeke`**. Pages are defined in the Page catalog in
+`src/lib/pageMeta.ts` (`Overview`, `Shot Lab`, `Players`, `Standings`, `Model Hub`); resolve Page metadata
 through `getPageMetadata()` so titles, the description fallback, and social metadata stay consistent when
-routing is added.
+routing changes.
 
 ### Metadata locations
 
-- `src/lib/pageMeta.ts` — site metadata, the page catalog, `getPageMetadata()`, and
+- `src/lib/pageMeta.ts` — Site metadata, the Page catalog, `getPageMetadata()`, and
   `resolveMetadataPlaceholders()` used by the Vite HTML transform.
-- `src/lib/documentMeta.ts` — runtime adapter that applies page-scoped title, description, Open Graph, and
+- `src/lib/documentMeta.ts` — runtime adapter that applies Page-scoped title, description, Open Graph, and
   Twitter text.
 - `index.html` — structured document markup and `%DD_*%` metadata placeholders, including theme colour,
   favicon, and web manifest links.
-- `public/favicon.svg` — standalone favicon and manifest icon.
-- `public/site.webmanifest` — install metadata.
-- `public/og-image.png` — 1200×630 social preview image.
-- `src/components/Brand.tsx` — inline `BrandMark` and `Brand` components (mark is decorative beside the visible
-  wordmark; pass `label` when using the mark standalone).
-- `src/content/providers.ts` — free public provider names, links, and short descriptions kept separate from
-  DataDeke brand copy.
+- `public/favicon.svg`, `public/og-image.png`, `public/site.webmanifest` — static brand/install assets.
+- `src/components/Brand.tsx` — inline `BrandMark` and `Brand` components.
+- `src/content/providers.ts` — normalized Public model provider metadata used by Pages.
 - `docs/design-system.md` — design tokens, shared primitives, state patterns, and accessibility rules.
 
 Set `VITE_SITE_URL` (see `.env.example`) to the production origin before building; the Vite HTML transform
@@ -115,36 +157,51 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 
 ```text
 .
-├── index.html                  # document markup and %DD_*% metadata placeholders
+├── .github/
+│   ├── pull_request_template.md      # issue-linked PR body (Summary, Evidence, Merge Danger)
+│   ├── scripts/issue-resolution.mjs  # comment on linked issues after merge (+ test)
+│   └── workflows/issue-resolution.yml
+├── CONTRIBUTING.md                   # workflow, standards, adding provider adapters
+├── docs/
+│   ├── agents/                       # issue tracker, triage labels, domain docs guidance
+│   ├── architecture.md               # app/data flow, registry, provenance, Page map
+│   ├── data-pipeline.md              # sync config, schema, adapter contract, validation
+│   ├── design-system.md              # Glacier tokens and UI primitives
+│   ├── getting-started.md            # clone to running app and synced snapshot
+│   └── providers.md                  # provider setup matrix, terms, attribution, key handling
 ├── public/
-│   ├── favicon.svg             # DataDeke mark / favicon
-│   ├── og-image.png            # social preview image
-│   └── site.webmanifest        # install metadata
+│   ├── data/                         # generated all-32-team split snapshot (manifest, league, teams, players, providers)
+│   ├── favicon.svg                   # DataDeke mark / favicon
+│   ├── og-image.png                  # social preview image
+│   └── site.webmanifest              # install metadata
+├── scripts/
+│   ├── sync-data.mjs                 # `pnpm data` CLI
+│   └── data/                         # config, provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
 ├── src/
-│   ├── App.tsx                 # hash route state + page rendering
-│   ├── main.tsx                # React entry, font imports, global styles
+│   ├── App.tsx                       # hash Route state + Page rendering
+│   ├── main.tsx                      # React entry, local font imports, global styles
 │   ├── components/
-│   │   ├── AppShell.tsx        # sidebar, mobile nav, top bar, footer
-│   │   ├── Brand.tsx           # BrandMark + Brand wordmark
-│   │   └── ui/                 # shared design-system primitives
-│   ├── content/providers.ts    # normalized public model metadata from the provider registry
+│   │   ├── AppShell.tsx              # sidebar, mobile nav, top bar slots, footer
+│   │   ├── Brand.tsx                 # BrandMark + Brand wordmark
+│   │   └── ui/                       # shared design-system primitives
+│   ├── content/providers.ts          # normalized Public model provider metadata from the registry
 │   ├── lib/
-│   │   ├── documentMeta.ts     # runtime page-scoped metadata adapter
-│   │   ├── documentMeta.test.ts
-│   │   ├── modelRegistry.ts    # typed re-export of the provider registry contract
-│   │   ├── pageMeta.ts         # site metadata, page catalog, build placeholder resolver
-│   │   ├── pageMeta.test.ts
+│   │   ├── documentMeta.ts           # runtime Page-scoped metadata adapter
+│   │   ├── modelRegistry.ts          # typed re-export of the provider registry contract
+│   │   ├── pageMeta.ts               # Site metadata, Page catalog, build placeholder resolver
 │   │   ├── providerFixtures.mjs/.ts/.d.mts # full, partial, aggregate-only, unconfigured fixtures
-│   │   ├── providerRegistry.mjs/.d.mts     # provider metadata, validation, status, capability labels
-│   │   ├── router.ts           # canonical hash route resolution
-│   │   └── router.test.ts
+│   │   ├── providerRegistry.mjs/.d.mts     # provider metadata, validation, status, Capability labels
+│   │   └── router.ts                 # canonical hash Route resolution
 │   ├── pages/
-│   │   ├── OverviewPage.tsx    # brand, principles, and provider landing content
-│   │   └── PlaceholderPage.tsx # in-progress page content for upcoming milestones
-│   └── styles/
-│       ├── tokens.css          # published design tokens
-│       ├── ui.css              # shared primitive styles
-│       └── global.css          # app shell and page layout
+│   │   ├── OverviewPage.tsx          # live landing Page and provider cards
+│   │   └── PlaceholderPage.tsx       # Placeholder Pages for upcoming milestones
+│   ├── styles/
+│   │   ├── tokens.css                # published design tokens
+│   │   ├── ui.css                    # shared primitive styles
+│   │   └── global.css                # shell and Page layout
+│   └── types/data.ts                 # canonical league and provider snapshot contracts
+├── .env.example                      # documented local setting placeholders
+├── index.html                        # document markup and %DD_*% metadata placeholders
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── tsconfig*.json
@@ -154,24 +211,29 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 
 ## Roadmap
 
-Work is organized into six milestones:
+Work is organized into six milestones in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues):
 
-1. **M1 — Platform, Brand & League Data** — branding, app shell, design system, 32-team context, league-wide data
-   sync and delivery, derived analytics plumbing, and documentation.
-2. **M2 — Model Hub & Public Providers** — free public provider registry/adapters, capability gating,
-   active-model persistence, Model Hub, and cross-model comparison.
-3. **M3 — Overview** — team header/KPIs, trend chart, finishing leaders, shot-map preview, goaltending, and form.
-4. **M4 — Shot Lab** — filters, D3 rink, xG heat map, summary metrics, period chart, top shooters, and shot log.
-5. **M5 — Players** — finishing scatter, player card with mini shot map, and league-wide leaderboard.
-6. **M6 — Standings & Quality** — pace map, conference tables, cut-line insights, and cross-page QA.
+1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
+   system (#3), league-wide sync/delivery (#5), provider registry/config (#8), and docs (#7) are complete.
+   Derived analytics plumbing (#6) and the league-wide team switcher (#4) remain.
+2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
+   Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
+   cross-model comparison (#15) remain.
+3. **M3 — Overview** — Planned: team header/KPIs, trend chart, finishing leaders, shot-map preview,
+   goaltending, and recent form.
+4. **M4 — Shot Lab** — Planned: filters, D3 rink, xG heat map, summary metrics, period chart, top shooters,
+   and shot log with attribution.
+5. **M5 — Players** — Planned: finishing scatter, player card with mini shot map, and league leaderboard.
+6. **M6 — Standings & Quality** — Planned: pace map, conference tables, cut-line insights, cross-page QA,
+   responsive smoke checks, and accessibility QA.
 
-See the [issue tracker](https://github.com/lorenzomtz/datadeke/issues) for the full feature specs, acceptance
-criteria, dependencies, and attribution requirements.
+See the issue tracker for feature specs, acceptance criteria, dependencies, and attribution requirements.
 
 ## Notes
 
 - This repository is independent and not a gambling or projection product.
 - Public play-by-play data lacks player and puck tracking, so public xG models cannot see passes, screens,
-  rush type, or goalie positioning. Those limits belong in every provider's methodology summary.
-- No provider credentials or access keys should ever be committed. Local environment files are ignored by
-  git.
+  rush type, or goalie positioning. Those limits belong in every provider’s methodology summary.
+- DataDeke does not train, fit, tune, calibrate, or blend an xG model.
+- No provider credentials or access keys should ever be committed. Local environment files, credential
+  directories, and caches are ignored by Git; see [Provider Setup](docs/providers.md#key-handling-and-security).

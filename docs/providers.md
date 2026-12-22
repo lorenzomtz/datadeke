@@ -1,0 +1,116 @@
+# Provider Setup
+
+DataDeke is a model consumer, not a model author. It works only with free, non-paid Public model providers that publish clear, legitimate access paths, and it keeps each provider’s outputs separate and credited. DataDeke does not fit, train, tune, calibrate, or blend an expected-goals model.
+
+The canonical metadata lives in the Provider registry (`src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`). Pages consume the normalized contract from `src/content/providers.ts` instead of provider-specific fields.
+
+## Provider matrix
+
+| Provider | Provider ID | Access tier | Required local setup | Capabilities | Coverage | Exact attribution |
+| --- | --- | --- | --- | --- | --- | --- |
+| [MoneyPuck](https://moneypuck.com/) | `moneypuck` | `public-download` | None (default model) | `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, `periodSplits` | All 32 teams; current season and listed historical public downloads | `MoneyPuck (moneypuck.com)` linking to [moneypuck.com](https://moneypuck.com/) |
+| [Natural Stat Trick](https://www.naturalstattrick.com/) | `naturalstattrick` | `key-required` | Approved free key via `NATURALSTATTRICK_KEY`, `NATURALSTATTRICK_KEY_FILE`, or `--credentials-dir` (`naturalstattrick.key`) | `team`, `skater`, `goalie`, `gameLog`, `situation`; no `shotLevel`, no `periodSplits` | All 32 teams; supported aggregate tables and current season | `Natural Stat Trick (naturalstattrick.com)` linking to [naturalstattrick.com](https://www.naturalstattrick.com/) |
+| [onice.dev](https://onice.dev/) | `onice` | `key-required` | Free API key via `ONICE_API_KEY`, `ONICE_API_KEY_FILE`, or `--credentials-dir` (`onice.key`) | `team`, `skater`, `goalie`, `gameLog`, `situation`; no `shotLevel`, no `periodSplits` | All 32 teams; newest two seasons on the free API plan | `Data: onice.dev` linking to [onice.dev](https://onice.dev/) |
+| [Puck Nightly](https://pucknightly.com/) | `pucknightly` | `public-download` | None | `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, `periodSplits` | All 32 teams; current-season open tables | `Source: Puck Nightly (pucknightly.com)` linking to [pucknightly.com](https://pucknightly.com/) |
+
+Provider metadata also links each provider’s methodology and terms:
+
+| Provider | Methodology | Terms / policy / license |
+| --- | --- | --- |
+| MoneyPuck | [About & How It Works](https://moneypuck.com/about.htm) | [About & How It Works](https://moneypuck.com/about.htm) |
+| Natural Stat Trick | [Glossary](https://www.naturalstattrick.com/glossary.php?lines=) | [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php) |
+| onice.dev | [API documentation](https://onice.dev/docs/api/) | [Terms & Conditions](https://onice.dev/terms/) |
+| Puck Nightly | [Methodology](https://pucknightly.com/methodology/) | [Terms of use](https://pucknightly.com/terms/) · [Data license (CC BY 4.0)](https://pucknightly.com/data-license) |
+
+DataDeke is independent and is not affiliated with or endorsed by any provider. Provider names, marks, and data belong to their creators.
+
+## Local configuration
+
+Provider configuration is read from environment variables and CLI flags by `pnpm data`. The CLI loads `.env.local` and `.env` from the working directory; existing environment variables take precedence. Copy `.env.example` to `.env.local` before adding local values.
+
+Credential resolution order for key-required providers:
+
+1. Direct environment variable (`ONICE_API_KEY`, `NATURALSTATTRICK_KEY`).
+2. A dotenv-file path passed with `--credentials-file` or `DD_CREDENTIALS_FILE`.
+3. A per-provider key-file path from `ONICE_API_KEY_FILE` / `NATURALSTATTRICK_KEY_FILE`, or `<providerId>.key` inside `--credentials-dir` / `DD_CREDENTIALS_DIR`.
+
+Provider-related settings:
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `--providers`, `--enabled-providers` | all four provider IDs | Enables a comma-separated subset; an empty value enables none. Env: `DD_ENABLED_PROVIDERS`, fallback `DD_PROVIDERS`. |
+| `--default-model` | `moneypuck` if enabled, otherwise first enabled provider | Default Public model provider. Env: `DD_DEFAULT_MODEL`. An explicitly configured model must be enabled. |
+| `--concurrency` | `6` | Concurrent request limit. Env: `DD_CONCURRENCY`. |
+| `--rate-limit` | `60` | Per-minute provider request budget. Env: `DD_RATE_LIMIT`. |
+| `--credentials-file` | none | Local env file containing provider keys. Env: `DD_CREDENTIALS_FILE`. |
+| `--credentials-dir` | none | Directory containing `<providerId>.key` files. Env: `DD_CREDENTIALS_DIR`. |
+
+Inspect Provider status without syncing:
+
+```bash
+pnpm data --status
+```
+
+| Status | Meaning |
+| --- | --- |
+| `enabled` | Enabled public-download provider with no credential requirement |
+| `configured` | Enabled key-required provider whose credential was found |
+| `unconfigured` | Enabled key-required provider whose credential is missing, empty, or unreadable |
+| `disabled` | Provider is not in the enabled provider list |
+
+Status output shows the default model, provider names, statuses, capabilities, attribution, and credential locations (environment-variable names or file paths), never credential values.
+
+### Missing-key guidance and provider adapters
+
+- If a key-required provider is `unconfigured`, set its documented environment variable in `.env.local` or an ignored credential file, then run `pnpm data --status` again.
+- If a provider reports a missing, rejected, or rate-limited key during sync, it is recorded as unavailable with an actionable reason. DataDeke never falls back to scraping a human-facing page or to another provider’s values.
+- Provider adapter implementations are tracked separately: MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12). Until an adapter is present, a configured provider is still reported as unavailable by `pnpm data` with `Provider adapter is not implemented yet.`
+
+## Provider access rules and attribution
+
+### MoneyPuck
+
+- **Access:** Listed public downloads only from MoneyPuck; no unapproved scraping of other pages or unlisted files. Free for non-commercial and ad-hoc journalistic use with clear credit.
+- **Configuration:** Public download; no API key or credential path required. Default model when enabled.
+- **Capabilities:** Full shot-level, team, skater, goalie, game-log, situation, and period-split coverage. Public play-by-play data cannot see passes, screens, rush type, or goalie positioning.
+- **Attribution and terms:** Display `MoneyPuck (moneypuck.com)` with a link to <https://moneypuck.com/> wherever MoneyPuck values appear. Reference: [MoneyPuck — Download Data](https://moneypuck.com/data.htm), [About & How It Works](https://moneypuck.com/about.htm).
+
+### Natural Stat Trick
+
+- **Access:** Approved free account access key on `data.naturalstattrick.com` only. Do not crawl `www.naturalstattrick.com` or human-facing subdomains. Follow the [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php); the documented limits are 80 loads per 5 minutes and 180 loads per hour.
+- **Configuration:** Set `NATURALSTATTRICK_KEY` or point `NATURALSTATTRICK_KEY_FILE` / `--credentials-dir` at a local key file.
+- **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables. Shot-level and period-split capabilities are unavailable; Shot Lab must show the capability-unavailable state instead of substituting another provider.
+- **Attribution and terms:** Display `Natural Stat Trick (naturalstattrick.com)` with a link to <https://www.naturalstattrick.com/>. Retain table type, strength state, and settings. Reference: [Natural Stat Trick — Glossary](https://www.naturalstattrick.com/glossary.php?lines=), [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php).
+
+### onice.dev
+
+- **Access:** Free API plan only on `onice.dev/api/v1/` using a user-supplied key; never expose the key in the browser bundle. The free plan covers the newest two seasons with 3,000 credits per month, 100 credits per day, and 30 calls per minute. Do not request paid-plan-only endpoints such as shots, shifts, EDGE tracking, or same-day processed games. Free non-commercial CSV downloads are an optional offline fallback; do not mirror or redistribute files. Use is non-commercial under onice.dev’s terms.
+- **Configuration:** Set `ONICE_API_KEY` or point `ONICE_API_KEY_FILE` / `--credentials-dir` at a local key file.
+- **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables on the free plan; no shot-level or period-split capability. Show the capability-unavailable state on shot-level views and point users to a capable provider.
+- **Attribution and terms:** Display `Data: onice.dev` with a visible link to <https://onice.dev/> next to the numbers. State that values are onice.dev calculations from public NHL data, not official NHL statistics. Reference: [onice.dev — API documentation](https://onice.dev/docs/api/), [API plans and limits](https://onice.dev/developers/plans/), [Data downloads](https://onice.dev/data/), [Terms & Conditions](https://onice.dev/terms/).
+
+### Puck Nightly
+
+- **Access:** Published open datasets under CC BY 4.0 via hourly JSON at `https://pucknightly.com/api/open?part=<table>` or weekly CSV exports on GitHub/Hugging Face/Kaggle/Zenodo. Prefer weekly exports for bulk sync. No website scraping, site mirroring, or reuse of copyrighted visuals/logos/photos. Current-season open tables only.
+- **Configuration:** Public download; no API key or credential path required.
+- **Capabilities:** Full shot-level, team, skater, goalie, game-log, situation, and period-split coverage. Open exports include unblocked shots only; never fabricate xG for blocked attempts or shootouts.
+- **Attribution and terms:** Display `Source: Puck Nightly (pucknightly.com)` with a link to <https://pucknightly.com/> wherever values appear. Reference: [Puck Nightly — Methodology](https://pucknightly.com/methodology/), [Data license](https://pucknightly.com/data-license), [Terms of use](https://pucknightly.com/terms/).
+
+## Key handling and security
+
+- Never commit credentials, access keys, or credential files. `.env`, `.env.*`, `.secrets`, `.cache`, `dist`, and local key files are ignored; `.env.example` must contain placeholders only.
+- Do not prefix provider secrets with `VITE_`. Vite exposes `VITE_*` values to client code.
+- Status output and delivered `public/data/` snapshots must never contain credential values. The data sync resolves credentials only in its server-side process and passes them to adapters.
+- Do not paste keys, bearer tokens, or credential file contents into issues, pull requests, logs, screenshots, or chat. If a key is accidentally exposed, revoke/rotate it with the provider immediately.
+- Provider adapters must use only documented endpoints/downloads and must respect the provider’s rate limits, caching, and non-commercial terms.
+
+## Reporting data issues
+
+Open an issue in the [DataDeke issue tracker](https://github.com/lorenzomtz/datadeke/issues) and include:
+
+- Provider ID/display name, `modelVersion`, `syncedAt`, `snapshotDate`, and `season`.
+- The affected canonical entity (team abbreviation, game ID, player ID, or shot context) and whether the value came from the provider or from DataDeke-derived arithmetic.
+- What you observed versus what you expected, with a link to the provider’s published definition or terms when relevant.
+- For app bugs, the Page route (`#/overview`, `#/shot-lab`, etc.) and steps to reproduce.
+
+Do not include credentials, private account details, or large provider exports in an issue. Data values belong to the provider; if a provider changes its schema, access policy, or terms, note the source and date so the adapter can be updated or disabled with clear guidance instead of falling back to another source.

@@ -211,7 +211,7 @@ describe('syncLeagueData', () => {
         situation: true,
         periodSplits: true,
       },
-      attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+      attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
     });
     for (const record of [
       ...providerSnapshot.teams,
@@ -224,7 +224,7 @@ describe('syncLeagueData', () => {
         providerId: 'moneypuck',
         modelVersion: 'test-model-1.0',
         syncedAt: '2026-12-22T12:00:00.000Z',
-        attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+        attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
       });
     }
     expect(await exists(path.join(outputDir, 'providers', 'onice.json'))).toBe(false);

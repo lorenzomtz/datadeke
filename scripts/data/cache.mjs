@@ -87,18 +87,36 @@ export function createCache({
     });
   }
 
-  async function fetchJson(url, { headers = {} } = {}) {
+  async function fetchBody(
+    url,
+    {
+      kind,
+      accept,
+      headers = {},
+      readBody,
+      writeBody = (body) => body,
+      readCachedBody = (body) => body,
+      invalidBodyLabel = 'response',
+    },
+  ) {
+    const cachedRaw = refreshMode === 'force' ? null : await readCache(url);
+    const cached =
+      cachedRaw && (cachedRaw.kind ?? 'json') === kind ? cachedRaw : null;
+
     if (refreshMode === 'offline') {
-      const cached = await readCache(url);
       if (!cached) {
+        if (cachedRaw) {
+          throw new Error(
+            `Offline cache entry for ${url} has incompatible kind "${cachedRaw.kind ?? 'json'}" (expected "${kind}").`,
+          );
+        }
         throw new CacheMissError(url);
       }
-      return cached.body;
+      return readCachedBody(cached.body);
     }
 
-    const cached = refreshMode === 'auto' ? await readCache(url) : null;
     const requestHeaders = {
-      Accept: 'application/json',
+      Accept: accept,
       'User-Agent': 'DataDeke/0.1 (+https://github.com/lorenzomtz/datadeke)',
       ...headers,
     };
@@ -127,7 +145,7 @@ export function createCache({
         if (!cached) {
           throw new Error(`Received HTTP 304 without a cache entry for ${url}.`);
         }
-        return cached.body;
+        return readCachedBody(cached.body);
       }
 
       if ((response.status === 429 || response.status >= 500) && attempt < retryAttempts) {
@@ -153,17 +171,20 @@ export function createCache({
 
       let body;
       try {
-        body = await response.json();
+        body = await readBody(response);
       } catch (error) {
-        throw new Error(`Invalid JSON from ${url}: ${error.message}`, { cause: error });
+        throw new Error(`Invalid ${invalidBodyLabel} from ${url}: ${error.message}`, {
+          cause: error,
+        });
       }
 
       await writeCache(url, {
         url,
+        kind,
         etag: getHeader(response.headers, 'ETag'),
         lastModified: getHeader(response.headers, 'Last-Modified'),
         fetchedAt: now().toISOString(),
-        body,
+        body: writeBody(body),
       });
       return body;
     }
@@ -171,5 +192,43 @@ export function createCache({
     throw lastError ?? new Error(`Request failed for ${url}`);
   }
 
-  return { fetchJson, readCache, cacheFileForUrl: (url) => cacheFileForUrl(dir, url) };
+  async function fetchJson(url, { headers = {} } = {}) {
+    return fetchBody(url, {
+      kind: 'json',
+      accept: 'application/json',
+      headers,
+      readBody: (response) => response.json(),
+      invalidBodyLabel: 'JSON',
+    });
+  }
+
+  async function fetchText(url, { headers = {} } = {}) {
+    return fetchBody(url, {
+      kind: 'text',
+      accept: 'text/csv, text/plain, */*',
+      headers,
+      readBody: (response) => response.text(),
+      invalidBodyLabel: 'text response',
+    });
+  }
+
+  async function fetchBuffer(url, { headers = {} } = {}) {
+    return fetchBody(url, {
+      kind: 'binary',
+      accept: 'application/zip, application/octet-stream, */*',
+      headers,
+      readBody: async (response) => Buffer.from(await response.arrayBuffer()),
+      writeBody: (body) => body.toString('base64'),
+      readCachedBody: (body) => Buffer.from(body, 'base64'),
+      invalidBodyLabel: 'binary response',
+    });
+  }
+
+  return {
+    fetchJson,
+    fetchText,
+    fetchBuffer,
+    readCache,
+    cacheFileForUrl: (url) => cacheFileForUrl(dir, url),
+  };
 }

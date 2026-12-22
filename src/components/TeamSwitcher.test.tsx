@@ -31,7 +31,7 @@ const moneypuckMeta: ProviderMeta = {
     situation: true,
     periodSplits: true,
   },
-  attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+  attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
   href: 'providers/moneypuck.json',
 };
 
@@ -165,7 +165,7 @@ describe('TeamSwitcher', () => {
     });
     expect(within(mapleLeafs).getByText('xG 45%')).toBeTruthy();
 
-    expect(screen.getByRole('link', { name: 'MoneyPuck (moneypuck.com)' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
     expect(screen.getByText(/model money-model-1/).textContent).toContain('synced 2026-12-22');
     expect(screen.getByText(`League snapshot ${baseLeague.snapshotDate}`)).toBeTruthy();
     expect(screen.getByText('xG 60%')).toBeTruthy();
@@ -334,7 +334,7 @@ describe('TeamSwitcher', () => {
     await waitFor(() =>
       expect(screen.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share 60%/ })).toBeTruthy(),
     );
-    expect(screen.getByRole('link', { name: 'MoneyPuck (moneypuck.com)' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
 
     model = 'pucknightly';
     view.rerender(<Wrapper />);

@@ -199,6 +199,8 @@ export interface ProviderGameRecord extends ProviderValueMetadata {
   xgAway?: number;
   goalsHome?: number;
   goalsAway?: number;
+  shotsOnGoalHome?: number;
+  shotsOnGoalAway?: number;
   [metric: string]: unknown;
 }
 
@@ -218,16 +220,31 @@ export interface ProviderPlayerRecord extends ProviderValueMetadata {
 }
 
 export interface Shot extends ProviderValueMetadata {
+  shotId?: number;
   gameId: number;
   teamAbbrev: string;
+  opponentTeamAbbrev?: string;
   playerId?: number;
   period?: number;
+  timeSeconds?: number;
   xg: number;
   distanceFeet?: number;
+  shotDistance?: number;
   onGoal?: boolean;
   goal?: boolean;
+  outcome?: 'goal' | 'shot-on-goal' | 'miss';
+  shotType?: string | null;
+  strength?: string;
+  situation?: '5on5' | '5on4' | '4on5' | 'other';
+  emptyNet?: boolean;
   goalieId?: number;
   goalieInNet?: boolean;
+  xCord?: number;
+  yCord?: number;
+  xCordAdjusted?: number;
+  yCordAdjusted?: number;
+  arenaAdjustedXCord?: number;
+  arenaAdjustedYCord?: number;
   [metric: string]: unknown;
 }
 

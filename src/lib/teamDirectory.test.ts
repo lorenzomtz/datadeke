@@ -31,7 +31,7 @@ function providerMeta(overrides: Partial<ProviderMeta> = {}): ProviderMeta {
       situation: true,
       periodSplits: true,
     },
-    attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+    attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
     href: 'providers/moneypuck.json',
     ...overrides,
   };
@@ -53,7 +53,7 @@ function providerSnapshot(records: ProviderTeamRecord[]): ProviderSnapshot {
       situation: true,
       periodSplits: true,
     },
-    attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+    attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
     teams: records,
     games: [],
     skaters: [],

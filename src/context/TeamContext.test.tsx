@@ -35,7 +35,7 @@ const moneypuckMeta: ProviderMeta = {
     situation: true,
     periodSplits: true,
   },
-  attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+  attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
   href: 'providers/moneypuck.json',
 };
 

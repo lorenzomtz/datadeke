@@ -54,6 +54,9 @@ export interface ProviderConfig {
   concurrency?: number;
   credentialPath?: string | null;
   env?: Readonly<Record<string, string | undefined>>;
+  fetchImpl?: typeof fetch;
+  logger?: Pick<Console, 'info' | 'warn' | 'error'>;
+  now?: () => Date;
 }
 
 export interface ProviderSnapshot {

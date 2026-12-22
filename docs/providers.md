@@ -8,7 +8,7 @@ The canonical metadata lives in the Provider registry (`src/lib/providerRegistry
 
 | Provider | Provider ID | Access tier | Required local setup | Capabilities | Coverage | Exact attribution |
 | --- | --- | --- | --- | --- | --- | --- |
-| [MoneyPuck](https://moneypuck.com/) | `moneypuck` | `public-download` | None (default model) | `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, `periodSplits` | All 32 teams; current season and listed historical public downloads | `MoneyPuck (moneypuck.com)` linking to [moneypuck.com](https://moneypuck.com/) |
+| [MoneyPuck](https://moneypuck.com/) | `moneypuck` | `public-download` | None (default model) | `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, `periodSplits` | All 32 teams; current season and listed historical public downloads | `xG data: MoneyPuck.com` linking to [moneypuck.com](https://moneypuck.com/) |
 | [Natural Stat Trick](https://www.naturalstattrick.com/) | `naturalstattrick` | `key-required` | Approved free key via `NATURALSTATTRICK_KEY`, `NATURALSTATTRICK_KEY_FILE`, or `--credentials-dir` (`naturalstattrick.key`) | `team`, `skater`, `goalie`, `gameLog`, `situation`; no `shotLevel`, no `periodSplits` | All 32 teams; supported aggregate tables and current season | `Natural Stat Trick (naturalstattrick.com)` linking to [naturalstattrick.com](https://www.naturalstattrick.com/) |
 | [onice.dev](https://onice.dev/) | `onice` | `key-required` | Free API key via `ONICE_API_KEY`, `ONICE_API_KEY_FILE`, or `--credentials-dir` (`onice.key`) | `team`, `skater`, `goalie`, `gameLog`, `situation`; no `shotLevel`, no `periodSplits` | All 32 teams; newest two seasons on the free API plan | `Data: onice.dev` linking to [onice.dev](https://onice.dev/) |
 | [Puck Nightly](https://pucknightly.com/) | `pucknightly` | `public-download` | None | `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, `periodSplits` | All 32 teams; current-season open tables | `Source: Puck Nightly (pucknightly.com)` linking to [pucknightly.com](https://pucknightly.com/) |
@@ -64,7 +64,7 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - If a key-required provider is `unconfigured`, set its documented environment variable in `.env.local` or an ignored credential file, then run `pnpm data --status` again.
 - If a provider reports a missing, rejected, or rate-limited key during sync, it is recorded as unavailable with an actionable reason. DataDeke never falls back to scraping a human-facing page or to another provider’s values.
-- Provider adapter implementations are tracked separately: MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12). Until an adapter is present, enabled providers are still reported as unavailable by `pnpm data` with the reason `Provider adapter for <providerId> is not implemented yet.`
+- Provider adapter implementations: MoneyPuck (#9) is implemented; Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12) remain. Until an adapter is present, enabled providers are still reported as unavailable by `pnpm data` with the reason `Provider adapter for <providerId> is not implemented yet.`
 
 ## Provider access rules and attribution
 
@@ -72,8 +72,9 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - **Access:** Listed public downloads only from MoneyPuck; no unapproved scraping of other pages or unlisted files. Free for non-commercial and ad-hoc journalistic use with clear credit.
 - **Configuration:** Public download; no API key or credential path required. Default model when enabled.
+- **Adapter:** `scripts/data/adapters/moneypuck.mjs` requests the listed current-season downloads only: `teams.csv`, `skaters.csv`, and `goalies.csv` from `moneypuck.com/moneypuck/playerData/seasonSummary/<startYear>/regular/`; `all_teams.csv` from the Game By Game Level Data link, filtered to current-season Team Level/all-situation rows; and `shots_<startYear>.zip` from the Shot Data links. It normalizes all 32 teams, skaters, goalies, games, and unblocked shots (coordinates/arena-adjusted coordinates, outcome, shot type, period/time, strength/situation, shooter, goalie, team/opponent, and MoneyPuck xG) and records model version `moneypuck-xg-<startYear>-<endYear>` plus the sync timestamp. MoneyPuck shot files exclude blocked attempts; any blocked row is omitted rather than assigned synthetic xG. Missing files, schema/column drift, season mismatches, and partial seasons fail with clear errors.
 - **Capabilities:** Full shot-level, team, skater, goalie, game-log, situation, and period-split coverage. Public play-by-play data cannot see passes, screens, rush type, or goalie positioning.
-- **Attribution and terms:** Display `MoneyPuck (moneypuck.com)` with a link to <https://moneypuck.com/> wherever MoneyPuck values appear. Reference: [MoneyPuck — Download Data](https://moneypuck.com/data.htm), [About & How It Works](https://moneypuck.com/about.htm).
+- **Attribution and terms:** Display `xG data: MoneyPuck.com` with a link to <https://moneypuck.com/> and the sync date wherever MoneyPuck values appear. Reference: [MoneyPuck — Download Data](https://moneypuck.com/data.htm), [About & How It Works](https://moneypuck.com/about.htm).
 
 ### Natural Stat Trick
 

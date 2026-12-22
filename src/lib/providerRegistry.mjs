@@ -83,7 +83,7 @@ const PROVIDER_DEFINITIONS = {
       url: 'https://moneypuck.com/about.htm',
     },
     attribution: {
-      label: 'MoneyPuck (moneypuck.com)',
+      label: 'xG data: MoneyPuck.com',
       url: 'https://moneypuck.com/',
       termsUrl: 'https://moneypuck.com/about.htm',
     },

@@ -38,7 +38,7 @@ describe('public model provider definitions', () => {
       displayName: 'MoneyPuck',
       accessTier: 'public-download',
       attribution: {
-        label: 'MoneyPuck (moneypuck.com)',
+        label: 'xG data: MoneyPuck.com',
         url: 'https://moneypuck.com/',
         termsUrl: 'https://moneypuck.com/about.htm',
       },

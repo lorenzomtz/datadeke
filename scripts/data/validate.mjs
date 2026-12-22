@@ -550,20 +550,21 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
             errors.push(`${recordPath}.teamAbbrev references unknown team "${record.teamAbbrev}".`);
           }
         } else if (arrayKey === 'skaters' || arrayKey === 'goalies') {
-          const player = playersById.get(record.playerId);
-          if (!isInteger(record.playerId) || !player) {
-            errors.push(`${recordPath}.playerId must reference a canonical player.`);
+          if (!isInteger(record.playerId) || record.playerId <= 0) {
+            errors.push(`${recordPath}.playerId must be a positive integer.`);
+          } else if (seenIds.has(record.playerId)) {
+            errors.push(`${recordPath}.playerId duplicates player ${record.playerId}.`);
           } else {
-            if (seenIds.has(record.playerId)) {
-              errors.push(`${recordPath}.playerId duplicates player ${record.playerId}.`);
-            }
             seenIds.add(record.playerId);
-            if (!teamByAbbrev.has(record.teamAbbrev)) {
-              errors.push(`${recordPath}.teamAbbrev references unknown team "${record.teamAbbrev}".`);
-            }
-            if (record.teamAbbrev !== player.teamAbbrev) {
-              errors.push(`${recordPath}.teamAbbrev must match player team.`);
-            }
+          }
+          if (!teamByAbbrev.has(record.teamAbbrev)) {
+            errors.push(`${recordPath}.teamAbbrev references unknown team "${record.teamAbbrev}".`);
+          }
+          // Provider season summaries can include participants beyond the current
+          // active NHL roster (call-ups, traded players) and a player's season
+          // summary team can differ from their current roster team.
+          const player = playersById.get(record.playerId);
+          if (player) {
             if (arrayKey === 'skaters' && player.positionGroup === 'goalie') {
               errors.push(`${recordPath}.playerId must reference a skater.`);
             }
@@ -581,8 +582,11 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
           if (!isFiniteNumber(record.xg) || record.xg < 0) {
             errors.push(`${recordPath}.xg must be a non-negative finite number.`);
           }
-          if (record.playerId !== undefined && !playersById.has(record.playerId)) {
-            errors.push(`${recordPath}.playerId must reference a canonical player.`);
+          if (
+            record.playerId !== undefined &&
+            (!isInteger(record.playerId) || record.playerId <= 0)
+          ) {
+            errors.push(`${recordPath}.playerId must be a positive integer when present.`);
           }
         }
       });

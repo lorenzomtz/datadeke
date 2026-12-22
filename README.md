@@ -9,10 +9,11 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
 > (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
 > template and linkage workflow (#41–#43), developer documentation (#7), responsive browser smoke checks
-> (#39), the league-wide team switcher (#4), and the derived-analytics and provenance layer (#6). Overview
-> is live, Model Hub includes the live formula and provenance reference, and Shot Lab, Players, and
-> Standings are Placeholder Pages. Provider adapters (#9–#12) and the analysis Page milestones remain.
-> Track work in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
+> (#39), the league-wide team switcher (#4), the derived-analytics and provenance layer (#6), and the
+> MoneyPuck default provider adapter (#9). Overview is live, Model Hub includes the live formula and
+> provenance reference, and Shot Lab, Players, and Standings are Placeholder Pages. Provider adapters
+> (#10–#12) and the analysis Page milestones remain. Track work in
+> [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
 
@@ -45,9 +46,11 @@ pnpm data --status           # Provider status without secrets
 pnpm data                    # fetch, validate, and deliver the all-32-team snapshot to public/data/
 ```
 
-The default `pnpm data` run fetches league data and writes the split snapshot under `public/data/`. Provider
-adapters are tracked in #9–#12; until they land, enabled providers are recorded as unavailable with an
-explicit reason. No credentials are required to run the app or the league sync.
+The default `pnpm data` run fetches league data, runs the enabled provider adapters, and writes the split
+snapshot under `public/data/`. MoneyPuck (#9) is implemented and uses only its listed current-season public
+downloads; Natural Stat Trick, onice.dev, and Puck Nightly adapters are tracked in #10–#12 and are recorded
+as unavailable with an explicit reason until they land. No credentials are required to run the app or the
+default MoneyPuck sync.
 
 Other commands:
 
@@ -104,7 +107,7 @@ paths. Paid or subscription-gated providers, unapproved scraping, and credential
 
 | Provider | Access tier | Local setup | Capabilities | Required attribution |
 | --- | --- | --- | --- | --- |
-| [MoneyPuck](https://moneypuck.com/) | `public-download` | None; default model | Full shot-level, team, skater, goalie, game log, situation, period splits | `MoneyPuck (moneypuck.com)` |
+| [MoneyPuck](https://moneypuck.com/) | `public-download` | None; default model | Full shot-level, team, skater, goalie, game log, situation, period splits | `xG data: MoneyPuck.com` |
 | [Natural Stat Trick](https://www.naturalstattrick.com/) | `key-required` | Approved free key via `NATURALSTATTRICK_KEY` or key file | Aggregate team/skater/goalie, game log, situation; no shot-level or period splits | `Natural Stat Trick (naturalstattrick.com)` |
 | [onice.dev](https://onice.dev/) | `key-required` | Free API key via `ONICE_API_KEY` or key file | Aggregate team/skater/goalie, game log, situation; no shot-level or period splits | `Data: onice.dev` |
 | [Puck Nightly](https://pucknightly.com/) | `public-download` | None | Full shot-level, team, skater, goalie, game log, situation, period splits | `Source: Puck Nightly (pucknightly.com)` |
@@ -237,6 +240,8 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 ├── scripts/
 │   ├── sync-data.mjs                 # `pnpm data` CLI
 │   └── data/                         # config, Provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
+│       └── adapters/
+│           └── moneypuck.mjs         # MoneyPuck public-download provider adapter (#9)
 ├── src/
 │   ├── App.tsx                       # hash Route state + Page rendering
 │   ├── main.tsx                      # React entry
@@ -282,9 +287,9 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
    (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), the league-wide team switcher
    (#4), and the derived-analytics layer (#6) are complete.
-2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) is complete.
-   Provider adapters (#9–#12), active-model selector and Capability gating (#13), Model Hub (#14), and
-   cross-model comparison (#15) remain.
+2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) and the MoneyPuck
+   default adapter (#9) are complete. Provider adapters (#10–#12), active-model selector and Capability
+   gating (#13), Model Hub (#14), and cross-model comparison (#15) remain.
 3. **M3 — Overview** — Planned: team header/KPIs, trend chart, finishing leaders, shot-map preview,
    goaltending, and recent form.
 4. **M4 — Shot Lab** — Planned: filters, D3 rink, xG heat map, summary metrics, period chart, top shooters,

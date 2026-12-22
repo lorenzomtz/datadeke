@@ -38,7 +38,7 @@ const META = {
   providerId: 'moneypuck' as const,
   modelVersion: 'model-2026.1',
   syncedAt: '2026-12-22T12:00:00.000Z',
-  attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+  attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
 };
 
 const ALL_CAPABILITIES = {
@@ -928,7 +928,7 @@ describe('provider fixture integration', () => {
       providerId: 'moneypuck',
       modelVersion: 'published',
       syncedAt: '2026-12-22T12:00:00.000Z',
-      attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+      attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
     });
     expect(fullTeam.metrics.xgFor).toMatchObject({ value: 10, provenance: 'provider' });
     expect(fullTeam.metrics.attempts).toMatchObject({ value: 1, provenance: 'derived' });

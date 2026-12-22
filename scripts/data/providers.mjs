@@ -221,6 +221,9 @@ export async function loadProviderSnapshots({
         concurrency,
         rateLimitPerMinute,
         credentialPath: credentialPaths[providerId] ?? null,
+        fetchImpl,
+        logger,
+        now,
       };
       result = await provider.sync(providerConfig);
     } catch (error) {

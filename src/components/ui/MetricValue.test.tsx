@@ -7,7 +7,7 @@ const META = {
   providerId: 'moneypuck' as const,
   modelVersion: 'model-2026.1',
   syncedAt: '2026-12-22T12:00:00.000Z',
-  attribution: { text: 'MoneyPuck (moneypuck.com)', url: 'https://moneypuck.com/' },
+  attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
 };
 
 function result<T>(overrides: Partial<MetricResult<T>> = {}): MetricResult<T> {
@@ -38,9 +38,9 @@ describe('MetricValue', () => {
     expect(screen.getByText('60%')).toBeTruthy();
     expect(screen.getByText('derived')).toBeTruthy();
     expect(screen.getByText('60%').getAttribute('title')).toMatch(
-      /moneypuck · model model-2026\.1 · synced 2026-12-22 · MoneyPuck \(moneypuck\.com\)/,
+      /moneypuck · model model-2026\.1 · synced 2026-12-22 · xG data: MoneyPuck\.com/,
     );
-    const credit = screen.getByRole('link', { name: /MoneyPuck \(moneypuck\.com\)/ });
+    const credit = screen.getByRole('link', { name: /xG data: MoneyPuck\.com/ });
     expect(credit.getAttribute('href')).toBe('https://moneypuck.com/');
     expect(credit.parentElement?.textContent).toContain('model model-2026.1 · synced 2026-12-22');
   });

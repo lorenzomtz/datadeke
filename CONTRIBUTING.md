@@ -66,7 +66,7 @@ Adapters live at `scripts/data/adapters/{providerId}.mjs` and are loaded by `scr
 // scripts/data/adapters/{providerId}.mjs
 export async function sync(config) {
   // config: providerId, season, cacheDir, refreshMode, env,
-  // concurrency, rateLimitPerMinute, credentialPath
+  // concurrency, rateLimitPerMinute, credentialPath, fetchImpl, logger, now
   if (!config.env.PROVIDER_KEY) {
     return {
       status: 'unavailable',
@@ -101,7 +101,7 @@ export async function sync(config) {
 }
 ```
 
-The legacy `fetchSnapshot(context)` export shape is also accepted, where context contains the same ProviderConfig fields plus `now`, `fetchImpl`, `logger`, and `config`.
+The legacy `fetchSnapshot(context)` export shape is also accepted, where context contains the same ProviderConfig fields plus `config`.
 
 Adapter requirements:
 
@@ -110,7 +110,7 @@ Adapter requirements:
 - Return `{ status: 'unavailable', reason }` with actionable guidance for missing/invalid credentials, rate limits, plan restrictions, or incomplete provider data. Never scrape, bypass limits, or substitute another provider’s values.
 - Do not invent xG for blocked attempts or missing fields. Preserve provider-published values and metadata; the pipeline stamps `providerId`, `modelVersion`, `syncedAt`, and `attribution` onto every record and rejects mismatches.
 - Read credentials from `config.env` or `config.credentialPath`; never log them, write them to cache, or expose them to client output.
-- Respect provider caching, concurrency, and rate-limit limits. Use the configured `concurrency` and `rateLimitPerMinute` rather than unbounded parallel requests.
+- Respect provider caching, concurrency, and rate-limit limits. Use `createCache` from `scripts/data/cache.mjs` (`fetchJson`, `fetchText`, `fetchBuffer`) with the configured `cacheDir`/`refreshMode`, and respect `concurrency` and `rateLimitPerMinute` rather than unbounded parallel requests.
 - Never fit, train, tune, or blend a model. Only map and normalize the provider’s published values.
 
 ### 3. Provider references
@@ -140,7 +140,7 @@ Provider outputs remain attributed to their creators. Keep these exact credit la
 
 | Provider | Required credit |
 | --- | --- |
-| MoneyPuck | `MoneyPuck (moneypuck.com)` with link to <https://moneypuck.com/> |
+| MoneyPuck | `xG data: MoneyPuck.com` with link to <https://moneypuck.com/> |
 | Natural Stat Trick | `Natural Stat Trick (naturalstattrick.com)` with link to <https://www.naturalstattrick.com/> |
 | onice.dev | `Data: onice.dev` with link to <https://onice.dev/> |
 | Puck Nightly | `Source: Puck Nightly (pucknightly.com)` with link to <https://pucknightly.com/> |

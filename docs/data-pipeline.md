@@ -114,7 +114,7 @@ TypeScript definitions live in `src/types/data.ts`.
 - **SkaterSeason / GoalieSeason** — regular-season NHL counting and rate stats.
 - **ProviderMeta** — configured provider status, model version, sync time, capabilities, attribution, and file href.
 - **ProviderSnapshot** — provider-isolated xG records: `teams`, `games`, `skaters`, `goalies`, and optional `shots`. Every record carries `providerId`, `modelVersion`, `syncedAt`, and `attribution`. Optional normalized fields used by the derived-analytics layer are documented in [Derived Analytics and Provenance](derived-analytics.md#provider-input-fields).
-- **Shot** — shot-level provider xG record with metadata and non-negative finite `xg`, plus optional normalized `period`, `distanceFeet`, `onGoal`, `goal`, `goalieId`, and `goalieInNet` context.
+- **Shot** — shot-level provider xG record with metadata and non-negative finite `xg`, plus optional normalized `shotId`, `period`, `timeSeconds`, `distanceFeet`, `shotDistance`, `onGoal`, `goal`, `outcome`, `shotType`, `strength`, `situation`, `emptyNet`, `goalieId`, `goalieInNet`, `xCord`, `yCord`, `xCordAdjusted`, `yCordAdjusted`, `arenaAdjustedXCord`, `arenaAdjustedYCord`, `teamAbbrev`, and `opponentTeamAbbrev` context.
 
 Values from different providers and model versions are never averaged or merged into one field.
 
@@ -137,7 +137,7 @@ public/data/
 
 ## Provider adapter contract
 
-Adapters live at `scripts/data/adapters/{providerId}.mjs` and provide the registry's `XgProvider.sync(config)` contract, where `ProviderConfig` includes `providerId`, `season`, `cacheDir`, `refreshMode`, `env`, `concurrency`, `rateLimitPerMinute`, and `credentialPath`. Adapters can export `sync(config)` directly (canonical) or the legacy `fetchSnapshot(context)` shape, where context includes those fields plus `now`, `fetchImpl`, `logger`, and `config`. Built-in definitions without an adapter return an explicit unavailable reason.
+Adapters live at `scripts/data/adapters/{providerId}.mjs` and provide the registry's `XgProvider.sync(config)` contract, where `ProviderConfig` includes `providerId`, `season`, `cacheDir`, `refreshMode`, `env`, `concurrency`, `rateLimitPerMinute`, and `credentialPath`, plus optional `fetchImpl`, `logger`, and `now` for cached/download behavior and deterministic tests. Adapters can export `sync(config)` directly (canonical) or the legacy `fetchSnapshot(context)` shape, where context includes those fields plus `config`. Built-in definitions without an adapter return an explicit unavailable reason.
 
 An adapter returns either:
 
@@ -150,10 +150,24 @@ Registry metadata and required attribution:
 
 | Provider | Access tier | Capabilities | Attribution | Methodology / terms |
 | --- | --- | --- | --- | --- |
-| MoneyPuck | `public-download` | all flags | `MoneyPuck (moneypuck.com)` | [About](https://moneypuck.com/about.htm) |
+| MoneyPuck | `public-download` | all flags | `xG data: MoneyPuck.com` | [About](https://moneypuck.com/about.htm) |
 | Natural Stat Trick | `key-required` | aggregate + game log + situation (no shots/period splits) | `Natural Stat Trick (naturalstattrick.com)` | [Glossary](https://www.naturalstattrick.com/glossary.php?lines=) · [Policy](https://www.naturalstattrick.com/scraping.php) |
 | onice.dev | `key-required` | aggregate + game log + situation (no shots/period splits) | `Data: onice.dev` | [API docs](https://onice.dev/docs/api/) · [Terms](https://onice.dev/terms/) |
 | Puck Nightly | `public-download` | all flags | `Source: Puck Nightly (pucknightly.com)` | [Methodology](https://pucknightly.com/methodology/) · [Terms](https://pucknightly.com/terms/) |
+
+### MoneyPuck adapter
+
+`scripts/data/adapters/moneypuck.mjs` is the implemented default provider adapter. It requests only listed current-season MoneyPuck downloads through the shared cache (supporting `auto`, `force`, and `offline` refresh modes):
+
+- Season summaries: `https://moneypuck.com/moneypuck/playerData/seasonSummary/<startYear>/regular/teams.csv`, `skaters.csv`, and `goalies.csv`, filtered to `situation=all` rows.
+- Game-by-game team data: `https://moneypuck.com/moneypuck/playerData/careers/gameByGame/all_teams.csv`, filtered to current-season `position=Team Level` and `situation=all` rows; two rows per game (HOME/AWAY) normalize into one `ProviderGameRecord`.
+- Shot data: `https://peter-tanner.com/moneypuck/downloads/shots_<startYear>.zip`, normalized to canonical shots. MoneyPuck's current-shot `game_id` form (for example `20001`) maps to the canonical NHL game id (`2026020001` for the matching season) and is cross-checked against the game file.
+
+Normalized records preserve MoneyPuck's published values and stamp provider metadata through the normal pipeline: teams map `xGoalsFor`, `xGoalsAgainst`, `goalsFor`, `goalsAgainst`, `iceTime` → `toiSeconds`, `shotAttemptsFor` → `attempts`, and `shotsOnGoalFor` → `shotsOnGoal`; skaters map `I_F_xGoals` → `xg`, `I_F_goals` → `goals`, `icetime` → `toiSeconds`, `I_F_shotAttempts` → `attempts`, and `I_F_shotsOnGoal` → `shotsOnGoal`; goalies map `xGoals` → `xg`, `goals` → `goals`, `icetime` → `toiSeconds`, `unblocked_shot_attempts` → `attempts`, and `ongoal` → `shotsOnGoal`. Goalie GSAx is left to the derived-analytics layer rather than invented from provider fields.
+
+Each shot preserves `shotId`, `timeSeconds`, `outcome` (`goal`, `shot-on-goal`, or `miss`), `shotType`, raw and adjusted coordinates (`xCord`, `yCord`, `xCordAdjusted`, `yCordAdjusted`, `arenaAdjustedXCord`, `arenaAdjustedYCord`), `distanceFeet` (`arenaAdjustedShotDistance`), `shotDistance`, `onGoal`, `goal`, `emptyNet`, `goalieInNet`, `goalieId` when a goalie is in net, `strength` (for example `5v5`, `5v4`), `situation` (`5on5`, `5on4`, `4on5`, or `other`), shooter `playerId`, `teamAbbrev`, and `opponentTeamAbbrev`. The adapter records `modelVersion` as `moneypuck-xg-<startYear>-<endYear>` and returns the sync timestamp and `xG data: MoneyPuck.com` attribution.
+
+MoneyPuck shot files exclude blocked attempts. If an upstream row reports `BLOCKED`, the adapter omits it instead of assigning synthetic xG. Required-column checks, strict numeric/season validation, game/team cross-checks, and 32-team coverage checks fail clearly on missing files, schema drift, or partial seasons.
 
 ## Validation
 
@@ -163,5 +177,5 @@ Validation runs before delivery and fails with `DataValidationError` listing eve
 - 32 unique standings rows matching teams and the snapshot date;
 - unique regular-season games with valid dates, known teams, non-negative scores, at least 82 games per team, and identical duplicate schedules (conflicting duplicate game metadata fails);
 - active players with known teams, unique ids, position groups, at least one active skater and goalie per team, initials fallback when headshots are null, matching season stats, and at least one skater and goalie stat line per team;
-- provider metadata/snapshot consistency, supported provider IDs, available providers exposing at least one capability with non-empty matching record arrays, unique team/game/player record ids, canonical references, finite non-negative xG/expected-goals metrics at any nesting depth, finite (possibly negative) `goalsAboveExpected` / `goalsSavedAboveExpected` / `gsaa` / `gsax` fields, and complete metadata on every record;
+- provider metadata/snapshot consistency, supported provider IDs, available providers exposing at least one capability with non-empty matching record arrays, unique provider team/game record ids, positive unique provider player record ids (season participants may extend beyond the current active roster), canonical team/game references, finite non-negative xG/expected-goals metrics at any nesting depth, finite (possibly negative) `goalsAboveExpected` / `goalsSavedAboveExpected` / `gsaa` / `gsax` fields, and complete metadata on every record;
 - count totals matching the arrays.

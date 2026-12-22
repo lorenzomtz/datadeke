@@ -100,11 +100,11 @@ pnpm data --cache-dir=.cache/nhl --output-dir=public/data
 pnpm data --help
 ```
 
-With the current foundation, no provider adapter modules exist yet. A default sync still fetches and validates the all-32-team NHL snapshot, records enabled providers in `manifest.json` and `league.json` with an explicit unavailable reason, and writes no provider payload files. Provider adapters are tracked in issues #9–#12.
+With the current foundation, MoneyPuck (#9) is implemented from its listed current-season public downloads and runs as the default provider when enabled. Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12) adapter modules are still tracked; until they land, those enabled providers are recorded in `manifest.json` and `league.json` with an explicit unavailable reason and write no provider payload files.
 
 ### Cache and reset options
 
-Raw NHL responses are cached one file per URL under `.cache/nhl/` by default. Cache entries include ETag, Last-Modified, fetch time, and body.
+Raw NHL responses and provider downloads are cached one file per URL under `.cache/nhl/` by default. Cache entries include ETag, Last-Modified, fetch time, and body; JSON, text/CSV, and binary ZIP responses all support conditional reuse and offline reads.
 
 - `--refresh=auto` (default) sends conditional requests and reuses cached bodies on `304`.
 - `--refresh=force` ignores cached validators and overwrites cache entries.

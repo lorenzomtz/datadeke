@@ -133,6 +133,29 @@ describe('validateLeagueSnapshot', () => {
     );
   });
 
+  it('accepts provider season participants beyond the current active roster', () => {
+    const snapshot = createValidSnapshot();
+    const provider = snapshot.providerSnapshots.moneypuck;
+    provider.skaters.push({
+      ...provider.skaters[0],
+      playerId: 99_999_999,
+      teamAbbrev: 'EDM',
+    });
+    provider.goalies.push({
+      ...provider.goalies[0],
+      playerId: 99_999_998,
+      teamAbbrev: 'EDM',
+    });
+    provider.shots.push({
+      ...provider.shots[0],
+      playerId: 99_999_999,
+    });
+    // Traded players can carry a different season summary team than their current roster team.
+    provider.skaters[0].teamAbbrev = 'EDM';
+
+    expect(validateLeagueSnapshot(snapshot)).toBe(snapshot);
+  });
+
   it('rejects truncated regular-season schedules', () => {
     const snapshot = createValidSnapshot();
     const gameIndex = snapshot.games.findIndex(

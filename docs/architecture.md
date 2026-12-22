@@ -8,7 +8,7 @@ DataDeke consumes public expected-goals models. It does not fit, train, tune, ca
 
 ```text
 index.html
-  └─ src/main.tsx                 # React entry, local font imports, global styles
+  └─ src/main.tsx                 # React entry (shared styles imported from src/styles/entry.ts)
        └─ App.tsx                 # hash Route state, Page metadata, scroll reset
             ├─ AppShell           # sidebar/mobile nav, top bar slots, footer
             └─ Page component

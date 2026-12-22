@@ -115,7 +115,7 @@ Raw NHL responses are cached one file per URL under `.cache/nhl/` by default. Ca
 ## Assets and build output
 
 - Static public assets live in `public/`: branding files (`favicon.svg`, `og-image.png`, `site.webmanifest`) and the generated `public/data/` snapshot.
-- Fonts (Barlow Condensed, DM Sans, JetBrains Mono) are bundled locally through `@fontsource/*` imports in `src/main.tsx`; the app does not depend on a remote font CDN.
+- Fonts (Barlow Condensed, DM Sans, JetBrains Mono) are bundled locally through `@fontsource/*` imports in `src/styles/entry.ts`, shared by the app and design-system preview entries; the app does not depend on a remote font CDN.
 - Design tokens and primitive styles live in `src/styles/` and `src/components/ui/`; see [Design System](design-system.md).
 - Production builds write to `dist/`, which is ignored by Git. Preview a build with `pnpm preview`.
 - Vite’s HTML transform resolves `%DD_*%` metadata placeholders from `src/lib/pageMeta.ts` at build time. Unknown placeholders fail the build.

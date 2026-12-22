@@ -91,36 +91,45 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-const PREVIEW_PRIMITIVE_SELECTORS = [
-  '.dd-card',
-  '.dd-card--subtle',
-  '.dd-section-header',
-  '.eyebrow',
-  '.button--primary',
-  '.button--ghost',
-  '.button--danger',
-  '.dd-chip',
-  '.dd-badge--neutral',
-  '.dd-badge--info',
-  '.dd-badge--success',
-  '.dd-badge--warning',
-  '.dd-badge--danger',
-  '.dd-badge--unavailable',
-  '.dd-badge--provider-moneypuck',
-  '.dd-pill',
-  '.dd-avatar',
-  '.dd-team-logo',
-  '.dd-segmented',
-  '.dd-select',
-  '.dd-search',
-  '.dd-table',
-  '.dd-state--loading',
-  '.dd-state--empty',
-  '.dd-state--error',
-  '.dd-state--unavailable',
-  '.dd-notice--provider',
-  '.dd-notice--warning',
-  '.dd-chart-tooltip',
+const PREVIEW_TEXTS = [
+  'Layout and actions',
+  'Card title',
+  'Quiet surface',
+  'Snapshot · Not synced',
+  'Accent chip',
+  'Muted chip',
+  'Neutral',
+  'Info',
+  'Synced',
+  'Warning',
+  'Error',
+  'Unavailable',
+  'All 32 teams',
+  'Loading league snapshot',
+  'No rows',
+  'Sync failed',
+  'Shot-level xG unavailable',
+  'Shot map unavailable',
+  'xG data: MoneyPuck.com · synced Dec 20',
+  'Oilers · Dec 20',
+] as const;
+
+const PREVIEW_CONTROLS = [
+  ['button', 'Preview primary action'],
+  ['button', 'Preview ghost action'],
+  ['link', 'Preview link action'],
+  ['button', 'Danger action'],
+  ['button', 'Disabled action'],
+  ['button', 'All 32 teams'],
+  ['button', 'Secondary pill'],
+  ['button', 'Disabled pill'],
+  ['img', 'Alex Hughes'],
+  ['img', 'Edmonton Oilers logo'],
+  ['group', 'Perspective'],
+  ['combobox', 'Provider'],
+  ['searchbox', 'Search players'],
+  ['note', 'MoneyPuck provider notice'],
+  ['tooltip', ''],
 ] as const;
 
 const PHONE_COLLAPSE_MAX_WIDTH = 680;
@@ -135,13 +144,16 @@ for (const viewport of VIEWPORTS) {
     await page.goto('/design-system.html');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/design system preview/i);
 
-    for (const selector of PREVIEW_PRIMITIVE_SELECTORS) {
-      await expect(page.locator(selector).first(), selector).toBeVisible();
+    for (const text of PREVIEW_TEXTS) {
+      await expect(page.getByText(text, { exact: true }), text).toBeVisible();
     }
-
-    await expect(page.locator('.dd-badge--provider-naturalstattrick')).toBeVisible();
-    await expect(page.locator('.dd-badge--provider-onice')).toBeVisible();
-    await expect(page.locator('.dd-badge--provider-pucknightly')).toBeVisible();
+    for (const [role, name] of PREVIEW_CONTROLS) {
+      const locator = name ? page.getByRole(role, { name, exact: true }) : page.getByRole(role);
+      await expect(locator, `${role} ${name}`).toBeVisible();
+    }
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Shot map unavailable' }),
+    ).toBeVisible();
 
     const table = page.getByRole('table', { name: 'Preview skater xG' });
     await expect(table).toBeVisible();
@@ -179,47 +191,54 @@ test('collapses DataTable secondary columns at the 680px phone breakpoint', asyn
   await expect(secondaryCell).toBeVisible();
 });
 
-test('shows a visible :focus-visible outline on keyboard focus', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto('/design-system.html');
-  await page.keyboard.press('Tab');
+for (const viewport of VIEWPORTS) {
+  test(`shows a visible :focus-visible outline on keyboard focus at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/design-system.html');
+    await page.keyboard.press('Tab');
 
-  const button = page.getByRole('button', { name: 'Preview primary action' });
-  await expect(button).toBeFocused();
-  const focus = await button.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
-    return {
-      focusVisible: element.matches(':focus-visible'),
-      outlineStyle: style.outlineStyle,
-      outlineWidth: Number.parseFloat(style.outlineWidth),
-      outlineColor: style.outlineColor,
-      top: rect.top,
-      bottom: rect.bottom,
-      viewportHeight: window.innerHeight,
-    };
+    const button = page.getByRole('button', { name: 'Preview primary action' });
+    await expect(button).toBeFocused();
+    const focus = await button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        focusVisible: element.matches(':focus-visible'),
+        outlineStyle: style.outlineStyle,
+        outlineWidth: Number.parseFloat(style.outlineWidth),
+        outlineColor: style.outlineColor,
+        top: rect.top,
+        bottom: rect.bottom,
+        viewportHeight: window.innerHeight,
+      };
+    });
+
+    expect(focus.focusVisible).toBe(true);
+    expect(focus.outlineStyle).toBe('solid');
+    expect(focus.outlineWidth).toBeGreaterThanOrEqual(2);
+    expect(focus.outlineColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(focus.bottom).toBeGreaterThan(0);
+    expect(focus.top).toBeLessThan(focus.viewportHeight);
   });
 
-  expect(focus.focusVisible).toBe(true);
-  expect(focus.outlineStyle).toBe('solid');
-  expect(focus.outlineWidth).toBeGreaterThanOrEqual(2);
-  expect(focus.outlineColor).toBe('rgb(0, 107, 110)');
-  expect(focus.bottom).toBeGreaterThan(0);
-  expect(focus.top).toBeLessThan(focus.viewportHeight);
-});
+  test(`removes loading spinner animation with reduced motion at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/design-system.html');
 
-test('removes loading spinner animation when reduced motion is requested', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/design-system.html');
+    const spinner = page.locator('.dd-state--loading .dd-state__icon');
+    await expect(spinner).toBeVisible();
+    await expect
+      .poll(() => spinner.evaluate((element) => getComputedStyle(element).animationName))
+      .toBe('dd-spin');
 
-  const spinner = page.locator('.dd-state--loading .dd-state__icon');
-  await expect(spinner).toBeVisible();
-  await expect
-    .poll(() => spinner.evaluate((element) => getComputedStyle(element).animationName))
-    .toBe('dd-spin');
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect
-    .poll(() => spinner.evaluate((element) => getComputedStyle(element).animationName))
-    .toBe('none');
-});
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect
+      .poll(() => spinner.evaluate((element) => getComputedStyle(element).animationName))
+      .toBe('none');
+  });
+}

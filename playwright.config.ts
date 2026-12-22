@@ -17,7 +17,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm preview --host 127.0.0.1 --port 4173',
+    command: 'pnpm preview --host 127.0.0.1',
     url: previewUrl,
     reuseExistingServer: false,
     timeout: 120_000,

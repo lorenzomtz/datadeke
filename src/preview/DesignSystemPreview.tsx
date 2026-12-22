@@ -22,6 +22,8 @@ import {
 } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 
+const DEFAULT_PROVIDER = PUBLIC_MODEL_PROVIDERS[0]?.id ?? 'moneypuck';
+
 interface TableRow {
   id: string;
   skater: string;
@@ -59,7 +61,7 @@ const TABLE_COLUMNS: readonly DataTableColumn<TableRow>[] = [
 
 export default function DesignSystemPreview() {
   const [perspective, setPerspective] = useState('for');
-  const [provider, setProvider] = useState('moneypuck');
+  const [provider, setProvider] = useState<string>(DEFAULT_PROVIDER);
   const [search, setSearch] = useState('');
   const [selectedPill, setSelectedPill] = useState(true);
 
@@ -194,10 +196,10 @@ export default function DesignSystemPreview() {
                 hint="Active public model"
                 value={provider}
                 onChange={(event) => setProvider(event.target.value)}
-                options={[
-                  { value: 'moneypuck', label: 'MoneyPuck' },
-                  { value: 'onice', label: 'onice.dev' },
-                ]}
+                options={PUBLIC_MODEL_PROVIDERS.map((publicProvider) => ({
+                  value: publicProvider.id,
+                  label: publicProvider.name,
+                }))}
               />
             </Card>
             <Card>
@@ -255,7 +257,7 @@ export default function DesignSystemPreview() {
               xG data: MoneyPuck.com · synced Dec 20
             </ProviderNotice>
             <CapabilityWarning
-              title="Shot-level xG unavailable"
+              title="Shot map unavailable"
               action={<Button size="sm">Switch model</Button>}
             >
               Natural Stat Trick provides aggregate tables only.

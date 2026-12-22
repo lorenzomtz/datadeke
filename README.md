@@ -224,7 +224,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   └── data/                         # config, Provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
 ├── src/
 │   ├── App.tsx                       # hash Route state + Page rendering
-│   ├── main.tsx                      # React entry, local font imports, global styles
+│   ├── main.tsx                      # React entry
 │   ├── components/
 │   │   ├── AppShell.tsx              # sidebar, mobile nav, top bar slots, footer
 │   │   ├── Brand.tsx                 # BrandMark + Brand wordmark
@@ -241,9 +241,10 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   │   ├── OverviewPage.tsx          # live landing Page and provider cards
 │   │   └── PlaceholderPage.tsx       # Placeholder Pages for upcoming milestones
 │   ├── preview/
-│   │   ├── main.tsx                  # design-system preview entry, fonts, and global styles
+│   │   ├── main.tsx                  # design-system preview entry
 │   │   └── DesignSystemPreview.tsx   # shared primitive showcase for browser checks
 │   ├── styles/
+│   │   ├── entry.ts                  # shared local font and stylesheet imports for app and preview
 │   │   ├── tokens.css                # published design tokens
 │   │   ├── ui.css                    # shared primitive styles
 │   │   └── global.css                # shell and Page layout

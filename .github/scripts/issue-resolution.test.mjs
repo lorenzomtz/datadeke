@@ -1,17 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import workflow from '../workflows/issue-resolution.yml?raw';
 import {
-  RESOLUTION_MARKER,
+  NO_EVIDENCE_FALLBACK,
   extractEvidence,
   formatResolutionComment,
   parseClosingIssueNumbers,
   postResolutionComments,
+  resolutionMarker,
 } from './issue-resolution.mjs';
 
 const REPOSITORY = 'lorenzomtz/datadeke';
 const SERVER_URL = 'https://github.com';
 const API_URL = 'https://api.github.com';
 const silentLogger = { info() {}, warn() {}, error() {} };
+const PR_42_MARKER = resolutionMarker(42);
+
+const SAMPLE_PULL = {
+  number: 42,
+  html_url: `${SERVER_URL}/${REPOSITORY}/pull/42`,
+  body: '## Summary\n\nCloses #41\n\n## Evidence\n\n- **Before:** 39 tests\n  **After:** 40 tests',
+  merged: true,
+  merged_at: '2026-12-22T16:06:29Z',
+  merge_commit_sha: '84a22577cac88609044071f4e020318844364d0f',
+  head: { ref: 'feat/issue-41-pr-template' },
+  base: { ref: 'main' },
+  additions: 43,
+  deletions: 0,
+  changed_files: 2,
+};
+
+const SAMPLE_COMMITS = [
+  {
+    sha: '4d3cd59c388b5fff6e670aaf4f74d64eb5bc7552',
+    commit: { message: 'docs: add PR template with issue linkage (#41)\n\nBody' },
+  },
+  {
+    sha: '84a22577cac88609044071f4e020318844364d0f',
+    commit: { message: 'docs: align PR template placeholders with pr skill (#41)' },
+  },
+];
 
 function jsonResponse(data, status = 200) {
   return {
@@ -24,12 +51,13 @@ function jsonResponse(data, status = 200) {
 
 function createFakeGitHub({
   pull = {},
-  commits = [],
+  commits = SAMPLE_COMMITS,
   closingIssueNumbers = [],
   graphqlError = false,
   issueComments = {},
 } = {}) {
   const requests = [];
+  const resolvedPull = { ...SAMPLE_PULL, ...pull };
   const comments = new Map(
     Object.entries(issueComments).map(([issueNumber, bodies]) => [
       Number(issueNumber),
@@ -47,13 +75,16 @@ function createFakeGitHub({
       if (graphqlError) {
         return jsonResponse({ errors: [{ message: 'GraphQL unavailable' }] });
       }
+      const nodes = closingIssueNumbers.map((entry) =>
+        typeof entry === 'number'
+          ? { number: entry, repository: { nameWithOwner: REPOSITORY } }
+          : entry,
+      );
       return jsonResponse({
         data: {
           repository: {
             pullRequest: {
-              closingIssuesReferences: {
-                nodes: closingIssueNumbers.map((number) => ({ number })),
-              },
+              closingIssuesReferences: { nodes },
             },
           },
         },
@@ -61,37 +92,11 @@ function createFakeGitHub({
     }
 
     if (pathname === `/repos/${REPOSITORY}/pulls/42` && method === 'GET') {
-      return jsonResponse({
-        number: 42,
-        html_url: `${SERVER_URL}/${REPOSITORY}/pull/42`,
-        body: '## Summary\n\nCloses #41\n\n## Evidence\n\n- **Before:** 39 tests\n  **After:** 40 tests',
-        merged: true,
-        merged_at: '2026-12-22T16:06:29Z',
-        merge_commit_sha: '84a22577cac88609044071f4e020318844364d0f',
-        head: { ref: 'feat/issue-41-pr-template' },
-        base: { ref: 'main' },
-        additions: 43,
-        deletions: 0,
-        changed_files: 2,
-        ...pull,
-      });
+      return jsonResponse(resolvedPull);
     }
 
     if (pathname === `/repos/${REPOSITORY}/pulls/42/commits` && method === 'GET') {
-      return jsonResponse(
-        commits.length > 0
-          ? commits
-          : [
-              {
-                sha: '4d3cd59c388b5fff6e670aaf4f74d64eb5bc7552',
-                commit: { message: 'docs: add PR template with issue linkage (#41)\n\nBody' },
-              },
-              {
-                sha: '84a22577cac88609044071f4e020318844364d0f',
-                commit: { message: 'docs: align PR template placeholders with pr skill (#41)' },
-              },
-            ],
-      );
+      return jsonResponse(commits);
     }
 
     const commentsMatch = pathname.match(
@@ -115,6 +120,20 @@ function createFakeGitHub({
   };
 
   return { fetchImpl, requests, comments };
+}
+
+function baseOptions(fake, overrides = {}) {
+  return {
+    token: 'test-token',
+    repository: REPOSITORY,
+    pullNumber: 42,
+    merged: true,
+    apiUrl: API_URL,
+    serverUrl: SERVER_URL,
+    fetchImpl: fake.fetchImpl,
+    logger: silentLogger,
+    ...overrides,
+  };
 }
 
 describe('parseClosingIssueNumbers', () => {
@@ -155,9 +174,24 @@ describe('extractEvidence', () => {
     );
   });
 
+  it('does not end Evidence at a level-two heading inside a code fence', () => {
+    const body = [
+      '## Evidence',
+      '```yaml',
+      '## not a heading',
+      '```',
+      '- after the fence',
+      '## Merge Danger',
+    ].join('\n');
+
+    expect(extractEvidence(body)).toBe(
+      ['```yaml', '## not a heading', '```', '- after the fence'].join('\n'),
+    );
+  });
+
   it('returns a fallback when Evidence is missing or empty', () => {
-    expect(extractEvidence('## Summary\nNo evidence')).toBe('_No evidence section provided._');
-    expect(extractEvidence('## Evidence\n\n## Merge Danger')).toBe('_No evidence section provided._');
+    expect(extractEvidence('## Summary\nNo evidence')).toBe(NO_EVIDENCE_FALLBACK);
+    expect(extractEvidence('## Evidence\n\n## Merge Danger')).toBe(NO_EVIDENCE_FALLBACK);
   });
 });
 
@@ -166,31 +200,11 @@ describe('formatResolutionComment', () => {
     const comment = formatResolutionComment({
       repository: REPOSITORY,
       serverUrl: SERVER_URL,
-      pull: {
-        number: 42,
-        html_url: `${SERVER_URL}/${REPOSITORY}/pull/42`,
-        body: '## Summary\n\nCloses #41\n\n## Evidence\n\n- **Before:** old\n  **After:** new\n\n## Merge Danger',
-        merged_at: '2026-12-22T16:06:29Z',
-        merge_commit_sha: '84a22577cac88609044071f4e020318844364d0f',
-        head: { ref: 'feat/issue-41-pr-template' },
-        base: { ref: 'main' },
-        additions: 43,
-        deletions: 0,
-        changed_files: 2,
-      },
-      commits: [
-        {
-          sha: '4d3cd59c388b5fff6e670aaf4f74d64eb5bc7552',
-          commit: { message: 'docs: add PR template with issue linkage (#41)\n\nBody' },
-        },
-        {
-          sha: '84a22577cac88609044071f4e020318844364d0f',
-          commit: { message: 'docs: align PR template placeholders with pr skill (#41)' },
-        },
-      ],
+      pull: SAMPLE_PULL,
+      commits: SAMPLE_COMMITS,
     });
 
-    expect(comment).toContain(RESOLUTION_MARKER);
+    expect(comment).toContain(PR_42_MARKER);
     expect(comment).toContain(
       `Resolved by [#42](${SERVER_URL}/${REPOSITORY}/pull/42) (merged into \`main\` on 2026-12-22, commit [\`84a2257\`](${SERVER_URL}/${REPOSITORY}/commit/84a22577cac88609044071f4e020318844364d0f)).`,
     );
@@ -199,7 +213,7 @@ describe('formatResolutionComment', () => {
     );
     expect(comment).toContain('  - `4d3cd59` docs: add PR template with issue linkage (#41)');
     expect(comment).toContain('  - `84a2257` docs: align PR template placeholders with pr skill (#41)');
-    expect(comment).toContain('- **Before:** old\n  **After:** new');
+    expect(comment).toContain('- **Before:** 39 tests\n  **After:** 40 tests');
   });
 });
 
@@ -207,65 +221,55 @@ describe('postResolutionComments', () => {
   it('posts one comment for each linked issue on a merged PR', async () => {
     const fake = createFakeGitHub({ closingIssueNumbers: [41, 44] });
 
-    const result = await postResolutionComments({
-      token: 'test-token',
-      repository: REPOSITORY,
-      pullNumber: 42,
-      merged: true,
-      apiUrl: API_URL,
-      serverUrl: SERVER_URL,
-      fetchImpl: fake.fetchImpl,
-      logger: silentLogger,
-    });
+    const result = await postResolutionComments(baseOptions(fake));
 
     expect(result).toEqual({ posted: [41, 44], skipped: [] });
     expect(fake.comments.get(41)).toHaveLength(1);
     expect(fake.comments.get(44)).toHaveLength(1);
-    expect(fake.comments.get(41)[0].body).toContain(RESOLUTION_MARKER);
+    expect(fake.comments.get(41)[0].body).toContain(PR_42_MARKER);
     expect(fake.comments.get(41)[0].body).toContain('- **Before:** 39 tests\n  **After:** 40 tests');
-    expect(fake.requests.filter((request) => request.method === 'POST' && request.path.endsWith('/comments'))).toHaveLength(2);
+    expect(
+      fake.requests.filter(
+        (request) => request.method === 'POST' && request.path.endsWith('/comments'),
+      ),
+    ).toHaveLength(2);
+  });
+
+  it('ignores linked issues that belong to another repository', async () => {
+    const fake = createFakeGitHub({
+      closingIssueNumbers: [
+        { number: 7, repository: { nameWithOwner: 'other/repo' } },
+        { number: 41, repository: { nameWithOwner: REPOSITORY } },
+      ],
+    });
+
+    const result = await postResolutionComments(baseOptions(fake));
+
+    expect(result).toEqual({ posted: [41], skipped: [] });
+    expect(fake.comments.has(7)).toBe(false);
   });
 
   it('falls back to parsing closing references from the PR body when GraphQL fails', async () => {
-    const fakeWithBodyIssues = createFakeGitHub({
+    const fake = createFakeGitHub({
       graphqlError: true,
       pull: { body: '## Summary\n\nCloses #43\nFixes #44\n\n## Evidence\n\n- Evidence' },
     });
 
-    const result = await postResolutionComments({
-      token: 'test-token',
-      repository: REPOSITORY,
-      pullNumber: 42,
-      merged: true,
-      apiUrl: API_URL,
-      serverUrl: SERVER_URL,
-      fetchImpl: fakeWithBodyIssues.fetchImpl,
-      logger: silentLogger,
-    });
+    const result = await postResolutionComments(baseOptions(fake));
 
     expect(result).toEqual({ posted: [43, 44], skipped: [] });
-    expect(fakeWithBodyIssues.comments.get(43)).toHaveLength(1);
-    expect(fakeWithBodyIssues.comments.get(44)).toHaveLength(1);
+    expect(fake.comments.get(43)).toHaveLength(1);
+    expect(fake.comments.get(44)).toHaveLength(1);
   });
 
-  it('skips issues that already have a resolution comment and is idempotent on rerun', async () => {
+  it('skips issues that already have this PR resolution comment and is idempotent on rerun', async () => {
     const fake = createFakeGitHub({
       closingIssueNumbers: [41, 44],
-      issueComments: { 41: [`${RESOLUTION_MARKER}\nResolved earlier`] },
+      issueComments: { 41: [`${PR_42_MARKER}\nResolved earlier`] },
     });
-    const options = {
-      token: 'test-token',
-      repository: REPOSITORY,
-      pullNumber: 42,
-      merged: true,
-      apiUrl: API_URL,
-      serverUrl: SERVER_URL,
-      fetchImpl: fake.fetchImpl,
-      logger: silentLogger,
-    };
 
-    const firstRun = await postResolutionComments(options);
-    const secondRun = await postResolutionComments(options);
+    const firstRun = await postResolutionComments(baseOptions(fake));
+    const secondRun = await postResolutionComments(baseOptions(fake));
 
     expect(firstRun).toEqual({ posted: [44], skipped: [41] });
     expect(secondRun).toEqual({ posted: [], skipped: [41, 44] });
@@ -273,19 +277,22 @@ describe('postResolutionComments', () => {
     expect(fake.comments.get(44)).toHaveLength(1);
   });
 
+  it('still comments when only a different PR resolution marker exists', async () => {
+    const fake = createFakeGitHub({
+      closingIssueNumbers: [41],
+      issueComments: { 41: [`${resolutionMarker(99)}\nResolved by another PR`] },
+    });
+
+    const result = await postResolutionComments(baseOptions(fake));
+
+    expect(result).toEqual({ posted: [41], skipped: [] });
+    expect(fake.comments.get(41)).toHaveLength(2);
+  });
+
   it('does nothing for an unmerged PR', async () => {
     const fake = createFakeGitHub({ closingIssueNumbers: [41] });
 
-    const result = await postResolutionComments({
-      token: 'test-token',
-      repository: REPOSITORY,
-      pullNumber: 42,
-      merged: false,
-      apiUrl: API_URL,
-      serverUrl: SERVER_URL,
-      fetchImpl: fake.fetchImpl,
-      logger: silentLogger,
-    });
+    const result = await postResolutionComments(baseOptions(fake, { merged: false }));
 
     expect(result).toEqual({ posted: [], skipped: [] });
     expect(fake.requests).toHaveLength(0);

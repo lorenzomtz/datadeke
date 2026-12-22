@@ -1,12 +1,31 @@
 import { pathToFileURL } from 'node:url';
 
-export const RESOLUTION_MARKER = '<!-- datadeke:issue-resolution-comment -->';
+export const NO_EVIDENCE_FALLBACK = '_No evidence section provided._';
+
+export function resolutionMarker(pullNumber) {
+  return `<!-- datadeke:issue-resolution-comment pr=${pullNumber} -->`;
+}
 
 const CLOSING_KEYWORD_PATTERN =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+))?#(\d+)\b/gi;
 
+export function parseRepository(repository) {
+  const parts = String(repository ?? '').split('/');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    throw new Error('Repository must be in owner/repo format.');
+  }
+  return { owner: parts[0], repo: parts[1] };
+}
+
 export function parseClosingIssueNumbers(body = '', repository = '') {
-  const [repoOwner, repoName] = repository.split('/').map((part) => part.toLowerCase());
+  let repoOwner = '';
+  let repoName = '';
+  if (repository) {
+    const parsedRepository = parseRepository(repository);
+    repoOwner = parsedRepository.owner.toLowerCase();
+    repoName = parsedRepository.repo.toLowerCase();
+  }
+
   const issueNumbers = [];
   const seen = new Set();
 
@@ -36,19 +55,23 @@ export function extractEvidence(body = '') {
   const lines = String(body).split(/\r?\n/);
   const headingIndex = lines.findIndex((line) => /^##\s+Evidence\s*#*\s*$/i.test(line));
   if (headingIndex === -1) {
-    return '_No evidence section provided._';
+    return NO_EVIDENCE_FALLBACK;
   }
 
   let endIndex = lines.length;
+  let inFence = false;
   for (let index = headingIndex + 1; index < lines.length; index += 1) {
-    if (/^##\s+\S/.test(lines[index])) {
+    const line = lines[index];
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+    } else if (!inFence && /^##\s+\S/.test(line)) {
       endIndex = index;
       break;
     }
   }
 
   const evidence = lines.slice(headingIndex + 1, endIndex).join('\n').trim();
-  return evidence || '_No evidence section provided._';
+  return evidence || NO_EVIDENCE_FALLBACK;
 }
 
 function shortSha(sha) {
@@ -68,7 +91,7 @@ export function formatResolutionComment({ repository, pull, commits, serverUrl =
   const commitLabel = commitCount === 1 ? 'commit' : 'commits';
 
   const lines = [
-    RESOLUTION_MARKER,
+    resolutionMarker(pull.number),
     `Resolved by [#${pull.number}](${pullUrl}) (merged into \`${baseRef}\` on ${mergeDate}, commit ${commitReference}).`,
     '',
     `## Status of PR #${pull.number}`,
@@ -87,10 +110,10 @@ export function formatResolutionComment({ repository, pull, commits, serverUrl =
   return lines.join('\n');
 }
 
-function createGitHubClient({ token, apiUrl, fetchImpl }) {
+function createGitHubRequest({ token, apiUrl, fetchImpl }) {
   const baseUrl = apiUrl.replace(/\/$/, '');
 
-  async function request(path, { method = 'GET', body } = {}) {
+  return async function request(path, { method = 'GET', body } = {}) {
     const url = path.startsWith('http') ? path : `${baseUrl}${path}`;
     const response = await fetchImpl(url, {
       method,
@@ -120,17 +143,15 @@ function createGitHubClient({ token, apiUrl, fetchImpl }) {
       return null;
     }
     return response.json();
-  }
-
-  return { request };
+  };
 }
 
-async function getAllPages(client, path) {
+async function getAllPages(request, path) {
   const items = [];
   const separator = path.includes('?') ? '&' : '?';
 
   for (let page = 1; ; page += 1) {
-    const batch = await client.request(`${path}${separator}per_page=100&page=${page}`);
+    const batch = await request(`${path}${separator}per_page=100&page=${page}`);
     if (!Array.isArray(batch)) {
       throw new Error(`Expected a list response from GitHub for ${path}`);
     }
@@ -141,18 +162,21 @@ async function getAllPages(client, path) {
   }
 }
 
-async function fetchClosingIssueNumbers(client, owner, repo, pullNumber) {
+async function fetchClosingIssueNumbers(request, owner, repo, pullNumber) {
   const query = `query($owner: String!, $name: String!, $number: Int!) {
     repository(owner: $owner, name: $name) {
       pullRequest(number: $number) {
         closingIssuesReferences(first: 100) {
-          nodes { number }
+          nodes {
+            number
+            repository { nameWithOwner }
+          }
         }
       }
     }
   }`;
 
-  const response = await client.request('/graphql', {
+  const response = await request('/graphql', {
     method: 'POST',
     body: { query, variables: { owner, name: repo, number: pullNumber } },
   });
@@ -163,8 +187,21 @@ async function fetchClosingIssueNumbers(client, owner, repo, pullNumber) {
     );
   }
 
+  const expectedRepository = `${owner}/${repo}`.toLowerCase();
   const nodes = response.data?.repository?.pullRequest?.closingIssuesReferences?.nodes ?? [];
-  return nodes.map((node) => node.number).filter(Number.isInteger);
+  return nodes
+    .filter((node) => {
+      const nodeRepository = node.repository?.nameWithOwner;
+      return (
+        Number.isInteger(node.number) &&
+        (!nodeRepository || nodeRepository.toLowerCase() === expectedRepository)
+      );
+    })
+    .map((node) => node.number);
+}
+
+function emptyResolutionResult() {
+  return { posted: [], skipped: [] };
 }
 
 export async function postResolutionComments({
@@ -178,19 +215,19 @@ export async function postResolutionComments({
   logger = console,
 }) {
   if (!merged) {
-    return { posted: [], skipped: [] };
+    return emptyResolutionResult();
   }
 
-  const [owner, repo] = repository.split('/');
-  const client = createGitHubClient({ token, apiUrl, fetchImpl });
-  const pull = await client.request(`/repos/${owner}/${repo}/pulls/${pullNumber}`);
+  const { owner, repo } = parseRepository(repository);
+  const request = createGitHubRequest({ token, apiUrl, fetchImpl });
+  const pull = await request(`/repos/${owner}/${repo}/pulls/${pullNumber}`);
   if (!pull.merged) {
-    return { posted: [], skipped: [] };
+    return emptyResolutionResult();
   }
 
   let issueNumbers = [];
   try {
-    issueNumbers = await fetchClosingIssueNumbers(client, owner, repo, pullNumber);
+    issueNumbers = await fetchClosingIssueNumbers(request, owner, repo, pullNumber);
   } catch (error) {
     logger.warn(`Falling back to PR body issue references: ${error.message}`);
   }
@@ -201,26 +238,27 @@ export async function postResolutionComments({
 
   if (issueNumbers.length === 0) {
     logger.info(`PR #${pullNumber} has no linked issues to comment on.`);
-    return { posted: [], skipped: [] };
+    return emptyResolutionResult();
   }
 
-  const commits = await getAllPages(client, `/repos/${owner}/${repo}/pulls/${pullNumber}/commits`);
+  const commits = await getAllPages(request, `/repos/${owner}/${repo}/pulls/${pullNumber}/commits`);
   const commentBody = formatResolutionComment({ repository, pull, commits, serverUrl });
+  const marker = resolutionMarker(pullNumber);
   const posted = [];
   const skipped = [];
 
   for (const issueNumber of issueNumbers) {
     const existingComments = await getAllPages(
-      client,
+      request,
       `/repos/${owner}/${repo}/issues/${issueNumber}/comments`,
     );
-    if (existingComments.some((comment) => String(comment.body ?? '').includes(RESOLUTION_MARKER))) {
+    if (existingComments.some((comment) => String(comment.body ?? '').includes(marker))) {
       skipped.push(issueNumber);
       logger.info(`Skipping issue #${issueNumber}: resolution comment already exists.`);
       continue;
     }
 
-    await client.request(`/repos/${owner}/${repo}/issues/${issueNumber}/comments`, {
+    await request(`/repos/${owner}/${repo}/issues/${issueNumber}/comments`, {
       method: 'POST',
       body: { body: commentBody },
     });
@@ -233,12 +271,10 @@ export async function postResolutionComments({
 
 export async function runFromEnv(env = process.env) {
   const repository = env.GITHUB_REPOSITORY;
+  parseRepository(repository);
   const pullNumber = Number(env.PR_NUMBER);
   const merged = String(env.PR_MERGED).toLowerCase() === 'true';
 
-  if (!repository || !repository.includes('/')) {
-    throw new Error('GITHUB_REPOSITORY must be set to owner/repo.');
-  }
   if (!Number.isInteger(pullNumber) || pullNumber <= 0) {
     throw new Error('PR_NUMBER must be a positive integer.');
   }

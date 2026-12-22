@@ -181,7 +181,7 @@ describe('App shell and routing', () => {
     }
   });
 
-  it('shows selected team context on Overview, Shot Lab, and Players but not Standings or Model Hub', async () => {
+  it('shows the selected team context on Overview, Shot Lab, and Players but not Standings or Model Hub', async () => {
     render(<App />);
     await waitFor(() => expect(window.location.hash).toBe('#/overview'));
     await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
@@ -202,6 +202,90 @@ describe('App shell and routing', () => {
       });
       expect(screen.queryByRole('region', { name: 'Selected team context' })).toBeNull();
     }
+  });
+
+  it('keeps the active model attribution in the shell and falls back with a visible notice', async () => {
+    const moneyPuckMeta = {
+      providerId: 'moneypuck',
+      name: 'MoneyPuck',
+      status: 'available',
+      reason: null,
+      modelVersion: 'money-model-1',
+      syncedAt: '2026-12-22T12:00:00.000Z',
+      capabilities: {
+        shotLevel: true,
+        team: true,
+        skater: true,
+        goalie: true,
+        gameLog: true,
+        situation: true,
+        periodSplits: true,
+      },
+      attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
+      href: 'providers/moneypuck.json',
+    };
+    const providerSnapshot = {
+      schemaVersion: 1,
+      season: leagueJson.season,
+      providerId: 'moneypuck',
+      modelVersion: 'money-model-1',
+      syncedAt: '2026-12-22T12:00:00.000Z',
+      capabilities: moneyPuckMeta.capabilities,
+      attribution: moneyPuckMeta.attribution,
+      teams: [],
+      games: [],
+      skaters: [],
+      goalies: [],
+      shots: [],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        return {
+          ok: true,
+          status: 200,
+          json: async () =>
+            url.endsWith('/league.json')
+              ? { ...leagueJson, providers: [moneyPuckMeta] }
+              : providerSnapshot,
+        };
+      }),
+    );
+    window.history.replaceState(null, '', '/?team=ANA&model=missing#/overview');
+    render(<App />);
+
+    await waitFor(() =>
+      expect(screen.getByText(/Unknown model “missing”/)).toBeTruthy(),
+    );
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
+    const attribution = document.querySelector('[data-slot="model-attribution"]');
+    expect(attribution?.textContent).toContain('Model: MoneyPuck');
+    expect(attribution?.textContent).toContain('money-model-1');
+    expect(attribution?.textContent).toContain('synced Dec 22');
+    expect(
+      screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' })[0].getAttribute('href'),
+    ).toBe('https://moneypuck.com/');
+
+    act(() => {
+      navigateTo('#/models');
+    });
+    expect(document.querySelector('[data-slot="model-attribution"]')?.textContent).toContain(
+      'MoneyPuck',
+    );
+    const group = screen.getByRole('group', { name: 'Active model' });
+    await waitFor(() =>
+      expect(
+        (within(group).getByRole('radio', { name: /MoneyPuck/ }) as HTMLInputElement).checked,
+      ).toBe(true),
+    );
+
+    act(() => {
+      navigateTo('#/overview');
+    });
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
   });
 
   it('updates team context across team Pages and keeps the selection across route changes', async () => {

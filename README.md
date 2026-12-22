@@ -9,8 +9,9 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
 > (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
 > template and linkage workflow (#41–#43), developer documentation (#7), responsive browser smoke checks
-> (#39), the league-wide team switcher (#4), the derived-analytics and provenance layer (#6), and the
-> MoneyPuck default provider adapter (#9). Overview is live, Model Hub includes the live formula and
+> (#39), the league-wide team switcher (#4), the derived-analytics and provenance layer (#6), the
+> MoneyPuck default provider adapter (#9), and the active-model selector, persistence, and capability
+> gating (#13). Overview is live, Model Hub includes active-model selection plus the live formula and
 > provenance reference, and Shot Lab, Players, and Standings are Placeholder Pages. Provider adapters
 > (#10–#12) and the analysis Page milestones remain. Track work in
 > [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
@@ -142,7 +143,7 @@ visualization responsibilities, and Model Hub behavior.
 | Shot Lab | `#/shot-lab` | Placeholder | Filters/perspectives, D3 rink and shot map, xG hexbin heat map, summary, period chart, top shooters, shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
-| Model Hub | `#/models` | Live formula reference | Derived-analytics formula table, provenance labels, active-model attribution; planned Provider cards, setup guidance, Capability matrix, active-model selection, and model comparison |
+| Model Hub | `#/models` | Live selector and formula reference | Active-model selector, derived-analytics formula table, provenance labels, active-model attribution; planned Provider cards, setup guidance, Capability matrix, and model comparison |
 
 Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and keeps all 32 NHL teams in
 scope. The top-bar Team switcher lists every club grouped by conference/division, supports name/common
@@ -287,9 +288,9 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
    (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), the league-wide team switcher
    (#4), and the derived-analytics layer (#6) are complete.
-2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) and the MoneyPuck
-   default adapter (#9) are complete. Provider adapters (#10–#12), active-model selector and Capability
-   gating (#13), Model Hub (#14), and cross-model comparison (#15) remain.
+2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8), the MoneyPuck
+   default adapter (#9), and active-model selection/persistence/Capability gating (#13) are complete.
+   Provider adapters (#10–#12), Model Hub (#14), and cross-model comparison (#15) remain.
 3. **M3 — Overview** — Planned: team header/KPIs, trend chart, finishing leaders, shot-map preview,
    goaltending, and recent form.
 4. **M4 — Shot Lab** — Planned: filters, D3 rink, xG heat map, summary metrics, period chart, top shooters,

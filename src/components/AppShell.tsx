@@ -15,6 +15,8 @@ import {
 } from '../lib/pageMeta';
 import { useTeamContext } from '../context/TeamContext';
 import { Brand } from './Brand';
+import ModelAttributionChip from './ModelAttributionChip';
+import ModelSelector from './ModelSelector';
 import TeamSwitcher from './TeamSwitcher';
 import { Button, Chip } from './ui';
 
@@ -35,7 +37,7 @@ export default function AppShell({ page, children }: AppShellProps) {
     leagueStatus,
     leagueError,
     league,
-    activeModel,
+    modelNotice,
     retry,
   } = useTeamContext();
   const metadata = getPageMetadata(page);
@@ -161,12 +163,16 @@ export default function AppShell({ page, children }: AppShellProps) {
                   : 'Snapshot · Loading'}
             </Chip>
             <TeamSwitcher />
-            <div className="topbar-slot" data-slot="model-selector" role="group" aria-label="Active model slot">
-              <span className="topbar-slot-label">Model</span>
-              <span className="topbar-slot-value">{activeModel?.name ?? 'Not selected'}</span>
-            </div>
+            <ModelSelector />
+            <ModelAttributionChip />
           </div>
         </header>
+
+        {modelNotice && (
+          <div className="model-fallback-notice" role="status">
+            <span>{modelNotice}</span>
+          </div>
+        )}
 
         <main id="main" tabIndex={-1} className="shell-content" data-page={page}>
           {children}

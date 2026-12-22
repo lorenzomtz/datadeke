@@ -19,12 +19,23 @@ import {
   type TeamOption,
 } from '../lib/teamDirectory';
 import {
+  buildModelOptions,
+  modelSelectionUrl,
+  readQueryModel,
+  readStoredActiveModel,
+  resolveModelSelection,
+  writeStoredActiveModel,
+  type ModelOption,
+} from '../lib/modelSelection';
+import {
   readStoredTeam,
   resolveTeamSelection,
   teamSelectionUrl,
   writeStoredTeam,
 } from '../lib/teamSelection';
 import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
+
+export { ACTIVE_MODEL_STORAGE_KEY } from '../lib/modelSelection';
 
 export type LeagueLoadingStatus = 'loading' | 'ready' | 'error';
 export type ActiveModelStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
@@ -38,44 +49,21 @@ export interface TeamContextValue {
   selectedTeam: TeamOption | null;
   selectTeam: (abbrev: string) => void;
   activeModel: TeamModelSummary | null;
+  activeModelId: string | null;
+  activeModelOption: ModelOption | null;
   activeModelStatus: ActiveModelStatus;
   activeModelError: string | null;
+  modelOptions: ModelOption[];
+  modelNotice: string | null;
+  selectModel: (modelId: string) => boolean;
   selectedPlayerId: number | null;
   setSelectedPlayerId: Dispatch<SetStateAction<number | null>>;
   teamChangeVersion: number;
+  modelChangeVersion: number;
   retry: () => void;
 }
 
 const TeamContext = createContext<TeamContextValue | null>(null);
-
-export const ACTIVE_MODEL_STORAGE_KEY = 'datadeke:active-model';
-
-function readStoredActiveModel(storage: Storage | null | undefined): string | null {
-  if (!storage) {
-    return null;
-  }
-  try {
-    return storage.getItem(ACTIVE_MODEL_STORAGE_KEY)?.trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-function resolveRequestedModelId(
-  activeModelId: string | null | undefined,
-  storage: Storage | null | undefined,
-): string | null | undefined {
-  if (activeModelId !== undefined) {
-    return activeModelId;
-  }
-  if (typeof window !== 'undefined') {
-    const queryModel = new URLSearchParams(window.location.search).get('model')?.trim();
-    if (queryModel) {
-      return queryModel;
-    }
-  }
-  return readStoredActiveModel(storage) ?? undefined;
-}
 
 interface TeamProviderProps {
   children: ReactNode;
@@ -112,6 +100,27 @@ export function TeamProvider({
   const selectedTeamAbbrevRef = useRef<string | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
   const [teamChangeVersion, setTeamChangeVersion] = useState(0);
+  const [modelChangeVersion, setModelChangeVersion] = useState(0);
+  const [selectedModelId, setSelectedModelId] = useState<string | null>(() => {
+    if (activeModelId !== undefined) {
+      return activeModelId;
+    }
+    if (typeof window !== 'undefined') {
+      const queryModel = readQueryModel(window.location.search);
+      if (queryModel) {
+        return queryModel;
+      }
+    }
+    return readStoredActiveModel(storage);
+  });
+  const controlledModelPropRef = useRef<string | null | undefined>(activeModelId);
+  if (controlledModelPropRef.current !== activeModelId) {
+    controlledModelPropRef.current = activeModelId;
+    if (activeModelId !== undefined) {
+      setSelectedModelId(activeModelId);
+    }
+  }
+  const controlledModel = activeModelId !== undefined;
   const [activeProviderSnapshot, setActiveProviderSnapshot] = useState<ProviderSnapshot | null>(null);
   const [activeModelStatus, setActiveModelStatus] = useState<ActiveModelStatus>('idle');
   const [activeModelError, setActiveModelError] = useState<string | null>(null);
@@ -212,13 +221,115 @@ export function TeamProvider({
     [league, applyTeamSelection],
   );
 
+  const modelOptions = useMemo(
+    () => buildModelOptions(league?.providers ?? []),
+    [league],
+  );
+
+  const internalModelResolution = useMemo(() => {
+    if (controlledModel) {
+      return { modelId: selectedModelId, requestedId: selectedModelId, fallbackNotice: null };
+    }
+    if (leagueStatus !== 'ready' || !league) {
+      return { modelId: null, requestedId: selectedModelId, fallbackNotice: null };
+    }
+    return resolveModelSelection(modelOptions, { queryModel: selectedModelId });
+  }, [controlledModel, leagueStatus, league, modelOptions, selectedModelId]);
+
+  const activeModelIdValue = internalModelResolution.modelId;
+  const modelNotice =
+    !controlledModel && leagueStatus === 'ready'
+      ? internalModelResolution.fallbackNotice
+      : null;
+
+  useEffect(() => {
+    if (controlledModel || leagueStatus !== 'ready' || !league || selectedModelId === null) {
+      return;
+    }
+    const resolvedId = internalModelResolution.modelId;
+    if (resolvedId) {
+      if (readStoredActiveModel(storage) !== resolvedId) {
+        writeStoredActiveModel(storage, resolvedId);
+      }
+    } else {
+      writeStoredActiveModel(storage, null);
+    }
+    if (typeof window !== 'undefined') {
+      const nextUrl = modelSelectionUrl(window.location, resolvedId);
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+      }
+    }
+  }, [
+    controlledModel,
+    leagueStatus,
+    league,
+    internalModelResolution.modelId,
+    selectedModelId,
+    storage,
+  ]);
+
+  useEffect(() => {
+    if (controlledModel || typeof window === 'undefined') {
+      return;
+    }
+    const handleModelPopState = () => {
+      const queryModel = readQueryModel(window.location.search);
+      setSelectedModelId(queryModel ?? readStoredActiveModel(storage) ?? null);
+    };
+    window.addEventListener('popstate', handleModelPopState);
+    return () => window.removeEventListener('popstate', handleModelPopState);
+  }, [controlledModel, storage]);
+
+  const previousEffectiveModelRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (previousEffectiveModelRef.current === activeModelIdValue) {
+      return;
+    }
+    const previous = previousEffectiveModelRef.current;
+    previousEffectiveModelRef.current = activeModelIdValue;
+    if (previous !== undefined && previous !== activeModelIdValue) {
+      setSelectedPlayerId(null);
+      setModelChangeVersion((version) => version + 1);
+    }
+  }, [activeModelIdValue]);
+
   const activeProviderMeta: ProviderMeta | null = useMemo(
-    () =>
-      selectActiveProviderMeta(
-        league?.providers ?? [],
-        resolveRequestedModelId(activeModelId, storage),
-      ),
-    [league, activeModelId, storage],
+    () => selectActiveProviderMeta(league?.providers ?? [], activeModelIdValue),
+    [league, activeModelIdValue],
+  );
+
+  const activeModelOption: ModelOption | null = useMemo(() => {
+    const providerId = activeProviderMeta?.providerId ?? activeModelIdValue;
+    if (!providerId) {
+      return null;
+    }
+    return modelOptions.find((option) => option.providerId === providerId) ?? null;
+  }, [activeProviderMeta, activeModelIdValue, modelOptions]);
+
+  const selectModel = useCallback(
+    (modelId: string) => {
+      if (!league) {
+        return false;
+      }
+      const normalized = modelId.trim().toLowerCase();
+      const option = modelOptions.find((entry) => entry.providerId === normalized);
+      if (!option?.selectable) {
+        return false;
+      }
+      setSelectedModelId(option.providerId);
+      writeStoredActiveModel(storage, option.providerId);
+      if (typeof window !== 'undefined') {
+        const nextUrl = modelSelectionUrl(window.location, option.providerId);
+        const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (nextUrl !== currentUrl) {
+          window.history.replaceState(window.history.state, '', nextUrl);
+        }
+      }
+      return true;
+    },
+    [league, modelOptions, storage],
   );
 
   useEffect(() => {
@@ -301,11 +412,17 @@ export function TeamProvider({
       selectedTeam,
       selectTeam,
       activeModel: directory?.activeModel ?? null,
+      activeModelId: activeModelIdValue,
+      activeModelOption,
       activeModelStatus,
       activeModelError,
+      modelOptions,
+      modelNotice,
+      selectModel,
       selectedPlayerId,
       setSelectedPlayerId,
       teamChangeVersion,
+      modelChangeVersion,
       retry,
     }),
     [
@@ -316,10 +433,16 @@ export function TeamProvider({
       selectedTeamAbbrev,
       selectedTeam,
       selectTeam,
+      activeModelIdValue,
+      activeModelOption,
       activeModelStatus,
       activeModelError,
+      modelOptions,
+      modelNotice,
+      selectModel,
       selectedPlayerId,
       teamChangeVersion,
+      modelChangeVersion,
       retry,
     ],
   );
@@ -338,15 +461,24 @@ export function useTeamContext(): TeamContextValue {
 export function useTeamScopedState<T>(
   initialValue: T | (() => T),
 ): [T, Dispatch<SetStateAction<T>>] {
-  const { selectedTeamAbbrev, teamChangeVersion } = useTeamContext();
+  const { selectedTeamAbbrev, teamChangeVersion, modelChangeVersion } = useTeamContext();
   const [state, setState] = useState(initialValue);
-  const scopeRef = useRef({ abbrev: selectedTeamAbbrev, version: teamChangeVersion });
+  const scopeRef = useRef({
+    abbrev: selectedTeamAbbrev,
+    version: teamChangeVersion,
+    modelVersion: modelChangeVersion,
+  });
 
   if (
     scopeRef.current.abbrev !== selectedTeamAbbrev ||
-    scopeRef.current.version !== teamChangeVersion
+    scopeRef.current.version !== teamChangeVersion ||
+    scopeRef.current.modelVersion !== modelChangeVersion
   ) {
-    scopeRef.current = { abbrev: selectedTeamAbbrev, version: teamChangeVersion };
+    scopeRef.current = {
+      abbrev: selectedTeamAbbrev,
+      version: teamChangeVersion,
+      modelVersion: modelChangeVersion,
+    };
     setState(
       typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue,
     );

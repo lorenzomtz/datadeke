@@ -300,4 +300,165 @@ describe('TeamProvider', () => {
     await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
     expect(result.current.selectedTeamAbbrev).toBe('ANA');
   });
+
+  it('persists the selected model in the URL and storage, refreshes xG values, and resets transient state while keeping the team', async () => {
+    window.history.replaceState(null, '', '/?team=ANA#/overview');
+    const source = createDataSource();
+    const { result } = renderHook(
+      () => ({
+        team: useTeamContext(),
+        filter: useTeamScopedState('default-filter'),
+      }),
+      { wrapper: wrapperFor(source) },
+    );
+
+    await waitFor(() => expect(result.current.team.activeModelStatus).toBe('ready'));
+    expect(result.current.team.activeModelId).toBe('moneypuck');
+    act(() => {
+      result.current.team.setSelectedPlayerId(8478402);
+      result.current.filter[1]('oilers-filter');
+    });
+
+    act(() => {
+      expect(result.current.team.selectModel('pucknightly')).toBe(true);
+    });
+
+    await waitFor(() => expect(result.current.team.activeModelStatus).toBe('ready'));
+    expect(result.current.team.activeModelId).toBe('pucknightly');
+    expect(result.current.team.activeModel?.providerId).toBe('pucknightly');
+    expect(result.current.team.activeModelOption?.capabilities.shotLevel).toBe(true);
+    expect(
+      result.current.team.directory?.teams.find((entry) => entry.team.abbrev === 'EDM')?.xgShare,
+    ).toBe(0.3);
+    expect(result.current.team.selectedTeamAbbrev).toBe('ANA');
+    expect(result.current.team.selectedPlayerId).toBeNull();
+    expect(result.current.filter[0]).toBe('default-filter');
+    expect(window.localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY)).toBe('pucknightly');
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('pucknightly');
+    expect(window.location.hash).toBe('#/overview');
+    expect(result.current.team.modelNotice).toBeNull();
+  });
+
+  it('falls back to the configured default with a visible notice for invalid or unconfigured URL models', async () => {
+    const oniceMeta: ProviderMeta = {
+      ...moneypuckMeta,
+      providerId: 'onice',
+      name: 'onice.dev',
+      status: 'unavailable',
+      reason: 'Missing ONICE_API_KEY (or ONICE_API_KEY_FILE).',
+      modelVersion: null,
+      syncedAt: null,
+      capabilities: null,
+      attribution: { text: 'Data: onice.dev', url: 'https://onice.dev/' },
+      href: null,
+    };
+    const source = createDataSource({
+      loadLeague: vi.fn(async () => ({
+        ...leagueWithProviders,
+        providers: [moneypuckMeta, oniceMeta],
+      })),
+    });
+    window.history.replaceState(null, '', '/?team=ANA&model=onice#/overview');
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.activeModelId).toBe('moneypuck');
+    expect(result.current.activeModel?.providerId).toBe('moneypuck');
+    expect(result.current.modelNotice).toMatch(/onice\.dev is unconfigured/i);
+    expect(result.current.modelNotice).toMatch(/MoneyPuck/);
+    expect(
+      result.current.modelOptions.find((option) => option.providerId === 'onice'),
+    ).toMatchObject({ status: 'unconfigured', selectable: false });
+    expect(window.localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY)).toBe('moneypuck');
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
+  });
+
+  it('surfaces malformed provider snapshot errors and can recover by switching models', async () => {
+    const source = createDataSource({
+      loadProvider: vi.fn(async (meta: ProviderMeta) => {
+        if (meta.providerId === 'moneypuck') {
+          throw new Error('The MoneyPuck provider snapshot payload is malformed.');
+        }
+        return snapshots.pucknightly;
+      }),
+    });
+    window.history.replaceState(null, '', '/?team=ANA&model=moneypuck#/overview');
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('error'));
+    expect(result.current.activeModelError).toMatch(/malformed/i);
+    expect(result.current.activeModelId).toBe('moneypuck');
+
+    act(() => {
+      expect(result.current.selectModel('pucknightly')).toBe(true);
+    });
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.activeModelId).toBe('pucknightly');
+    expect(result.current.activeModelError).toBeNull();
+  });
+
+  it('aborts an in-flight provider load when switching models before it resolves', async () => {
+    let resolveMoneyPuck!: (snapshot: ProviderSnapshot) => void;
+    let rejectMoneyPuck!: (error: Error) => void;
+    const pendingMoneyPuck = new Promise<ProviderSnapshot>((resolve, reject) => {
+      resolveMoneyPuck = resolve;
+      rejectMoneyPuck = reject;
+    });
+    const source = createDataSource({
+      loadProvider: vi.fn(async (meta: ProviderMeta, signal?: AbortSignal) => {
+        if (meta.providerId === 'moneypuck') {
+          signal?.addEventListener('abort', () => rejectMoneyPuck(new Error('aborted')));
+          return pendingMoneyPuck;
+        }
+        return snapshots.pucknightly;
+      }),
+    });
+    const { result } = renderHook(() => useTeamContext(), {
+      wrapper: wrapperFor(source, 'moneypuck'),
+    });
+
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('loading'));
+    let selected = false;
+    act(() => {
+      selected = result.current.selectModel('pucknightly');
+    });
+    expect(selected).toBe(true);
+    await waitFor(() => expect(result.current.activeModel?.providerId).toBe('pucknightly'));
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.activeModelError).toBeNull();
+    resolveMoneyPuck(snapshots.moneypuck);
+  });
+
+  it('reports a visible notice when no enabled model is available for a requested selection', async () => {
+    const source = createDataSource({
+      loadLeague: vi.fn(async () => ({
+        ...leagueWithProviders,
+        providers: [
+          {
+            ...moneypuckMeta,
+            status: 'unavailable' as const,
+            reason: 'Provider adapter is not implemented yet.',
+            modelVersion: null,
+            syncedAt: null,
+            capabilities: null,
+            href: null,
+          },
+        ],
+      })),
+    });
+    window.history.replaceState(null, '', '/?team=ANA&model=moneypuck#/overview');
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
+    expect(result.current.activeModelId).toBeNull();
+    expect(result.current.modelNotice).toMatch(/no enabled public model is available/i);
+    expect(result.current.modelOptions[0]).toMatchObject({
+      providerId: 'moneypuck',
+      status: 'unavailable',
+      selectable: false,
+    });
+    expect(new URLSearchParams(window.location.search).get('model')).toBeNull();
+  });
 });

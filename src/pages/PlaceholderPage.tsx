@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import PageScaffold from '../components/PageScaffold';
+import CapabilityGate from '../components/CapabilityGate';
 import { StatePanel } from '../components/ui';
 import { getPageMetadata, type PageKey } from '../lib/pageMeta';
 
@@ -26,17 +27,27 @@ export default function PlaceholderPage({
 }: PlaceholderPageProps) {
   const metadata = getPageMetadata(page);
 
+  const statePanel = (
+    <StatePanel
+      className="placeholder-state"
+      state="empty"
+      title={stateTitle}
+      description={
+        stateDescription ??
+        `${PAGE_DETAILS[page]} The application shell is ready; this page’s analysis tools arrive in its milestone.`
+      }
+    />
+  );
+
   return (
     <PageScaffold page={page} eyebrow={`${metadata.name} workspace`}>
-      <StatePanel
-        className="placeholder-state"
-        state="empty"
-        title={stateTitle}
-        description={
-          stateDescription ??
-          `${PAGE_DETAILS[page]} The application shell is ready; this page’s analysis tools arrive in its milestone.`
-        }
-      />
+      {page === 'shotLab' ? (
+        <CapabilityGate capability="shotLevel" className="placeholder-state">
+          {statePanel}
+        </CapabilityGate>
+      ) : (
+        statePanel
+      )}
       {children}
     </PageScaffold>
   );

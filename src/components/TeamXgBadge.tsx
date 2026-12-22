@@ -1,11 +1,7 @@
 import type { TeamModelSummary } from '../lib/teamDirectory';
-import { formatXgShare } from '../lib/teamDirectory';
+import { formatSyncedDate, formatXgShare } from '../lib/teamDirectory';
 import { Badge } from './ui';
 import { cx } from './ui/cx';
-
-function formatSyncedDate(value: string): string {
-  return value ? value.slice(0, 10) : 'unknown';
-}
 
 interface TeamXgBadgeProps {
   teamName: string;
@@ -23,7 +19,7 @@ export default function TeamXgBadge({
   const text = formatXgShare(xgShare);
   const title =
     xgShare !== null && activeModel?.valuesAvailable
-      ? `xG share ${text} · ${activeModel.attribution.text} · model ${activeModel.modelVersion} · synced ${formatSyncedDate(activeModel.syncedAt)}`
+      ? `xG share ${text} (derived from provider team xG) · ${activeModel.attribution.text} · model ${activeModel.modelVersion} · synced ${formatSyncedDate(activeModel.syncedAt)}`
       : `xG share unavailable for ${teamName}`;
 
   return (

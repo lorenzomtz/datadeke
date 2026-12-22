@@ -16,7 +16,7 @@ import {
 import { useTeamContext } from '../context/TeamContext';
 import { Brand } from './Brand';
 import TeamSwitcher from './TeamSwitcher';
-import { Chip } from './ui';
+import { Button, Chip } from './ui';
 
 interface AppShellProps {
   page: PageKey;
@@ -31,7 +31,13 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>): void {
 }
 
 export default function AppShell({ page, children }: AppShellProps) {
-  const { status: teamStatus, error: teamError, league } = useTeamContext();
+  const {
+    leagueStatus,
+    leagueError,
+    league,
+    activeModel,
+    retry,
+  } = useTeamContext();
   const metadata = getPageMetadata(page);
   const homeHash = hashForPage(DEFAULT_PAGE);
   const pageLinks = PAGE_KEYS.map((pageKey, index) => ({
@@ -78,23 +84,28 @@ export default function AppShell({ page, children }: AppShellProps) {
             <span className="sidebar-label">Data snapshot</span>
             <span className="sidebar-status" role="status">
               <span className="status-dot" aria-hidden="true" />
-              {teamStatus === 'ready' ? 'Loaded' : teamStatus === 'error' ? 'Unavailable' : 'Loading'}
+              {leagueStatus === 'ready' ? 'Loaded' : leagueStatus === 'error' ? 'Unavailable' : 'Loading'}
             </span>
           </div>
           <p className="sidebar-snapshot-title">
-            {teamStatus === 'ready'
+            {leagueStatus === 'ready'
               ? 'League snapshot loaded'
-              : teamStatus === 'error'
+              : leagueStatus === 'error'
                 ? 'Snapshot unavailable'
                 : 'Loading league snapshot'}
           </p>
           <p className="sidebar-snapshot-note">
-            {teamStatus === 'ready' && league
+            {leagueStatus === 'ready' && league
               ? `All ${league.counts.teams} teams · ${league.counts.games} games · ${league.counts.players} players · Snapshot ${league.snapshotDate}`
-              : teamStatus === 'error'
-                ? (teamError ?? 'The league snapshot could not be loaded.')
+              : leagueStatus === 'error'
+                ? (leagueError ?? 'The league snapshot could not be loaded.')
                 : 'Loading the league directory, standings, and provider metadata.'}
           </p>
+          {leagueStatus === 'error' && (
+            <Button variant="ghost" size="sm" className="sidebar-retry" onClick={retry}>
+              Retry snapshot
+            </Button>
+          )}
         </section>
 
         <div className="sidebar-footer">
@@ -142,11 +153,17 @@ export default function AppShell({ page, children }: AppShellProps) {
           </nav>
 
           <div className="topbar-controls">
-            <Chip dot>Snapshot · Not synced</Chip>
+            <Chip dot>
+              {leagueStatus === 'ready' && league
+                ? `Snapshot · ${league.snapshotDate}`
+                : leagueStatus === 'error'
+                  ? 'Snapshot · Unavailable'
+                  : 'Snapshot · Loading'}
+            </Chip>
             <TeamSwitcher />
             <div className="topbar-slot" data-slot="model-selector" role="group" aria-label="Active model slot">
               <span className="topbar-slot-label">Model</span>
-              <span className="topbar-slot-value">Not selected</span>
+              <span className="topbar-slot-value">{activeModel?.name ?? 'Not selected'}</span>
             </div>
           </div>
         </header>

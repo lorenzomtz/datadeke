@@ -295,6 +295,29 @@ describe('TeamSwitcher', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
+  it('reports loading and failure states for active-model xG data', async () => {
+    let rejectProvider!: (error: Error) => void;
+    const pendingProvider = new Promise<ProviderSnapshot>((_, reject) => {
+      rejectProvider = reject;
+    });
+    const source = createDataSource();
+    source.loadProvider = vi.fn(async () => pendingProvider);
+    renderSwitcher(source, 'moneypuck');
+    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    fireEvent.click(trigger);
+    await waitFor(() =>
+      expect(screen.getByText(/Loading xG share from MoneyPuck/)).toBeTruthy(),
+    );
+
+    rejectProvider(new Error('provider file unavailable'));
+    await waitFor(() =>
+      expect(
+        screen.getByText(/xG share — · could not load MoneyPuck \(provider file unavailable\)/),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByText(/no active team-capable model/)).toBeNull();
+  });
+
   it('updates xG badges and attribution when the active model changes', async () => {
     const source = createDataSource();
     let model: string | null = 'moneypuck';

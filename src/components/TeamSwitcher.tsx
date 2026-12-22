@@ -16,27 +16,22 @@ import {
   formatTeamRecord,
   formatXgShare,
 } from '../lib/teamDirectory';
+import TeamModelAttribution from './TeamModelAttribution';
 import TeamXgBadge from './TeamXgBadge';
 import { SearchField, TeamLogo } from './ui';
+import { cx } from './ui/cx';
 
 type PendingFocus = 'search' | 'first' | 'last' | null;
 
-function formatSyncedDate(value: string): string {
-  return value ? value.slice(0, 10) : 'unknown';
-}
-
-function cx(...values: Array<string | false | null | undefined>): string {
-  return values.filter(Boolean).join(' ');
-}
-
 export default function TeamSwitcher() {
   const {
-    status,
+    leagueStatus,
     selectedTeam,
     directory,
     selectTeam,
     activeModel,
     activeModelStatus,
+    activeModelError,
   } = useTeamContext();
   const menuId = `${useId().replace(/:/g, '')}-team-menu`;
   const searchId = `${menuId}-search`;
@@ -254,8 +249,8 @@ export default function TeamSwitcher() {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={triggerLabel}
-        aria-busy={status === 'loading' ? true : undefined}
-        disabled={status !== 'ready' || !selectedTeam}
+        aria-busy={leagueStatus === 'loading' ? true : undefined}
+        disabled={leagueStatus !== 'ready' || !selectedTeam}
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
       >
@@ -272,9 +267,9 @@ export default function TeamSwitcher() {
         <span className="team-switcher__trigger-copy">
           <span className="team-switcher__team-name">
             {selectedTeam?.team.name ??
-              (status === 'error'
+              (leagueStatus === 'error'
                 ? 'Teams unavailable'
-                : status === 'loading'
+                : leagueStatus === 'loading'
                   ? 'Loading teams…'
                   : 'Team unavailable')}
           </span>
@@ -390,32 +385,12 @@ export default function TeamSwitcher() {
             <p className="team-switcher__snapshot">
               League snapshot {directory?.snapshotDate ?? 'unknown'}
             </p>
-            {activeModel?.valuesAvailable ? (
-              <p className="team-switcher__model">
-                xG share:{' '}
-                <a
-                  href={activeModel.attribution.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {activeModel.attribution.text}
-                </a>{' '}
-                · model {activeModel.modelVersion} · synced{' '}
-                {formatSyncedDate(activeModel.syncedAt)}
-              </p>
-            ) : activeModel?.supportsTeamXg && activeModelStatus === 'loading' ? (
-              <p className="team-switcher__model">
-                Loading xG share from {activeModel.name}…
-              </p>
-            ) : activeModel?.supportsTeamXg && activeModelStatus === 'error' ? (
-              <p className="team-switcher__model">
-                xG share — · could not load {activeModel.name}
-              </p>
-            ) : (
-              <p className="team-switcher__model">
-                xG share — · no active team-capable model
-              </p>
-            )}
+            <TeamModelAttribution
+              activeModel={activeModel}
+              activeModelStatus={activeModelStatus}
+              activeModelError={activeModelError}
+              className="team-switcher__model"
+            />
           </div>
         </div>
       )}

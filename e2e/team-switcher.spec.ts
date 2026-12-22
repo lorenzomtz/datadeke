@@ -140,3 +140,35 @@ test('supports arrow and Enter navigation, Escape, and focus return in the brows
   await expect(sabresTrigger).toBeFocused();
   expect(errors).toEqual([]);
 });
+test('opens, selects, and closes the team menu with touch taps', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  const errors = collectPageErrors(page);
+  await page.goto('/#/overview');
+
+  const trigger = page.getByRole('button', { name: /^Team: Anaheim Ducks/ });
+  await expect(trigger).toBeVisible();
+  await trigger.tap();
+  const menu = page.getByRole('menu', { name: 'Select a team' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(32);
+
+  await page.getByRole('menuitemradio', { name: /^Edmonton Oilers/ }).tap();
+  const edmontonTrigger = page.getByRole('button', {
+    name: 'Team: Edmonton Oilers, 27-8-4, 58 pts',
+  });
+  await expect(edmontonTrigger).toBeVisible();
+  await expect(menu).toHaveCount(0);
+
+  await edmontonTrigger.tap();
+  await expect(menu).toBeVisible();
+  await page.touchscreen.tap(5, 500);
+  await expect(menu).toHaveCount(0);
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+  await context.close();
+});

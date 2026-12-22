@@ -89,8 +89,9 @@ pnpm test:browser
 `pnpm test:browser` builds production output and runs Playwright Chromium against the app and the committed
 design-system preview (`design-system.html`) at 390 px, 1024 px, and 1440 px. It checks document-level
 horizontal overflow, mobile and desktop navigation coverage, `DataTable` secondary-column collapse at
-`≤680 px`, visible `:focus-visible` outlines, reduced-motion spinner behavior, and console errors from shared
-primitives.
+`≤680 px`, visible `:focus-visible` outlines, reduced-motion spinner behavior, console errors from shared
+primitives, and the Team switcher's viewport fit, keyboard/touch behavior, selection persistence, and
+focus return.
 
 The pre-commit hook is opt-in. Run `pnpm hooks:install` once per clone to point Git at `.githooks/`; the
 `pre-commit` hook then runs `pnpm check` before each commit. You can bypass it for a work-in-progress commit
@@ -124,7 +125,8 @@ DataDeke is a client-side React SPA built with Vite and TypeScript. `pnpm data` 
 runs configured provider adapters, validates the canonical snapshot, and atomically delivers split JSON
 payloads to `public/data/`. Provider records stay isolated by provider and carry `providerId`,
 `modelVersion`, `syncedAt`, and `attribution`; Capability flags drive UI availability and labels through the
-normalized contract. See [Architecture](docs/architecture.md) for data flow, provenance rules, visualization
+normalized contract. The Team switcher derives its xG-share badge transparently as `xG for ÷ (xG for + xG against)`
+from the active provider's team xG values and labels that value as derived with provider credit. See [Architecture](docs/architecture.md) for data flow, provenance rules, visualization
 responsibilities, and Model Hub behavior.
 
 | Page | Route | Current state | Planned content |

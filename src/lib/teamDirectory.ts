@@ -89,6 +89,10 @@ export function formatTeamPoints(standings: Pick<StandingsRow, 'points'>): strin
   return `${standings.points} pts`;
 }
 
+export function formatSyncedDate(value: string): string {
+  return value ? value.slice(0, 10) : 'unknown';
+}
+
 export function selectActiveProviderMeta(
   providers: readonly ProviderMeta[],
   activeModelId?: string | null,

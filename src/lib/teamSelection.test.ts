@@ -35,32 +35,17 @@ const TEAMS = [{ abbrev: 'ANA' }, { abbrev: 'EDM' }, { abbrev: 'TOR' }];
 
 describe('team selection persistence', () => {
   it('prefers a valid URL team query over stored selection', () => {
-    expect(resolveTeamSelection(TEAMS, '?team=edm', 'TOR')).toEqual({
-      abbrev: 'EDM',
-      source: 'query',
-    });
+    expect(resolveTeamSelection(TEAMS, '?team=edm', 'TOR')).toBe('EDM');
   });
 
   it('falls back to a valid stored team when the URL is absent or invalid', () => {
-    expect(resolveTeamSelection(TEAMS, '', 'tor')).toEqual({
-      abbrev: 'TOR',
-      source: 'storage',
-    });
-    expect(resolveTeamSelection(TEAMS, '?team=XXX', 'TOR')).toEqual({
-      abbrev: 'TOR',
-      source: 'storage',
-    });
+    expect(resolveTeamSelection(TEAMS, '', 'tor')).toBe('TOR');
+    expect(resolveTeamSelection(TEAMS, '?team=XXX', 'TOR')).toBe('TOR');
   });
 
   it('uses the first team when URL and storage are missing or invalid', () => {
-    expect(resolveTeamSelection(TEAMS, '', null)).toEqual({
-      abbrev: 'ANA',
-      source: 'default',
-    });
-    expect(resolveTeamSelection(TEAMS, '?team=XXX', 'YYY')).toEqual({
-      abbrev: 'ANA',
-      source: 'default',
-    });
+    expect(resolveTeamSelection(TEAMS, '', null)).toBe('ANA');
+    expect(resolveTeamSelection(TEAMS, '?team=XXX', 'YYY')).toBe('ANA');
     expect(resolveTeamSelection([], '?team=EDM', 'EDM')).toBeNull();
   });
 

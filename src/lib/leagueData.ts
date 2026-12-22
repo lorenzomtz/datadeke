@@ -14,12 +14,22 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isCounts(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    ['teams', 'standings', 'games', 'players', 'skaters', 'goalies', 'providersConfigured', 'providerSnapshots'].every(
+      (key) => typeof value[key] === 'number' && Number.isFinite(value[key]),
+    )
+  );
+}
+
 function isLeagueIndex(value: unknown): value is LeagueIndex {
   return (
     isObject(value) &&
-    typeof value.schemaVersion === 'number' &&
+    value.schemaVersion === 1 &&
     typeof value.season === 'string' &&
     typeof value.snapshotDate === 'string' &&
+    isCounts(value.counts) &&
     Array.isArray(value.teams) &&
     Array.isArray(value.standings) &&
     Array.isArray(value.providers)
@@ -35,10 +45,13 @@ function isProviderSnapshot(value: unknown): value is ProviderSnapshot {
     typeof value.syncedAt === 'string' &&
     isObject(value.capabilities) &&
     isObject(value.attribution) &&
+    typeof value.attribution.text === 'string' &&
+    typeof value.attribution.url === 'string' &&
     Array.isArray(value.teams) &&
     Array.isArray(value.games) &&
     Array.isArray(value.skaters) &&
-    Array.isArray(value.goalies)
+    Array.isArray(value.goalies) &&
+    Array.isArray(value.shots)
   );
 }
 

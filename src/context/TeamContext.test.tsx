@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import leagueJson from '../../public/data/league.json';
@@ -10,7 +10,12 @@ import type {
 } from '../types/data';
 import type { LeagueDataSource } from '../lib/leagueData';
 import { TEAM_STORAGE_KEY } from '../lib/teamSelection';
-import { TeamProvider, useTeamContext, useTeamScopedState } from './TeamContext';
+import {
+  ACTIVE_MODEL_STORAGE_KEY,
+  TeamProvider,
+  useTeamContext,
+  useTeamScopedState,
+} from './TeamContext';
 
 const baseLeague = leagueJson as unknown as LeagueIndex;
 
@@ -114,6 +119,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
 });
 
@@ -122,8 +128,8 @@ describe('TeamProvider', () => {
     const source = createDataSource();
     const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
 
-    expect(result.current.status).toBe('loading');
-    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.leagueStatus).toBe('loading');
+    await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
 
     expect(source.loadLeague).toHaveBeenCalledTimes(1);
     expect(result.current.directory?.teams).toHaveLength(32);
@@ -143,7 +149,7 @@ describe('TeamProvider', () => {
       wrapper: wrapperFor(source),
     });
 
-    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
     expect(result.current.selectedTeamAbbrev).toBe('EDM');
     expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('EDM');
 
@@ -156,7 +162,7 @@ describe('TeamProvider', () => {
 
     unmount();
     const reloaded = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
-    await waitFor(() => expect(reloaded.result.current.status).toBe('ready'));
+    await waitFor(() => expect(reloaded.result.current.leagueStatus).toBe('ready'));
     expect(reloaded.result.current.selectedTeamAbbrev).toBe('PIT');
   });
 
@@ -171,7 +177,7 @@ describe('TeamProvider', () => {
       { wrapper: wrapperFor(source) },
     );
 
-    await waitFor(() => expect(result.current.team.status).toBe('ready'));
+    await waitFor(() => expect(result.current.team.leagueStatus).toBe('ready'));
     act(() => {
       result.current.team.setSelectedPlayerId(8478402);
       result.current.filter[1]('oilers-filter');
@@ -235,6 +241,25 @@ describe('TeamProvider', () => {
     expect(result.current.activeModel).toBeNull();
   });
 
+  it('resolves the active model from the URL query or stored preference before the default', async () => {
+    window.history.replaceState(null, '', '/?team=ANA&model=pucknightly#/overview');
+    const source = createDataSource();
+    const queried = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+
+    await waitFor(() => expect(queried.result.current.leagueStatus).toBe('ready'));
+    await waitFor(() => expect(queried.result.current.activeModel?.providerId).toBe('pucknightly'));
+    expect(
+      queried.result.current.directory?.teams.find((entry) => entry.team.abbrev === 'EDM')?.xgShare,
+    ).toBe(0.3);
+    queried.unmount();
+
+    window.history.replaceState(null, '', '/?team=ANA#/overview');
+    window.localStorage.setItem(ACTIVE_MODEL_STORAGE_KEY, 'moneypuck');
+    const stored = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+    await waitFor(() => expect(stored.result.current.activeModel?.providerId).toBe('moneypuck'));
+    await waitFor(() => expect(stored.result.current.activeModelStatus).toBe('ready'));
+  });
+
   it('does not fetch provider data for a model without team capability', async () => {
     const noTeamMeta: ProviderMeta = {
       ...moneypuckMeta,
@@ -247,7 +272,7 @@ describe('TeamProvider', () => {
       wrapper: wrapperFor(source, 'moneypuck'),
     });
 
-    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
     await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
     expect(source.loadProvider).not.toHaveBeenCalled();
     expect(result.current.activeModel).toMatchObject({
@@ -268,11 +293,11 @@ describe('TeamProvider', () => {
     const source = createDataSource({ loadLeague });
     const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
 
-    await waitFor(() => expect(result.current.status).toBe('error'));
-    expect(result.current.error).toBe('snapshot offline');
+    await waitFor(() => expect(result.current.leagueStatus).toBe('error'));
+    expect(result.current.leagueError).toBe('snapshot offline');
 
     act(() => result.current.retry());
-    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
     expect(result.current.selectedTeamAbbrev).toBe('ANA');
   });
 });

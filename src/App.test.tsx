@@ -44,7 +44,7 @@ describe('App shell and routing', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Public models/i);
     expect(document.querySelector('[data-slot="team-switcher"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="model-selector"]')).not.toBeNull();
-    expect(screen.getByText(/Snapshot · Not synced/)).not.toBeNull();
+    await waitFor(() => expect(screen.getByText('Snapshot · 2026-12-21')).toBeTruthy());
     expect(document.title).toBe('Overview · DataDeke');
 
     const teamButton = await screen.findByRole('button', {

@@ -43,7 +43,7 @@ Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use
 
 ## Responsive browser checks
 
-The committed Playwright suite verifies the app and the `design-system.html` primitive preview in Chromium at 390 px, 1024 px, and 1440 px. It covers document-level horizontal overflow, mobile navigation and desktop sidebar visibility, `DataTable` secondary-column collapse at `≤680 px`, visible `:focus-visible` outlines, reduced-motion loading-spinner behavior, and console errors from shared primitives.
+The committed Playwright suite verifies the app, the league-wide Team switcher, and the `design-system.html` primitive preview in Chromium at 390 px, 1024 px, and 1440 px. It covers document-level horizontal overflow, mobile navigation and desktop sidebar visibility, `DataTable` secondary-column collapse at `≤680 px`, visible `:focus-visible` outlines, reduced-motion loading-spinner behavior, console errors from shared primitives, and The Team switcher's viewport fit, search selection, persistence, keyboard navigation, Escape/outside-click close, touch taps, and focus return.
 
 Install Chromium once per machine, then run the suite:
 

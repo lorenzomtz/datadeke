@@ -26,12 +26,12 @@ import {
 } from '../lib/teamSelection';
 import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
 
-export type TeamLoadingStatus = 'loading' | 'ready' | 'error';
+export type LeagueLoadingStatus = 'loading' | 'ready' | 'error';
 export type ActiveModelStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 
 export interface TeamContextValue {
-  status: TeamLoadingStatus;
-  error: string | null;
+  leagueStatus: LeagueLoadingStatus;
+  leagueError: string | null;
   league: LeagueIndex | null;
   directory: TeamDirectory | null;
   selectedTeamAbbrev: string | null;
@@ -47,6 +47,35 @@ export interface TeamContextValue {
 }
 
 const TeamContext = createContext<TeamContextValue | null>(null);
+
+export const ACTIVE_MODEL_STORAGE_KEY = 'datadeke:active-model';
+
+function readStoredActiveModel(storage: Storage | null | undefined): string | null {
+  if (!storage) {
+    return null;
+  }
+  try {
+    return storage.getItem(ACTIVE_MODEL_STORAGE_KEY)?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveRequestedModelId(
+  activeModelId: string | null | undefined,
+  storage: Storage | null | undefined,
+): string | null | undefined {
+  if (activeModelId !== undefined) {
+    return activeModelId;
+  }
+  if (typeof window !== 'undefined') {
+    const queryModel = new URLSearchParams(window.location.search).get('model')?.trim();
+    if (queryModel) {
+      return queryModel;
+    }
+  }
+  return readStoredActiveModel(storage) ?? undefined;
+}
 
 interface TeamProviderProps {
   children: ReactNode;
@@ -76,8 +105,8 @@ export function TeamProvider({
   const fetchSource = useMemo(() => createFetchLeagueDataSource(), []);
   const source = dataSource ?? fetchSource;
   const [reloadVersion, setReloadVersion] = useState(0);
-  const [status, setStatus] = useState<TeamLoadingStatus>('loading');
-  const [error, setError] = useState<string | null>(null);
+  const [leagueStatus, setLeagueStatus] = useState<LeagueLoadingStatus>('loading');
+  const [leagueError, setLeagueError] = useState<string | null>(null);
   const [league, setLeague] = useState<LeagueIndex | null>(null);
   const [selectedTeamAbbrev, setSelectedTeamAbbrev] = useState<string | null>(null);
   const selectedTeamAbbrevRef = useRef<string | null>(null);
@@ -89,8 +118,8 @@ export function TeamProvider({
 
   useEffect(() => {
     const controller = new AbortController();
-    setStatus('loading');
-    setError(null);
+    setLeagueStatus('loading');
+    setLeagueError(null);
 
     source
       .loadLeague(controller.signal)
@@ -99,15 +128,15 @@ export function TeamProvider({
           return;
         }
         setLeague(loadedLeague);
-        setStatus('ready');
+        setLeagueStatus('ready');
       })
       .catch((loadError: unknown) => {
         if (controller.signal.aborted) {
           return;
         }
         setLeague(null);
-        setError(errorMessage(loadError));
-        setStatus('error');
+        setLeagueError(errorMessage(loadError));
+        setLeagueStatus('error');
       });
 
     return () => controller.abort();
@@ -147,7 +176,7 @@ export function TeamProvider({
       readStoredTeam(storage),
     );
     if (selection) {
-      applyTeamSelection(selection.abbrev);
+      applyTeamSelection(selection);
     }
   }, [league, storage, applyTeamSelection]);
 
@@ -162,7 +191,7 @@ export function TeamProvider({
         readStoredTeam(storage),
       );
       if (selection) {
-        applyTeamSelection(selection.abbrev);
+        applyTeamSelection(selection);
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -184,8 +213,12 @@ export function TeamProvider({
   );
 
   const activeProviderMeta: ProviderMeta | null = useMemo(
-    () => selectActiveProviderMeta(league?.providers ?? [], activeModelId),
-    [league, activeModelId],
+    () =>
+      selectActiveProviderMeta(
+        league?.providers ?? [],
+        resolveRequestedModelId(activeModelId, storage),
+      ),
+    [league, activeModelId, storage],
   );
 
   useEffect(() => {
@@ -260,8 +293,8 @@ export function TeamProvider({
 
   const value = useMemo<TeamContextValue>(
     () => ({
-      status,
-      error,
+      leagueStatus,
+      leagueError,
       league,
       directory,
       selectedTeamAbbrev,
@@ -276,8 +309,8 @@ export function TeamProvider({
       retry,
     }),
     [
-      status,
-      error,
+      leagueStatus,
+      leagueError,
       league,
       directory,
       selectedTeamAbbrev,

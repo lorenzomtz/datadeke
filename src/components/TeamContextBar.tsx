@@ -1,20 +1,20 @@
 import { useTeamContext } from '../context/TeamContext';
-import {
-  formatTeamPoints,
-  formatTeamRecord,
-  formatXgShare,
-} from '../lib/teamDirectory';
+import { formatTeamPoints, formatTeamRecord } from '../lib/teamDirectory';
+import TeamModelAttribution from './TeamModelAttribution';
 import TeamXgBadge from './TeamXgBadge';
 import { TeamLogo } from './ui';
 
-function formatSyncedDate(value: string): string {
-  return value ? value.slice(0, 10) : 'unknown';
-}
-
 export default function TeamContextBar() {
-  const { status, selectedTeam, directory, activeModel } = useTeamContext();
+  const {
+    leagueStatus,
+    selectedTeam,
+    directory,
+    activeModel,
+    activeModelStatus,
+    activeModelError,
+  } = useTeamContext();
 
-  if (status !== 'ready' || !selectedTeam) {
+  if (leagueStatus !== 'ready' || !selectedTeam) {
     return null;
   }
 
@@ -42,20 +42,12 @@ export default function TeamContextBar() {
         <span className="team-context-bar__snapshot">
           League snapshot {directory?.snapshotDate ?? 'unknown'}
         </span>
-        {activeModel?.valuesAvailable ? (
-          <span className="team-context-bar__model">
-            xG share by{' '}
-            <a href={activeModel.attribution.url} target="_blank" rel="noreferrer">
-              {activeModel.attribution.text}
-            </a>{' '}
-            · model {activeModel.modelVersion} · synced{' '}
-            {formatSyncedDate(activeModel.syncedAt)}
-          </span>
-        ) : (
-          <span className="team-context-bar__model">
-            xG share {formatXgShare(null)} · no active team-capable model
-          </span>
-        )}
+        <TeamModelAttribution
+          activeModel={activeModel}
+          activeModelStatus={activeModelStatus}
+          activeModelError={activeModelError}
+          className="team-context-bar__model"
+        />
       </div>
     </section>
   );

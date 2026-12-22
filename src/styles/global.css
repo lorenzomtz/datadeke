@@ -328,6 +328,10 @@ ul {
   line-height: 1.55;
 }
 
+.sidebar-retry {
+  margin-top: var(--dd-space-3);
+}
+
 .sidebar-footer {
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
@@ -463,10 +467,10 @@ ul {
 .team-switcher__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dd-space-2);
   max-width: 100%;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: var(--dd-space-1) var(--dd-space-3);
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-sm);
   background: var(--dd-surface);
@@ -482,7 +486,7 @@ ul {
 
 .team-switcher__trigger:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--dd-ink) 24%, transparent);
-  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--dd-ink) 34%, transparent);
+  box-shadow: var(--dd-shadow-card);
 }
 
 .team-switcher__trigger:active:not(:disabled) {
@@ -502,7 +506,7 @@ ul {
 
 .team-switcher__field-label {
   flex: none;
-  padding: 4px 6px;
+  padding: var(--dd-space-1) var(--dd-space-2);
   border-radius: var(--dd-radius-xs);
   background: var(--dd-accent-soft);
   color: var(--dd-accent-deep);
@@ -522,14 +526,14 @@ ul {
 .team-switcher__trigger-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--dd-space-1) / 2);
   min-width: 0;
 }
 
 .team-switcher__team-name {
   max-width: 180px;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--dd-text-sm);
   font-weight: 600;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -571,26 +575,26 @@ ul {
 
 .team-switcher__search {
   flex: none;
-  padding: 12px 12px 8px;
+  padding: var(--dd-space-3) var(--dd-space-3) var(--dd-space-2);
   border-bottom: 1px solid color-mix(in srgb, var(--dd-ink) 7%, transparent);
 }
 
 .team-switcher__list {
   flex: 1;
   min-height: 0;
-  padding: 6px;
+  padding: var(--dd-space-1);
   overflow-y: auto;
 }
 
 .team-switcher__group + .team-switcher__group {
-  margin-top: 6px;
+  margin-top: var(--dd-space-2);
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--dd-ink) 7%, transparent);
 }
 
 .team-switcher__group-label {
   margin: 0;
-  padding: 8px 8px 4px;
+  padding: var(--dd-space-2) var(--dd-space-2) var(--dd-space-1);
   color: var(--dd-muted);
   font-family: var(--dd-font-mono);
   font-size: 8px;
@@ -603,10 +607,10 @@ ul {
 .team-switcher__option {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dd-space-2);
   width: 100%;
   min-height: 44px;
-  padding: 6px 8px;
+  padding: var(--dd-space-1) var(--dd-space-2);
   border: 0;
   border-radius: var(--dd-radius-sm);
   background: transparent;
@@ -647,13 +651,13 @@ ul {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--dd-space-1) / 2);
   min-width: 0;
 }
 
 .team-switcher__option-name {
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--dd-text-sm);
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -680,9 +684,9 @@ ul {
 
 .team-switcher__empty {
   margin: 0;
-  padding: 24px 12px;
+  padding: var(--dd-space-6) var(--dd-space-3);
   color: var(--dd-muted);
-  font-size: 12.5px;
+  font-size: var(--dd-text-sm);
   text-align: center;
 }
 
@@ -690,16 +694,17 @@ ul {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px 12px;
+  gap: var(--dd-space-1);
+  padding: var(--dd-space-2) var(--dd-space-3) var(--dd-space-3);
   border-top: 1px solid color-mix(in srgb, var(--dd-ink) 7%, transparent);
   background: var(--dd-surface-muted);
   color: var(--dd-slate);
-  font-size: 10px;
+  font-size: var(--dd-text-xs);
   line-height: 1.5;
 }
 
-.team-switcher__footer p {
+.team-switcher__footer p,
+.team-model-attribution {
   margin: 0;
 }
 
@@ -717,13 +722,18 @@ ul {
   color: var(--dd-accent-deep);
   font-weight: 600;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--dd-radius-xs);
 }
 
 .team-switcher__model a:hover,
 .team-context-bar__model a:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.team-switcher__model a:active,
+.team-context-bar__model a:active {
+  color: var(--dd-ink);
 }
 
 .team-switcher__model a:focus-visible,
@@ -741,8 +751,8 @@ ul {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 0;
+  gap: var(--dd-space-2) var(--dd-space-3);
+  padding: var(--dd-space-2) 0;
 }
 
 .team-context-bar__label {
@@ -761,7 +771,7 @@ ul {
 
 .team-context-bar__name {
   color: var(--dd-ink);
-  font-size: 12.5px;
+  font-size: var(--dd-text-sm);
   font-weight: 600;
 }
 
@@ -778,7 +788,7 @@ ul {
 .team-context-bar__model {
   min-width: 0;
   color: var(--dd-slate);
-  font-size: 10px;
+  font-size: var(--dd-text-xs);
   line-height: 1.4;
 }
 

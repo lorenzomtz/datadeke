@@ -1,13 +1,6 @@
 export const TEAM_QUERY_PARAM = 'team';
 export const TEAM_STORAGE_KEY = 'datadeke:selected-team';
 
-export type TeamSelectionSource = 'query' | 'storage' | 'default';
-
-export interface TeamSelection {
-  abbrev: string;
-  source: TeamSelectionSource;
-}
-
 export function readStoredTeam(storage: Storage | null | undefined): string | null {
   if (!storage) {
     return null;
@@ -38,20 +31,20 @@ export function resolveTeamSelection(
   teams: readonly { abbrev: string }[],
   search: string,
   storedTeam?: string | null,
-): TeamSelection | null {
+): string | null {
   const validAbbrevs = new Set(teams.map((team) => team.abbrev.toUpperCase()));
   const queryTeam = new URLSearchParams(search).get(TEAM_QUERY_PARAM)?.trim().toUpperCase();
   if (queryTeam && validAbbrevs.has(queryTeam)) {
-    return { abbrev: queryTeam, source: 'query' };
+    return queryTeam;
   }
 
   const normalizedStored = storedTeam?.trim().toUpperCase();
   if (normalizedStored && validAbbrevs.has(normalizedStored)) {
-    return { abbrev: normalizedStored, source: 'storage' };
+    return normalizedStored;
   }
 
   const fallback = teams[0]?.abbrev.toUpperCase();
-  return fallback ? { abbrev: fallback, source: 'default' } : null;
+  return fallback || null;
 }
 
 export function teamSelectionUrl(

@@ -62,6 +62,19 @@ describe('MetricValue', () => {
     expect(screen.getByText('Time on ice is zero; per-60 rate unavailable.')).toBeTruthy();
   });
 
+  it('can suppress repeated provider metadata in compact layouts', () => {
+    render(
+      <MetricValue
+        result={result<number>({ value: 12.5 })}
+        showMetadata={false}
+      />,
+    );
+
+    expect(screen.getByText('12.5')).toBeTruthy();
+    expect(screen.getByText('derived')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('renders provider provenance and can suppress the reason disclosure', () => {
     render(
       <MetricValue

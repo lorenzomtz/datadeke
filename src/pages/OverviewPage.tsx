@@ -3,6 +3,7 @@ import { Button, ButtonLink, Card, Chip, Eyebrow, ProviderNotice, SectionHeader 
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 import { getEnabledCapabilities } from '../lib/modelRegistry';
 import { ROADMAP_URL } from '../lib/pageMeta';
+import { scrollToSection } from '../lib/scroll';
 
 const PRINCIPLES = [
   {
@@ -21,18 +22,6 @@ const PRINCIPLES = [
     body: 'Models stay separate. DataDeke never averages providers or invents missing values, and it does not train an expected-goals model of its own.',
   },
 ] as const;
-
-function scrollToProviders(): void {
-  const providers = document.getElementById('providers');
-  const prefersReducedMotion =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  providers?.scrollIntoView({
-    behavior: prefersReducedMotion ? 'auto' : 'smooth',
-    block: 'start',
-  });
-}
 
 export default function OverviewPage() {
   return (
@@ -54,7 +43,7 @@ export default function OverviewPage() {
               tools to compare them.
             </p>
             <div className="hero-actions">
-              <Button onClick={scrollToProviders}>
+              <Button onClick={() => scrollToSection('providers')}>
                 Meet the public models <span aria-hidden="true">↓</span>
               </Button>
               <ButtonLink href={ROADMAP_URL} target="_blank" rel="noreferrer">

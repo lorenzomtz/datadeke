@@ -31,6 +31,7 @@ export interface MetricValueProps<T> {
   format?: (value: T) => string;
   unavailableLabel?: string;
   showReason?: boolean;
+  showMetadata?: boolean;
   className?: string;
 }
 
@@ -39,6 +40,7 @@ export function MetricValue<T>({
   format = (value) => String(value),
   unavailableLabel = 'Unavailable',
   showReason = true,
+  showMetadata = true,
   className,
 }: MetricValueProps<T>) {
   const valueText = result.value === null ? unavailableLabel : format(result.value);
@@ -60,12 +62,14 @@ export function MetricValue<T>({
         {valueText}
       </span>
       <ProvenanceBadge provenance={result.provenance} />
-      <ModelCredit
-        attribution={metadata.attribution}
-        modelVersion={metadata.modelVersion}
-        syncedAt={metadata.syncedAt}
-        className="dd-metric__meta"
-      />
+      {showMetadata && (
+        <ModelCredit
+          attribution={metadata.attribution}
+          modelVersion={metadata.modelVersion}
+          syncedAt={metadata.syncedAt}
+          className="dd-metric__meta"
+        />
+      )}
       {showReason && result.reason !== null && (
         <span className="dd-metric__reason">{result.reason}</span>
       )}

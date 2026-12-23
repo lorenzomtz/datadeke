@@ -7,6 +7,7 @@ import {
   buildComparisonEntities,
   buildProviderCoverage,
   compareEntityMetric,
+  COMPARISON_ENTITY_LABELS,
   createComparisonSnapshotIndex,
   getComparisonMetric,
   getComparisonMetrics,
@@ -19,6 +20,7 @@ import {
   type ComparisonValues,
 } from '../lib/modelComparison';
 import { formatModelSyncDate } from '../lib/modelSelection';
+import { scrollToSection } from '../lib/scroll';
 import type {
   PlayerRef,
   ProviderSnapshot,
@@ -31,8 +33,8 @@ import {
   Card,
   DataTable,
   ModelCredit,
+  MetricValue,
   ModelStatusBadge,
-  ProvenanceBadge,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -43,24 +45,6 @@ import {
 import { cx } from './ui/cx';
 
 const PLAYER_ROW_LIMIT = 25;
-
-const ENTITY_LABELS: Record<ComparisonEntity, string> = {
-  team: 'Team',
-  skater: 'Skater',
-  goalie: 'Goalie',
-};
-
-function scrollToProviderCards(): void {
-  const target = document.getElementById('provider-cards');
-  target?.scrollIntoView({
-    behavior:
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-    block: 'start',
-  });
-}
 
 function ComparisonValueCell({
   result,
@@ -73,35 +57,27 @@ function ComparisonValueCell({
 }) {
   if (!result) {
     return (
-      <span className="comparison-value comparison-value--unavailable">
-        N/A
-        <span className="sr-only"> — no snapshot loaded for {optionName}</span>
-      </span>
-    );
-  }
-  if (result.value === null) {
-    const reason = result.reason ?? 'Value unavailable.';
-    return (
-      <span
-        className="comparison-value comparison-value--unavailable"
-        data-provenance={result.provenance}
-        title={reason}
-      >
-        N/A
-        <span className="sr-only"> — {reason}</span>
+      <span className="comparison-value-cell">
+        <span className="comparison-value comparison-value--unavailable">
+          N/A
+          <span className="sr-only"> — no snapshot loaded for {optionName}</span>
+        </span>
       </span>
     );
   }
   return (
-    <span
-      className="comparison-value"
-      data-provenance={result.provenance}
-      title={`${optionName} · model ${result.metadata.modelVersion} · synced ${formatModelSyncDate(
-        result.metadata.syncedAt,
-      )} · ${result.metadata.attribution.text}`}
-    >
-      <span className="comparison-value__number">{metric.format(result.value)}</span>
-      <ProvenanceBadge provenance={result.provenance} />
+    <span className="comparison-value-cell">
+      <MetricValue
+        result={result}
+        format={metric.format}
+        unavailableLabel="N/A"
+        showReason={false}
+        showMetadata={false}
+        className="comparison-value"
+      />
+      {result.value === null && result.reason && (
+        <span className="sr-only"> — {result.reason}</span>
+      )}
     </span>
   );
 }
@@ -133,7 +109,7 @@ export default function ModelComparison() {
 
   const metrics = getComparisonMetrics(entity);
   const metric = getComparisonMetric(entity, metricKey);
-  const entityLabel = ENTITY_LABELS[entity];
+  const entityLabel = COMPARISON_ENTITY_LABELS[entity];
 
   useEffect(() => {
     if (leagueStatus !== 'ready') {
@@ -212,7 +188,21 @@ export default function ModelComparison() {
   }, [leagueStatus, includedKey, loadProviderSnapshot]);
 
   const readyOptions = useMemo(
-    () => coverage.included.filter((option) => snapshots.has(option.providerId)),
+    () =>
+      coverage.included
+        .filter((option) => snapshots.has(option.providerId))
+        .map((option) => {
+          const snapshot = snapshots.get(option.providerId);
+          if (!snapshot) {
+            return option;
+          }
+          return {
+            ...option,
+            modelVersion: snapshot.modelVersion,
+            syncedAt: snapshot.syncedAt,
+            attribution: { ...snapshot.attribution },
+          };
+        }),
     [coverage.included, snapshots],
   );
 
@@ -524,10 +514,14 @@ export default function ModelComparison() {
             </>
           }
           action={
-            <ButtonLink href="#/models" onClick={(event) => {
-              event.preventDefault();
-              scrollToProviderCards();
-            }}>
+            <ButtonLink
+              href="#/models"
+              onClick={(event) => {
+                if (scrollToSection('provider-cards', { focus: true })) {
+                  event.preventDefault();
+                }
+              }}
+            >
               Open Model Hub provider setup
             </ButtonLink>
           }

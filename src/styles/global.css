@@ -1354,6 +1354,15 @@ ul {
   text-underline-offset: 4px;
 }
 
+.provider-link:active {
+  color: var(--dd-ink);
+}
+
+.provider-link:focus-visible {
+  outline: var(--dd-focus-ring);
+  outline-offset: 3px;
+}
+
 .provider-card p {
   margin-bottom: 0;
   color: var(--dd-slate);
@@ -1863,37 +1872,10 @@ ul {
   font-weight: 600;
 }
 
-.comparison-legend__meta {
+.comparison-legend__credit {
   color: var(--dd-muted);
   font-family: var(--dd-font-mono);
   font-size: 10px;
-}
-
-.comparison-chart__caption a,
-.comparison-legend a {
-  color: var(--dd-accent-deep);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--dd-accent-deep) 35%, transparent);
-  text-underline-offset: 3px;
-  border-radius: var(--dd-radius-xs);
-}
-
-.comparison-chart__caption a:hover,
-.comparison-legend a:hover {
-  color: var(--dd-ink);
-  text-decoration-color: currentColor;
-}
-
-.comparison-chart__caption a:active,
-.comparison-legend a:active {
-  color: var(--dd-accent);
-}
-
-.comparison-chart__caption a:focus-visible,
-.comparison-legend a:focus-visible {
-  outline: var(--dd-focus-ring);
-  outline-offset: 2px;
 }
 
 .comparison-table__toolbar {
@@ -1955,17 +1937,13 @@ ul {
   font-size: 10px;
 }
 
-.comparison-value {
+.comparison-value-cell {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: var(--dd-space-1);
+  min-width: 0;
   font-variant-numeric: tabular-nums;
-}
-
-.comparison-value__number {
-  color: var(--dd-ink);
-  font-weight: 600;
 }
 
 .comparison-value--unavailable {

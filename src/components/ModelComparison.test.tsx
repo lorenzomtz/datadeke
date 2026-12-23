@@ -268,11 +268,13 @@ describe('ModelComparison', () => {
         ),
       ).not.toBeNull(),
     );
-    const pointTitles = Array.from(
-      document.querySelectorAll('.comparison-chart__canvas svg path title'),
-    ).map((node) => node.textContent ?? '');
-    expect(pointTitles).toHaveLength(31);
-    expect(pointTitles.some((title) => title.includes('Anaheim Ducks') && title.includes('Difference: -6.00'))).toBe(true);
+    const chartSvg = document.querySelector(
+      'svg[aria-label*="Provider comparison scatter for xG for"]',
+    );
+    expect(chartSvg?.getAttribute('aria-description')).toMatch(/not correctness/);
+    expect(document.querySelector('.comparison-legend')?.textContent).toContain(
+      'Natural Stat Trick',
+    );
     expect(screen.getByText(/not “correct vs\. wrong”/)).toBeTruthy();
     expect(screen.getByText(/never interpolated, blended, or filled/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy();

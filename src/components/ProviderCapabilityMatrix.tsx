@@ -2,6 +2,7 @@ import type { PublicModelProvider } from '../content/providers';
 import { CAPABILITY_KEYS, CAPABILITY_LABELS } from '../lib/modelRegistry';
 import type { ModelOption } from '../lib/modelSelection';
 import {
+  AggregateOnlyBadge,
   Badge,
   DataTable,
   ModelStatusBadge,
@@ -32,9 +33,7 @@ export default function ProviderCapabilityMatrix({
           <span>{row.provider.name}</span>
           <ModelStatusBadge status={row.option.status} />
           {row.active && <Badge tone="success">Active</Badge>}
-          {!row.provider.capabilities.shotLevel && (
-            <Badge tone="warning">Aggregate-only</Badge>
-          )}
+          {!row.provider.capabilities.shotLevel && <AggregateOnlyBadge />}
         </span>
       ),
     },
@@ -58,6 +57,10 @@ export default function ProviderCapabilityMatrix({
     })),
   ];
 
+  const aggregateOnlyNames = rows
+    .filter((row) => !row.provider.capabilities.shotLevel)
+    .map((row) => row.provider.name);
+
   return (
     <div className={className}>
       <DataTable
@@ -67,9 +70,11 @@ export default function ProviderCapabilityMatrix({
         getRowKey={(row) => row.provider.id}
       />
       <p className="provider-matrix__note">
-        Capability flags come from the Provider registry. Aggregate-only providers such as
-        Natural Stat Trick and onice.dev do not publish shot-level xG or period splits; missing
-        Capabilities never fall back to another provider&rsquo;s values.
+        Capability flags come from the Provider registry.{' '}
+        {aggregateOnlyNames.length > 0
+          ? `Aggregate-only providers (${aggregateOnlyNames.join(', ')}) do not publish shot-level xG or period splits; `
+          : 'No provider is aggregate-only in this registry; '}
+        missing Capabilities never fall back to another provider&rsquo;s values.
       </p>
     </div>
   );

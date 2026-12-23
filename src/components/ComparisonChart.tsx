@@ -2,8 +2,7 @@ import { useEffect, useRef } from 'react';
 import { dot, line, plot } from '@observablehq/plot';
 import type { ComparisonMetricDefinition } from '../lib/modelComparison';
 import type { ComparisonChartData } from '../lib/modelComparison';
-import { formatModelSyncDate } from '../lib/modelSelection';
-import { StatePanel } from './ui';
+import { ModelCredit, StatePanel } from './ui';
 
 const SERIES_SYMBOLS = ['circle', 'square', 'triangle', 'diamond'] as const;
 
@@ -148,25 +147,24 @@ export default function ComparisonChart({ chart, metric }: ComparisonChartProps)
           wrong&rdquo;.
         </p>
         <p className="comparison-chart__baseline">
-          Baseline: {baseline.name} · model {baseline.modelVersion} · synced{' '}
-          {formatModelSyncDate(baseline.syncedAt)} ·{' '}
-          <a href={baseline.attribution.url} target="_blank" rel="noreferrer">
-            {baseline.attribution.text} <span aria-hidden="true">↗</span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          Baseline: {baseline.name} ·{' '}
+          <ModelCredit
+            attribution={baseline.attribution}
+            modelVersion={baseline.modelVersion}
+            syncedAt={baseline.syncedAt ?? ''}
+          />
         </p>
         <ul className="comparison-legend" aria-label="Chart series">
           {series.map(({ option, seriesIndex }) => (
             <li key={option.providerId}>
               <SeriesMarker seriesIndex={seriesIndex} />
               <span className="comparison-legend__name">{option.name}</span>
-              <span className="comparison-legend__meta">
-                model {option.modelVersion} · synced {formatModelSyncDate(option.syncedAt)}
-              </span>
-              <a href={option.attribution.url} target="_blank" rel="noreferrer">
-                {option.attribution.text} <span aria-hidden="true">↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              <ModelCredit
+                attribution={option.attribution}
+                modelVersion={option.modelVersion}
+                syncedAt={option.syncedAt ?? ''}
+                className="comparison-legend__credit"
+              />
             </li>
           ))}
         </ul>

@@ -17,6 +17,12 @@ import type { PlayerRef, ProviderSnapshot, Shot, Team } from '../types/data';
 export type ComparisonEntity = 'team' | 'skater' | 'goalie';
 export type ComparisonScope = 'all' | 'selected';
 
+export const COMPARISON_ENTITY_LABELS: Readonly<Record<ComparisonEntity, string>> = Object.freeze({
+  team: 'Team',
+  skater: 'Skater',
+  goalie: 'Goalie',
+});
+
 export interface ComparisonMetricDefinition {
   key: string;
   label: string;
@@ -216,6 +222,10 @@ export function buildProviderCoverage(
   return { included, excluded };
 }
 
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
 export interface ComparisonSnapshotIndex {
   shotsByTeam: Map<string, Shot[]>;
   shotsByPlayer: Map<number, Shot[]>;
@@ -238,20 +248,12 @@ export function createComparisonSnapshotIndex(
       list.push(shot);
       shotsByTeam.set(teamAbbrev, list);
     }
-    if (
-      typeof shot.playerId === 'number' &&
-      Number.isInteger(shot.playerId) &&
-      shot.playerId > 0
-    ) {
+    if (isPositiveInteger(shot.playerId)) {
       const list = shotsByPlayer.get(shot.playerId) ?? [];
       list.push(shot);
       shotsByPlayer.set(shot.playerId, list);
     }
-    if (
-      typeof shot.goalieId === 'number' &&
-      Number.isInteger(shot.goalieId) &&
-      shot.goalieId > 0
-    ) {
+    if (isPositiveInteger(shot.goalieId)) {
       const list = shotsByGoalie.get(shot.goalieId) ?? [];
       list.push(shot);
       shotsByGoalie.set(shot.goalieId, list);
@@ -558,7 +560,7 @@ export function buildComparisonCsv(
   indexes?: ReadonlyMap<ProviderId, ComparisonSnapshotIndex>,
 ): string {
   const header = [
-    entity === 'team' ? 'Team' : entity === 'skater' ? 'Skater' : 'Goalie',
+    COMPARISON_ENTITY_LABELS[entity],
     'Team abbreviation',
     ...included.map(
       (option) =>

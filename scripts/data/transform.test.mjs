@@ -34,7 +34,6 @@ function playerInSnapshot(snapshot, playerId) {
 describe('normalizeLeagueData roster deduplication', () => {
   it('replaces a stats-less duplicate with the stats-bearing team when the stats team sorts later', () => {
     const fixture = createNhlFixture({ season: '20252026' });
-    const baseline = normalizeFixture(createNhlFixture({ season: '20252026' }));
     const sourcePlayer = teamPayload(fixture, 'BOS').roster.forwards[0];
     teamPayload(fixture, 'ANA').roster.forwards.push({ ...sourcePlayer });
 
@@ -46,7 +45,8 @@ describe('normalizeLeagueData roster deduplication', () => {
       playerId: sourcePlayer.id,
       teamAbbrev: 'BOS',
     });
-    expect(snapshot.players).toHaveLength(baseline.players.length);
+    // The fixture has 32 teams with four players each; duplicating a roster entry adds no player.
+    expect(snapshot.players).toHaveLength(128);
   });
 
   it('keeps the stats-bearing team when a stat-less duplicate appears on a later-sorted team', () => {

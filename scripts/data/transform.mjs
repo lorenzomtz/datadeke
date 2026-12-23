@@ -210,30 +210,30 @@ function normalizeGoalieStats(raw, { playerId, teamAbbrev, season }) {
 
 function seasonStatsGamesPlayed(player) {
   const gamesPlayed = player.seasonStats?.gamesPlayed;
-  return typeof gamesPlayed === 'number' && Number.isFinite(gamesPlayed) ? gamesPlayed : -1;
+  return typeof gamesPlayed === 'number' && Number.isFinite(gamesPlayed) ? gamesPlayed : null;
 }
 
-function compareCanonicalPlayer(candidate, existing) {
+function isBetterCanonicalPlayer(candidate, existing) {
   const candidateHasStats = candidate.seasonStats !== null;
   const existingHasStats = existing.seasonStats !== null;
   if (candidateHasStats !== existingHasStats) {
-    return candidateHasStats ? -1 : 1;
+    return candidateHasStats;
   }
   if (candidateHasStats && existingHasStats) {
-    const gamesDifference =
-      seasonStatsGamesPlayed(existing) - seasonStatsGamesPlayed(candidate);
-    if (gamesDifference !== 0) {
-      return gamesDifference;
+    const candidateGames = seasonStatsGamesPlayed(candidate) ?? Number.NEGATIVE_INFINITY;
+    const existingGames = seasonStatsGamesPlayed(existing) ?? Number.NEGATIVE_INFINITY;
+    if (candidateGames !== existingGames) {
+      return candidateGames > existingGames;
     }
   }
-  return candidate.teamAbbrev.localeCompare(existing.teamAbbrev);
+  return candidate.teamAbbrev.localeCompare(existing.teamAbbrev) < 0;
 }
 
 function preferCanonicalPlayer(existing, candidate) {
   if (!existing) {
     return candidate;
   }
-  return compareCanonicalPlayer(candidate, existing) < 0 ? candidate : existing;
+  return isBetterCanonicalPlayer(candidate, existing) ? candidate : existing;
 }
 
 function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByPlayerId, goalieStatsByPlayerId }) {

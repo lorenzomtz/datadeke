@@ -135,6 +135,53 @@ const NST_TEAM_CODES = Object.freeze({
   'ST.L': 'STL',
 });
 
+const TABLE_META = Object.freeze({
+  team: Object.freeze({
+    tableType: 'Team Season Totals',
+    tableId: 'teams',
+    path: '/teamtable.php',
+    strengthState: 'all',
+    scoreState: 'all',
+    venue: 'both',
+  }),
+  skater: Object.freeze({
+    tableType: 'Player Season Totals (Individual)',
+    tableId: 'player_stats',
+    path: '/playerteams.php',
+    stdoi: 'std',
+    strengthState: 'all',
+    scoreState: 'all',
+    venue: 'both',
+  }),
+  goalie: Object.freeze({
+    tableType: 'Player Season Totals (Goalies)',
+    tableId: 'goalie_stats',
+    path: '/playerteams.php',
+    stdoi: 'g',
+    strengthState: 'all',
+    scoreState: 'all',
+    venue: 'both',
+  }),
+  gameLog: Object.freeze({
+    tableType: 'Team Game Log',
+    tableId: 'games',
+    path: '/games.php',
+    strengthState: 'all',
+    scoreState: 'all',
+    venue: 'both',
+  }),
+});
+
+function recordTableFields(tableKey) {
+  const meta = TABLE_META[tableKey];
+  return {
+    tableType: meta.tableType,
+    strengthState: meta.strengthState,
+    scoreState: meta.scoreState,
+    venue: meta.venue,
+  };
+}
+
 function resolveTeamAbbrev(raw, context) {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) {
@@ -151,8 +198,12 @@ function resolveTeamAbbrev(raw, context) {
   if (whole) {
     return whole;
   }
-  // Multi-team combined rows (for example "L.A/T.B") keep the first listed team.
   const parts = trimmed.split(/[\/,]/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    throw new Error(
+      `${context}: multi-team value "${trimmed}" cannot be attributed to one team; request split team rows.`,
+    );
+  }
   for (const part of parts) {
     const code = NST_TEAM_CODES[part.toUpperCase()];
     if (code) {
@@ -355,24 +406,35 @@ function cellAt(columns, row, index, source, lineNumber) {
   return row.cells[index];
 }
 
+function parseNumericCell(raw, { context, label, integer = false, min, allowText = false }) {
+  const text = String(raw ?? '').replace(/,/g, '').replace(/%$/, '').trim();
+  if (text === '' || text === '-' || text === '—') {
+    return null;
+  }
+  const value = Number(text);
+  if (!Number.isFinite(value)) {
+    if (allowText) {
+      return null;
+    }
+    throw adapterError(`${context}: column "${label}" must be numeric (found "${text}").`);
+  }
+  if (integer && !Number.isInteger(value)) {
+    throw adapterError(`${context}: column "${label}" must be an integer (found "${text}").`);
+  }
+  if (min !== undefined && value < min) {
+    throw adapterError(
+      `${context}: column "${label}" must be at least ${min} (found "${text}").`,
+    );
+  }
+  return value;
+}
+
 function readRequiredNumber(columns, row, aliases, label, source, context, options = {}) {
   const index = requireColumn(columns, aliases, label, source);
   const cell = cellAt(columns, row, index, source, row.lineNumber ?? context);
-  const raw = cell.text.replace(/,/g, '').replace(/%$/, '').trim();
-  if (raw === '' || raw === '-') {
+  const value = parseNumericCell(cell.text, { ...options, context, label });
+  if (value === null) {
     throw adapterError(`${context}: column "${label}" is missing or empty.`);
-  }
-  const value = Number(raw);
-  if (!Number.isFinite(value)) {
-    throw adapterError(`${context}: column "${label}" must be numeric (found "${raw}").`);
-  }
-  if (options.integer && !Number.isInteger(value)) {
-    throw adapterError(`${context}: column "${label}" must be an integer (found "${raw}").`);
-  }
-  if (options.min !== undefined && value < options.min) {
-    throw adapterError(
-      `${context}: column "${label}" must be at least ${options.min} (found "${raw}").`,
-    );
   }
   return value;
 }
@@ -383,28 +445,11 @@ function readOptionalNumber(columns, row, aliases, context, options = {}) {
     return null;
   }
   const cell = cellAt(columns, row, index, context, row.lineNumber ?? 0);
-  const raw = cell.text.replace(/,/g, '').replace(/%$/, '').trim();
-  if (raw === '' || raw === '-' || raw === '—') {
-    return null;
-  }
-  const value = Number(raw);
-  if (!Number.isFinite(value)) {
-    if (options.allowText) {
-      return null;
-    }
-    throw new Error(`${context}: column "${aliases[0]}" must be numeric (found "${raw}").`);
-  }
-  if (options.integer && !Number.isInteger(value)) {
-    throw new Error(
-      `${context}: column "${aliases[0]}" must be an integer (found "${raw}").`,
-    );
-  }
-  if (options.min !== undefined && value < options.min) {
-    throw new Error(
-      `${context}: column "${aliases[0]}" must be at least ${options.min} (found "${raw}").`,
-    );
-  }
-  return value;
+  return parseNumericCell(cell.text, {
+    ...options,
+    context,
+    label: options.label ?? aliases[0],
+  });
 }
 
 function parseToiToSeconds(raw, context, label = 'TOI') {
@@ -453,9 +498,11 @@ function readToiSeconds(columns, row, source, context) {
       return perGameSeconds;
     }
     const gamesCell = cellAt(columns, row, gamesIndex, source, row.lineNumber ?? 0);
-    const games = Number(gamesCell.text);
-    if (!Number.isFinite(games) || games < 0) {
-      return perGameSeconds;
+    const games = Number(gamesCell.text.replace(/,/g, '').trim());
+    if (!Number.isFinite(games) || !Number.isInteger(games) || games <= 0) {
+      throw adapterError(
+        `${context}: column "GP" must be a positive integer when TOI/GP is used (found "${gamesCell.text}").`,
+      );
     }
     return Math.round(perGameSeconds * games);
   }
@@ -553,45 +600,107 @@ function parseGameSides(gameText, context) {
   const rest = dashIndex === -1 ? text : text.slice(dashIndex + 3).trim();
   const commaIndex = rest.lastIndexOf(',');
   if (commaIndex === -1) {
-    return null;
+    throw adapterError(
+      `${context}: could not parse away/home teams and scores from "${text}".`,
+    );
   }
   const left = rest.slice(0, commaIndex).trim();
   const right = rest.slice(commaIndex + 1).trim();
-  try {
-    const first = splitScoreSide(left, context);
-    const second = splitScoreSide(right, context);
-    return {
-      awayAbbrev: resolveTeamAbbrev(first.teamText, context),
-      awayScore: first.score,
-      homeAbbrev: resolveTeamAbbrev(second.teamText, context),
-      homeScore: second.score,
-    };
-  } catch {
-    return null;
-  }
+  const first = splitScoreSide(left, context);
+  const second = splitScoreSide(right, context);
+  return {
+    awayAbbrev: resolveTeamAbbrev(first.teamText, context),
+    awayScore: first.score,
+    homeAbbrev: resolveTeamAbbrev(second.teamText, context),
+    homeScore: second.score,
+  };
 }
 
-function makeTableSettings(season, extra = {}) {
-  return Object.freeze({
+function buildRequestPlan(season) {
+  const baseQuery = {
     fromseason: season,
     thruseason: season,
     stype: '2',
     sit: 'all',
     score: 'all',
-    rate: 'n',
-    ...extra,
-  });
-}
-
-function tableContextFor(tableType, tableId, settings, path) {
+  };
+  const queries = {
+    team: {
+      ...baseQuery,
+      rate: 'n',
+      team: 'all',
+      loc: 'B',
+      gpfilt: 'none',
+      fd: '',
+      td: '',
+      tgp: '410',
+    },
+    skater: {
+      ...baseQuery,
+      rate: 'n',
+      stdoi: TABLE_META.skater.stdoi,
+      team: 'ALL',
+      pos: 'S',
+      loc: 'B',
+      toi: '0',
+      gpfilt: 'none',
+      fd: '',
+      td: '',
+      tgp: '410',
+      lines: 'single',
+      draftteam: 'ALL',
+    },
+    goalie: {
+      ...baseQuery,
+      rate: 'n',
+      stdoi: TABLE_META.goalie.stdoi,
+      team: 'ALL',
+      pos: 'G',
+      loc: 'B',
+      toi: '0',
+      gpfilt: 'none',
+      fd: '',
+      td: '',
+      tgp: '410',
+      lines: 'single',
+      draftteam: 'ALL',
+    },
+    gameLog: {
+      ...baseQuery,
+      rate: 'n',
+      team: 'all',
+      loc: 'B',
+    },
+  };
+  const urls = {};
+  const tables = {};
+  for (const [key, meta] of Object.entries(TABLE_META)) {
+    const query = queries[key];
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(query)) {
+      params.set(name, String(value));
+    }
+    urls[key] = assertApprovedUrl(`${NST_DATA_ORIGIN}${meta.path}?${params.toString()}`);
+    tables[key] = {
+      tableType: meta.tableType,
+      tableId: meta.tableId,
+      path: `${meta.path}${meta.stdoi ? `?stdoi=${meta.stdoi}` : ''}`,
+      strengthState: meta.strengthState,
+      scoreState: meta.scoreState,
+      venue: meta.venue,
+      settings: { ...query },
+    };
+  }
   return {
-    tableType,
-    tableId,
-    path,
-    strengthState: 'all',
-    scoreState: 'all',
-    venue: 'both',
-    settings: { ...settings },
+    urls: Object.freeze(urls),
+    tableContext: {
+      tableType: 'aggregate-tables',
+      strengthState: 'all',
+      scoreState: 'all',
+      venue: 'both',
+      settings: { ...baseQuery, rate: 'n' },
+      tables,
+    },
   };
 }
 
@@ -606,7 +715,7 @@ function assertTeamCoverage(source, coveredTeams) {
   }
 }
 
-function parseTeamTable(html, info, settings) {
+function parseTeamTable(html) {
   const source = 'teamtable.php';
   const table = extractTable(html, {
     source,
@@ -635,10 +744,7 @@ function parseTeamTable(html, info, settings) {
       goalsAgainst: readRequiredNumber(columns, row, ['ga'], 'GA', source, context, { min: 0 }),
       xgFor: readRequiredNumber(columns, row, ['xgf'], 'xGF', source, context, { min: 0 }),
       xgAgainst: readRequiredNumber(columns, row, ['xga'], 'xGA', source, context, { min: 0 }),
-      tableType: 'Team Season Totals',
-      strengthState: 'all',
-      scoreState: 'all',
-      venue: 'both',
+      ...recordTableFields('team'),
     };
     const xgPct = readOptionalNumber(columns, row, ['xgf%', 'xg%'], context, { min: 0 });
     if (xgPct !== null) {
@@ -664,6 +770,7 @@ function parseTeamTable(html, info, settings) {
       ['l', 'losses'],
       ['otl', 'otLosses'],
       ['points', 'points'],
+      ['pts', 'points'],
     ];
     for (const [alias, field] of optionalMetrics) {
       const value = readOptionalNumber(columns, row, [alias], context, { min: 0 });
@@ -682,7 +789,7 @@ function parseTeamTable(html, info, settings) {
   return records.sort((left, right) => left.teamAbbrev.localeCompare(right.teamAbbrev));
 }
 
-function parsePlayerTable(html, info, { source, tableType, playerType }) {
+function parsePlayerTable(html, { source, playerType }) {
   const requiredHeaders =
     playerType === 'goalie'
       ? ['Player', 'Team', 'TOI', 'xG Against', 'Goals Against']
@@ -708,10 +815,7 @@ function parsePlayerTable(html, info, { source, tableType, playerType }) {
       teamAbbrev,
       playerName,
       toiSeconds: readToiSeconds(columns, row, source, context),
-      tableType,
-      strengthState: 'all',
-      scoreState: 'all',
-      venue: 'both',
+      ...recordTableFields(playerType === 'goalie' ? 'goalie' : 'skater'),
     };
     const gamesPlayed = readOptionalNumber(columns, row, ['gp'], context, {
       integer: true,
@@ -755,7 +859,8 @@ function parsePlayerTable(html, info, { source, tableType, playerType }) {
       }
       const gsaa = readOptionalNumber(columns, row, ['gsaa'], context);
       if (gsaa !== null) {
-        record.gsaa = gsaa;
+        // Natural Stat Trick GSAA is goals saved above average, not xG-based GSAx.
+        record.goalsSavedAboveAverage = gsaa;
       }
       const saves = readOptionalNumber(columns, row, ['saves'], context, { min: 0 });
       if (saves !== null) {
@@ -813,7 +918,7 @@ function parsePlayerTable(html, info, { source, tableType, playerType }) {
   return records.sort((left, right) => left.playerId - right.playerId);
 }
 
-function parseGameTable(html, info, settings) {
+function parseGameTable(html, info) {
   const source = 'games.php';
   const table = extractTable(html, {
     source,
@@ -821,6 +926,7 @@ function parseGameTable(html, info, settings) {
   });
   const columns = table.columns;
   const rowsByGame = new Map();
+  const coveredTeams = new Set();
   for (const row of table.rows) {
     const context = `Natural Stat Trick ${source} row ${row.lineNumber}`;
     const { gameId, gameText } = readGameId(columns, row, info, source, context);
@@ -830,6 +936,7 @@ function parseGameTable(html, info, settings) {
     if (!Object.prototype.hasOwnProperty.call(TEAM_COLORS, teamAbbrev)) {
       throw adapterError(`${context}: unknown team abbreviation "${teamAbbrev}".`);
     }
+    coveredTeams.add(teamAbbrev);
     const toiSeconds = readToiSeconds(columns, row, source, context);
     const goalsFor = readRequiredNumber(columns, row, ['gf'], 'GF', source, context, { min: 0 });
     const goalsAgainst = readRequiredNumber(columns, row, ['ga'], 'GA', source, context, {
@@ -870,21 +977,13 @@ function parseGameTable(html, info, settings) {
       );
     }
     const parsed = parseGameSides(entry.sides[0].gameText, `${source} game ${entry.gameId}`);
-    let awaySide;
-    let homeSide;
-    if (parsed) {
-      awaySide = entry.sides.find((side) => side.teamAbbrev === parsed.awayAbbrev);
-      homeSide = entry.sides.find((side) => side.teamAbbrev === parsed.homeAbbrev);
-      if (!awaySide || !homeSide || awaySide === homeSide) {
-        const rowsLabel = entry.sides.map((side) => side.teamAbbrev).join(', ');
-        throw adapterError(
-          `${source}: game ${entry.gameId} score text "${entry.sides[0].gameText}" does not match team rows ${rowsLabel}.`,
-        );
-      }
-    } else {
-      // Fall back to pairing order if the decorated game text is unavailable.
-      homeSide = entry.sides[0];
-      awaySide = entry.sides[1];
+    const awaySide = entry.sides.find((side) => side.teamAbbrev === parsed.awayAbbrev);
+    const homeSide = entry.sides.find((side) => side.teamAbbrev === parsed.homeAbbrev);
+    if (!awaySide || !homeSide || awaySide === homeSide) {
+      const rowsLabel = entry.sides.map((side) => side.teamAbbrev).join(', ');
+      throw adapterError(
+        `${source}: game ${entry.gameId} score text "${entry.sides[0].gameText}" does not match team rows ${rowsLabel}.`,
+      );
     }
     const record = {
       gameId: entry.gameId,
@@ -894,10 +993,7 @@ function parseGameTable(html, info, settings) {
       xgAway: awaySide.xgFor,
       goalsHome: homeSide.goalsFor,
       goalsAway: awaySide.goalsFor,
-      tableType: 'Team Game Log',
-      strengthState: 'all',
-      scoreState: 'all',
-      venue: 'both',
+      ...recordTableFields('gameLog'),
     };
     if (homeSide.shotsOnGoalFor !== null) {
       record.shotsOnGoalHome = homeSide.shotsOnGoalFor;
@@ -916,17 +1012,8 @@ function parseGameTable(html, info, settings) {
   if (games.length === 0) {
     throw adapterError(`${source}: no game-log rows found for season ${info.season}.`);
   }
+  assertTeamCoverage(source, coveredTeams);
   return games;
-}
-
-function nstUrls(season) {
-  const common = `fromseason=${season}&thruseason=${season}&stype=2&sit=all&score=all`;
-  return Object.freeze({
-    team: `${NST_DATA_ORIGIN}/teamtable.php?${common}&rate=n&team=all&loc=B&gpfilt=none&fd=&td=&tgp=410`,
-    skater: `${NST_DATA_ORIGIN}/playerteams.php?${common}&stdoi=std&rate=n&team=ALL&pos=S&loc=B&toi=0&gpfilt=none&fd=&td=&tgp=410&lines=single&draftteam=ALL`,
-    goalie: `${NST_DATA_ORIGIN}/playerteams.php?${common}&stdoi=g&rate=n&team=ALL&pos=G&loc=B&toi=0&gpfilt=none&fd=&td=&tgp=410&lines=single&draftteam=ALL`,
-    gameLog: `${NST_DATA_ORIGIN}/games.php?${common}&rate=n&team=all&loc=B`,
-  });
 }
 
 function assertApprovedUrl(url) {
@@ -962,11 +1049,14 @@ function unavailableReason(kind, details = {}) {
       `(or NATURALSTATTRICK_KEY_FILE).`
     );
   }
+  const retryAfter = details.retryAfter
+    ? ` Provider Retry-After: ${String(details.retryAfter).trim()}.`
+    : '';
   return (
     `Natural Stat Trick rate limit or usage-token budget reached ` +
     `(${MAX_LOADS_PER_5_MINUTES} loads per 5 minutes and ${MAX_LOADS_PER_HOUR} loads per hour; ` +
     `10 burst and 10 standard tokens per load). Wait for tokens to regenerate or reuse the ` +
-    `local cache, then retry. Policy: ${POLICY_URL}.`
+    `local cache, then retry.${retryAfter} Policy: ${POLICY_URL}.`
   );
 }
 
@@ -982,6 +1072,7 @@ class NstRateBudgetError extends Error {
   constructor() {
     super(unavailableReason('rate-limited'));
     this.name = 'NstRateBudgetError';
+    this.nonRetryable = true;
   }
 }
 
@@ -1047,54 +1138,105 @@ function createRateLimitedFetch(fetchImpl, config) {
     }
   }
 
+  async function limitedFetchWithRedirects(url, init) {
+    let response;
+    try {
+      response = await fetchImpl(url, { ...init, redirect: 'error' });
+    } catch (error) {
+      if (/redirect/i.test(String(error?.message ?? ''))) {
+        throw new NstAccessFailure(
+          'rejected-key',
+          `redirect from ${NST_DATA_HOST} was blocked as a possible key/login rejection.`,
+        );
+      }
+      throw error;
+    }
+    if (response?.url) {
+      try {
+        const finalHost = new URL(response.url).hostname;
+        if (finalHost !== NST_DATA_HOST) {
+          throw new NstAccessFailure(
+            'rejected-key',
+            `response from unapproved host "${finalHost}" was blocked.`,
+          );
+        }
+      } catch (error) {
+        if (error instanceof NstAccessFailure) {
+          throw error;
+        }
+      }
+    }
+    return response;
+  }
+
   return async function limitedFetch(url, init) {
     await acquire();
     try {
       reserveSlot();
-      return await fetchImpl(url, { ...init, redirect: 'error' });
+      return await limitedFetchWithRedirects(url, init);
     } finally {
       release();
     }
   };
 }
 
+function errorChain(error) {
+  const chain = [];
+  const seen = new Set();
+  let current = error;
+  while (current && !seen.has(current) && chain.length < 8) {
+    seen.add(current);
+    chain.push(current);
+    current = current.cause;
+  }
+  return chain;
+}
+
 function classifyAccessError(error) {
-  if (error instanceof NstAccessFailure) {
-    return unavailableReason(error.kind);
+  const chain = errorChain(error);
+  for (const item of chain) {
+    if (item instanceof NstRateBudgetError) {
+      return item.message;
+    }
+    if (item instanceof NstAccessFailure) {
+      return unavailableReason(item.kind);
+    }
   }
-  if (error instanceof NstRateBudgetError) {
-    return error.message;
-  }
-  const status = error?.status;
-  const message = String(error?.message ?? '');
-  if (status === 401 || status === 403 || /\bHTTP (?:401|403)\b/.test(message)) {
-    return unavailableReason('rejected-key');
-  }
-  if (status === 429 || /\bHTTP 429\b/.test(message)) {
-    return unavailableReason('rate-limited');
-  }
-  if (/too many requests|rate limit|usage token/i.test(message) && /HTTP \d{3}/i.test(message)) {
-    return unavailableReason('rate-limited');
-  }
-  if (/invalid access key|unapproved key|key not approved|access key rejected/i.test(message)) {
-    return unavailableReason('rejected-key');
+  for (const item of chain) {
+    const status = item?.status;
+    const message = String(item?.message ?? '');
+    if (status === 401 || status === 403 || /\bHTTP (?:401|403)\b/.test(message)) {
+      return unavailableReason('rejected-key');
+    }
+    if (status === 429 || /\bHTTP 429\b/.test(message)) {
+      return unavailableReason('rate-limited', { retryAfter: item.retryAfter });
+    }
+    if (/too many requests|rate limit|usage token/i.test(message) && /HTTP \d{3}/i.test(message)) {
+      return unavailableReason('rate-limited', { retryAfter: item.retryAfter });
+    }
+    if (/invalid access key|unapproved key|key not approved|access key rejected/i.test(message)) {
+      return unavailableReason('rejected-key');
+    }
   }
   return null;
 }
 
 function detectBlockedPage(html, source) {
-  if (typeof html !== 'string' || /<table\b/i.test(html)) {
+  if (typeof html !== 'string') {
     return;
   }
-  const text = htmlText(html).slice(0, 2000);
+  const text = htmlText(html).slice(0, 4000);
   if (
-    /access key|not approved|invalid key|key required|key rejected|unauthorized|forbidden/i.test(
+    /invalid(?: or missing)? access key|access key (?:is )?(?:required|invalid|rejected|missing|expired|not approved)|key not approved|unapproved key|key rejected|unauthorized|forbidden/i.test(
       text,
-    )
+    ) ||
+    (!/<table\b/i.test(html) && /\b(?:log ?in|sign ?in)\b/i.test(text))
   ) {
     throw new NstAccessFailure('rejected-key', `${source}: access key rejected.`);
   }
-  if (/rate limit|too many requests|usage token|token limit/i.test(text)) {
+  if (
+    /rate limit|too many requests|usage token|token limit|token budget|quota exceeded/i.test(text)
+  ) {
     throw new NstAccessFailure('rate-limited', `${source}: rate limited.`);
   }
 }
@@ -1149,7 +1291,7 @@ export async function sync(config) {
   const limitedFetch = createRateLimitedFetch(baseFetch, {
     rateLimitPerMinute: config.rateLimitPerMinute,
     concurrency: config.concurrency,
-    nowMs: () => Date.now(),
+    nowMs: () => now().getTime(),
   });
   const cache = createCache({
     dir: config.cacheDir,
@@ -1158,66 +1300,32 @@ export async function sync(config) {
     logger,
     now,
   });
-  const urls = nstUrls(info.season);
-  for (const url of Object.values(urls)) {
-    assertApprovedUrl(url);
-  }
-  const settings = makeTableSettings(info.season);
+  const plan = buildRequestPlan(info.season);
   const authorization = { headers: { 'nst-key': accessKey } };
   const definition = XG_PROVIDER_DEFINITIONS[PROVIDER_ID];
-  const tableContext = {
-    tableType: 'aggregate-tables',
-    strengthState: 'all',
-    scoreState: 'all',
-    venue: 'both',
-    settings: { ...settings },
-    tables: {
-      team: tableContextFor('Team Season Totals', 'teams', settings, '/teamtable.php'),
-      skater: tableContextFor(
-        'Player Season Totals (Individual)',
-        'player_stats',
-        settings,
-        '/playerteams.php?stdoi=std',
-      ),
-      goalie: tableContextFor(
-        'Player Season Totals (Goalies)',
-        'goalie_stats',
-        settings,
-        '/playerteams.php?stdoi=g',
-      ),
-      gameLog: tableContextFor(
-        'Team Game Log',
-        'games',
-        settings,
-        '/games.php',
-      ),
-    },
-  };
 
   try {
-    const teamHtml = await cache.fetchText(urls.team, authorization);
+    const teamHtml = await cache.fetchText(plan.urls.team, authorization);
     detectBlockedPage(teamHtml, 'teamtable.php');
-    const teams = parseTeamTable(teamHtml, info, settings);
+    const teams = parseTeamTable(teamHtml);
 
-    const skaterHtml = await cache.fetchText(urls.skater, authorization);
+    const skaterHtml = await cache.fetchText(plan.urls.skater, authorization);
     detectBlockedPage(skaterHtml, 'playerteams.php?stdoi=std');
-    const skaters = parsePlayerTable(skaterHtml, info, {
+    const skaters = parsePlayerTable(skaterHtml, {
       source: 'playerteams.php?stdoi=std',
-      tableType: 'Player Season Totals (Individual)',
       playerType: 'skater',
     });
 
-    const goalieHtml = await cache.fetchText(urls.goalie, authorization);
+    const goalieHtml = await cache.fetchText(plan.urls.goalie, authorization);
     detectBlockedPage(goalieHtml, 'playerteams.php?stdoi=g');
-    const goalies = parsePlayerTable(goalieHtml, info, {
+    const goalies = parsePlayerTable(goalieHtml, {
       source: 'playerteams.php?stdoi=g',
-      tableType: 'Player Season Totals (Goalies)',
       playerType: 'goalie',
     });
 
-    const gameHtml = await cache.fetchText(urls.gameLog, authorization);
+    const gameHtml = await cache.fetchText(plan.urls.gameLog, authorization);
     detectBlockedPage(gameHtml, 'games.php');
-    const games = parseGameTable(gameHtml, info, settings);
+    const games = parseGameTable(gameHtml, info);
 
     return {
       providerId: PROVIDER_ID,
@@ -1228,7 +1336,7 @@ export async function sync(config) {
         text: definition.attribution.label,
         url: definition.attribution.url,
       },
-      tableContext,
+      tableContext: plan.tableContext,
       teams,
       games,
       skaters,

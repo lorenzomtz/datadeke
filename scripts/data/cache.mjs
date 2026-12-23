@@ -133,6 +133,9 @@ export function createCache({
       try {
         response = await requestOnce(url, requestHeaders);
       } catch (error) {
+        if (error?.nonRetryable) {
+          throw error;
+        }
         lastError = new Error(`Request failed for ${url}: ${error.message}`, { cause: error });
         if (attempt < retryAttempts) {
           await sleep(retryDelayMs * attempt);

@@ -7,6 +7,7 @@ import {
   XG_PROVIDER_DEFINITIONS,
 } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
+import { cloneTableContextValue, tableContextErrors } from './tableContext.mjs';
 
 export const PROVIDER_DEFINITIONS = Object.freeze(
   Object.fromEntries(
@@ -61,43 +62,16 @@ function sameAttribution(left, right) {
   return left?.text === right.text && left?.url === right.url;
 }
 
-function isObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function cloneTableContextValue(value, context) {
-  if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    return value.map((item, index) =>
-      cloneTableContextValue(item, `${context}[${index}]`),
-    );
-  }
-  if (isObject(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        cloneTableContextValue(item, `${context}.${key}`),
-      ]),
-    );
-  }
-  throw new Error(`${context} must contain only JSON values.`);
-}
-
 function normalizeTableContext(input, providerId) {
   if (input === undefined || input === null) {
     return undefined;
   }
-  if (!isObject(input)) {
-    throw new Error(`Provider ${providerId} tableContext must be an object.`);
-  }
-  const tableType = String(input.tableType ?? '').trim();
-  if (!tableType) {
-    throw new Error(`Provider ${providerId} tableContext is missing tableType.`);
+  const errors = tableContextErrors(input, 'tableContext');
+  if (errors.length > 0) {
+    throw new Error(`Provider ${providerId} ${errors.join(' ')}`);
   }
   const normalized = cloneTableContextValue(input, `Provider ${providerId} tableContext`);
-  normalized.tableType = tableType;
+  normalized.tableType = input.tableType.trim();
   return normalized;
 }
 

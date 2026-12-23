@@ -25,7 +25,7 @@ export default function ModelAttributionChip() {
         : activeModelStatus === 'error'
           ? 'sync failed'
           : `synced ${formatModelSyncDate(syncedAt)}`;
-    const table = tableContextText ? ` · table ${tableContextText}` : '';
+    const table = tableContextText ? ` · ${tableContextText}` : '';
     return `Active model: ${name} · ${credit}model ${modelVersion ?? 'unknown'} · ${sync}${table}`;
   }, [activeModelStatus, attribution, modelVersion, name, syncedAt, tableContextText]);
 
@@ -56,7 +56,7 @@ export default function ModelAttributionChip() {
                 data-slot="model-table-context"
                 title={`Selected table context: ${tableContextText}`}
               >
-                Table: {tableContextText}
+                {tableContextText}
               </span>
             </>
           ) : null}

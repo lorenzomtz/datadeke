@@ -1,5 +1,6 @@
 import { CAPABILITY_KEYS, PROVIDER_STATUSES } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
+import { tableContextErrors } from './tableContext.mjs';
 
 export const EXPECTED_TEAM_COUNT = 32;
 export const MIN_GAMES_PER_TEAM = 82;
@@ -78,34 +79,38 @@ function sameCapabilities(left, right) {
   );
 }
 
-function validateTableContext(errors, path, value, depth = 0) {
+function validateTableContext(errors, path, value) {
   if (value === undefined || value === null) {
     return;
   }
-  if (!isObject(value)) {
-    errors.push(`${path} must be an object when present.`);
-    return;
+  errors.push(...tableContextErrors(value, path));
+}
+
+function sameJsonValue(left, right) {
+  if (left === right) {
+    return true;
   }
-  if (!isNonEmptyString(value.tableType)) {
-    errors.push(`${path}.tableType must be a non-empty string.`);
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((item, index) => sameJsonValue(item, right[index]))
+    );
   }
-  for (const field of ['strengthState', 'scoreState', 'venue']) {
-    if (value[field] !== undefined && !isNonEmptyString(value[field])) {
-      errors.push(`${path}.${field} must be a non-empty string when present.`);
-    }
+  if (isObject(left) && isObject(right)) {
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    return (
+      leftKeys.length === rightKeys.length &&
+      leftKeys.every(
+        (key) =>
+          Object.prototype.hasOwnProperty.call(right, key) &&
+          sameJsonValue(left[key], right[key]),
+      )
+    );
   }
-  if (value.settings !== undefined && !isObject(value.settings)) {
-    errors.push(`${path}.settings must be an object when present.`);
-  }
-  if (value.tables !== undefined) {
-    if (!isObject(value.tables)) {
-      errors.push(`${path}.tables must be an object when present.`);
-    } else if (depth < 2) {
-      for (const [key, table] of Object.entries(value.tables)) {
-        validateTableContext(errors, `${path}.tables.${key}`, table, depth + 1);
-      }
-    }
-  }
+  return false;
 }
 
 function checkFiniteFields(errors, path, object, fields) {
@@ -543,6 +548,15 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
       errors.push(`${path}.capabilities must match provider metadata.`);
     }
     validateTableContext(errors, `${path}.tableContext`, snapshot.tableContext);
+    if (
+      meta.tableContext !== undefined &&
+      meta.tableContext !== null &&
+      snapshot.tableContext !== undefined &&
+      snapshot.tableContext !== null &&
+      !sameJsonValue(meta.tableContext, snapshot.tableContext)
+    ) {
+      errors.push(`${path}.tableContext must match provider metadata.`);
+    }
     for (const [arrayKey, capability] of RECORD_ARRAYS) {
       const records = snapshot[arrayKey];
       if (!Array.isArray(records)) {

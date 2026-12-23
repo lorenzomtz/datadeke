@@ -138,6 +138,7 @@ function optionFor(
   const metaAttribution = isAttribution(meta.attribution)
     ? { text: meta.attribution.text, url: meta.attribution.url }
     : base.attribution;
+  const tableContext = isTableContext(meta.tableContext) ? meta.tableContext : null;
 
   if (meta.status === 'unavailable') {
     const reason = isNonEmptyString(meta.reason)
@@ -158,7 +159,7 @@ function optionFor(
     return {
       ...base,
       attribution: metaAttribution,
-      tableContext: isTableContext(meta.tableContext) ? meta.tableContext : null,
+      tableContext,
       status,
       selectable: false,
       reason,
@@ -169,7 +170,7 @@ function optionFor(
     return {
       ...base,
       attribution: metaAttribution,
-      tableContext: isTableContext(meta.tableContext) ? meta.tableContext : null,
+      tableContext,
       status: 'unavailable',
       selectable: false,
       reason: 'Provider status failed validation.',
@@ -199,7 +200,7 @@ function optionFor(
     syncedAt: meta.syncedAt,
     capabilities: { ...meta.capabilities! },
     attribution: metaAttribution,
-    tableContext: isTableContext(meta.tableContext) ? meta.tableContext : null,
+    tableContext,
     status: definition.accessTier === 'key-required' ? 'configured' : 'enabled',
     selectable: true,
     reason: null,

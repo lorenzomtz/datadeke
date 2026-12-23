@@ -261,12 +261,19 @@ function createMockFetch(fixture, { statusByPath = {}, onRequest = null } = {}) 
   return { fetchImpl, requests };
 }
 
-async function loadNst({ fetchImpl, cacheDir, env = { NATURALSTATTRICK_KEY: KEY }, refreshMode = 'auto' }) {
+async function loadNst({
+  fetchImpl,
+  cacheDir,
+  env = { NATURALSTATTRICK_KEY: KEY },
+  refreshMode = 'auto',
+  rateLimitPerMinute,
+}) {
   return loadProviderSnapshots({
     providerIds: ['naturalstattrick'],
     season: SEASON,
     cacheDir,
     refreshMode,
+    rateLimitPerMinute,
     configuredProviderIds: env.NATURALSTATTRICK_KEY ? ['naturalstattrick'] : [],
     logger: silentLogger,
     env,
@@ -421,11 +428,12 @@ describe('Natural Stat Trick adapter', () => {
       toiSeconds: 28815,
       shotsOnGoal: 200,
       attempts: 200,
-      gsaa: 1.5,
+      goalsSavedAboveAverage: 1.5,
       gamesPlayed: 8,
       strengthState: 'all',
       providerId: 'naturalstattrick',
     });
+    expect(snapshot.goalies[0].gsaa).toBeUndefined();
 
     expect(snapshot.games).toHaveLength(fixture.expectedGames.length);
     const firstGame = snapshot.games.find(
@@ -571,6 +579,37 @@ describe('Natural Stat Trick adapter', () => {
 
     expect(result.metas[0].status).toBe('available');
     expect(result.snapshots.naturalstattrick.teams).toHaveLength(32);
+  });
+
+  it('disables the provider instead of exceeding its local token/request budget', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createNstFixture();
+    const mock = createMockFetch(fixture);
+
+    const result = await loadNst({
+      fetchImpl: mock.fetchImpl,
+      cacheDir,
+      rateLimitPerMinute: 1,
+    });
+
+    expect(result.snapshots).toEqual({});
+    expect(result.metas[0]).toMatchObject({ status: 'unavailable', href: null });
+    expect(result.metas[0].reason).toMatch(/80 loads per 5 minutes|180 loads per hour/i);
+    expect(mock.requests).toHaveLength(1);
+  });
+
+  it('fails clearly when game-log score text cannot establish home and away sides', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createNstFixture();
+    fixture.htmlByPath['/games.php'] = fixture.htmlByPath['/games.php'].replace(
+      /2026-10-[^<]+/,
+      'unparseable game summary',
+    );
+    const mock = createMockFetch(fixture);
+
+    await expect(loadNst({ fetchImpl: mock.fetchImpl, cacheDir })).rejects.toThrow(
+      /Natural Stat Trick games\.php.*could not parse away\/home teams/i,
+    );
   });
 
   it('keeps the registry fixture aggregate-only capabilities aligned', () => {

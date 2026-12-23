@@ -577,7 +577,7 @@ ul {
 .model-attribution-chip__context {
   color: var(--dd-muted);
   font-family: var(--dd-font-mono);
-  font-size: 10px;
+  font-size: var(--dd-text-xs);
 }
 
 .model-fallback-notice {

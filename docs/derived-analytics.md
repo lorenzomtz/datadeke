@@ -39,11 +39,11 @@ Model Hub displays the formula reference from `DERIVED_FORMULAS` and the active 
 
 ## Provider input fields
 
-The derived layer reads the canonical fields below from normalized provider records. MoneyPuck (#9) and
-Natural Stat Trick (#10) supply these fields below from their implemented adapter tables; the remaining
-provider adapters are tracked in #11–#12. Snapshots may omit fields when the active provider does not
-publish them, in which case the affected metric returns `unavailable`. The TypeScript field list is in
-`src/types/data.ts`.
+The derived layer reads the canonical fields below from normalized provider records. MoneyPuck (#9),
+Natural Stat Trick (#10), and onice.dev (#11) supply these fields below from their implemented adapter
+tables; the remaining provider adapter is tracked in #12. Snapshots may omit fields when the active
+provider does not publish them, in which case the affected metric returns `unavailable`. The TypeScript
+field list is in `src/types/data.ts`.
 
 - **Team record (`ProviderTeamRecord`)**: `teamAbbrev`, `xgFor`, `xgAgainst`, `goalsFor`, `goalsAgainst`,
   `toiSeconds`, `attempts`, `shotsOnGoal`.

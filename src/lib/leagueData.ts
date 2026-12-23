@@ -1,8 +1,9 @@
-import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
+import type { LeagueIndex, PlayerIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
 
 export interface LeagueDataSource {
   loadLeague(signal?: AbortSignal): Promise<LeagueIndex>;
   loadProvider(meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot>;
+  loadPlayerIndex?(signal?: AbortSignal): Promise<PlayerIndex>;
 }
 
 export interface FetchLeagueDataSourceOptions {
@@ -33,6 +34,21 @@ function isLeagueIndex(value: unknown): value is LeagueIndex {
     Array.isArray(value.teams) &&
     Array.isArray(value.standings) &&
     Array.isArray(value.providers)
+  );
+}
+
+function isPlayerIndex(value: unknown): value is PlayerIndex {
+  return (
+    isObject(value) &&
+    value.schemaVersion === 1 &&
+    Array.isArray(value.players) &&
+    value.players.every(
+      (player) =>
+        isObject(player) &&
+        typeof player.playerId === 'number' &&
+        typeof player.name === 'string' &&
+        typeof player.teamAbbrev === 'string',
+    )
   );
 }
 
@@ -101,6 +117,19 @@ export function createFetchLeagueDataSource({
       );
       if (!isProviderSnapshot(payload)) {
         throw new Error(`The ${meta.name} provider snapshot payload is malformed.`);
+      }
+      return payload;
+    },
+
+    async loadPlayerIndex(signal) {
+      const payload = await fetchJson(
+        fetchImpl,
+        `${root}/players/index.json`,
+        'the player index',
+        signal,
+      );
+      if (!isPlayerIndex(payload)) {
+        throw new Error('The player index payload is malformed.');
       }
       return payload;
     },

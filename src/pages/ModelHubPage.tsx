@@ -1,4 +1,5 @@
 import DerivedFormulaReference from '../components/DerivedFormulaReference';
+import ModelComparison from '../components/ModelComparison';
 import { ModelSelectionList } from '../components/ModelSelector';
 import PageScaffold from '../components/PageScaffold';
 import ProviderCapabilityMatrix from '../components/ProviderCapabilityMatrix';
@@ -241,13 +242,9 @@ export default function ModelHubPage() {
           eyebrow="Model comparison"
           title="Compare providers side by side"
           titleId="model-comparison-title"
-          description="Compare enabled providers without blending, interpolating, or filling missing values. The comparison workspace arrives with the comparison view in this milestone."
+          description="Choose an entity, metric, and scope to compare enabled providers. Excluded providers appear with reasons and missing values stay N/A — never interpolated, blended, or filled from another provider."
         />
-        <StatePanel
-          state="empty"
-          title="Comparison workspace in progress"
-          description="Provider cards, setup guidance, and the Capability matrix above are ready. Side-by-side comparison lands with the next change."
-        />
+        <ModelComparison />
       </section>
 
       <DerivedFormulaReference activeModel={activeModel} className="model-hub-reference" />

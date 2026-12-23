@@ -108,10 +108,10 @@ describe('App shell and routing', () => {
     expect(
       screen.getByRole('heading', { name: 'How DataDeke derives comparison metrics' }),
     ).not.toBeNull();
-    expect(
-      screen.getByRole('table', { name: 'Derived analytics formulas and provenance' }),
-    ).not.toBeNull();
-    expect(screen.getByText('xG share')).not.toBeNull();
+    const formulaTable = screen.getByRole('table', {
+      name: 'Derived analytics formulas and provenance',
+    });
+    expect(within(formulaTable).getByText('xG share')).not.toBeNull();
     expect(screen.getByText(/never fits, trains, tunes, calibrates, or blends/i)).not.toBeNull();
   });
 

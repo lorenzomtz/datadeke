@@ -33,7 +33,13 @@ import {
   teamSelectionUrl,
   writeStoredTeam,
 } from '../lib/teamSelection';
-import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
+import type {
+  LeagueIndex,
+  PlayerIndex,
+  ProviderId,
+  ProviderMeta,
+  ProviderSnapshot,
+} from '../types/data';
 
 export { ACTIVE_MODEL_STORAGE_KEY } from '../lib/modelSelection';
 
@@ -56,6 +62,11 @@ export interface TeamContextValue {
   modelOptions: ModelOption[];
   modelNotice: string | null;
   selectModel: (modelId: string) => boolean;
+  loadProviderSnapshot: (
+    providerId: ProviderId,
+    signal?: AbortSignal,
+  ) => Promise<ProviderSnapshot>;
+  loadPlayerIndex: (signal?: AbortSignal) => Promise<PlayerIndex | null>;
   selectedPlayerId: number | null;
   setSelectedPlayerId: Dispatch<SetStateAction<number | null>>;
   teamChangeVersion: number;
@@ -319,6 +330,39 @@ export function TeamProvider({
     return modelOptions.find((option) => option.providerId === providerId) ?? null;
   }, [activeProviderMeta, activeModelIdValue, modelOptions]);
 
+  const loadProviderSnapshot = useCallback(
+    async (providerId: ProviderId, signal?: AbortSignal): Promise<ProviderSnapshot> => {
+      if (!league) {
+        throw new Error('The league snapshot is not loaded.');
+      }
+      const meta = league.providers?.find((provider) => provider.providerId === providerId);
+      if (!meta) {
+        throw new Error(`Provider ${providerId} is missing from the league snapshot.`);
+      }
+      if (meta.status !== 'available' || !meta.href) {
+        throw new Error(meta.reason ?? `Provider ${providerId} is unavailable for this sync.`);
+      }
+      const snapshot = await source.loadProvider(meta, signal);
+      if (snapshot.providerId !== providerId) {
+        throw new Error(
+          `Provider snapshot ${snapshot.providerId} does not match requested model ${providerId}.`,
+        );
+      }
+      return snapshot;
+    },
+    [league, source],
+  );
+
+  const loadPlayerIndex = useCallback(
+    async (signal?: AbortSignal): Promise<PlayerIndex | null> => {
+      if (!source.loadPlayerIndex) {
+        return null;
+      }
+      return source.loadPlayerIndex(signal);
+    },
+    [source],
+  );
+
   const selectModel = useCallback(
     (modelId: string) => {
       if (!league) {
@@ -426,6 +470,8 @@ export function TeamProvider({
       modelOptions,
       modelNotice,
       selectModel,
+      loadProviderSnapshot,
+      loadPlayerIndex,
       selectedPlayerId,
       setSelectedPlayerId,
       teamChangeVersion,
@@ -447,6 +493,8 @@ export function TeamProvider({
       modelOptions,
       modelNotice,
       selectModel,
+      loadProviderSnapshot,
+      loadPlayerIndex,
       selectedPlayerId,
       teamChangeVersion,
       modelChangeVersion,

@@ -442,5 +442,8 @@ export function formatTableContext(
       parts.push(`settings: ${settings.join(', ')}`);
     }
   }
+  if (isNonEmptyString(context.note)) {
+    parts.push(context.note.trim());
+  }
   return parts.join(' · ');
 }

@@ -11,10 +11,11 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > template and linkage workflow (#41–#43), developer documentation (#7), responsive browser smoke checks
 > (#39), the league-wide team switcher (#4), the derived-analytics and provenance layer (#6), the
 > MoneyPuck default provider adapter (#9), the Natural Stat Trick aggregate-only key-based adapter
-> (#10), and the active-model selector, persistence, and capability gating (#13). Overview is live,
-> Model Hub includes active-model selection plus the live formula and provenance reference, and
-> Shot Lab, Players, and Standings are Placeholder Pages. Remaining provider adapters (#11–#12) and
-> the analysis Page milestones remain. Track work in
+> (#10), the onice.dev free-plan aggregate-only adapter (#11), and the active-model selector,
+> persistence, and capability gating (#13). Overview is live, Model Hub includes active-model
+> selection plus the live formula and provenance reference, and Shot Lab, Players, and Standings
+> are Placeholder Pages. The Puck Nightly adapter (#12) and the analysis Page milestones remain.
+> Track work in
 > [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
@@ -50,10 +51,11 @@ pnpm data                    # fetch, validate, and deliver the all-32-team snap
 
 The default `pnpm data` run fetches league data, runs the enabled provider adapters, and writes the split
 snapshot under `public/data/`. MoneyPuck (#9) is implemented from its listed current-season public
-downloads and Natural Stat Trick (#10) is implemented from approved key-based aggregate tables on
-`data.naturalstattrick.com`. onice.dev (#11) and Puck Nightly (#12) adapters remain tracked; until they
-land, those enabled providers are recorded as unavailable with an explicit reason. No credentials are
-required to run the app or the default MoneyPuck sync.
+downloads, Natural Stat Trick (#10) is implemented from approved key-based aggregate tables on
+`data.naturalstattrick.com`, and onice.dev (#11) is implemented from free-plan aggregate tables on
+`onice.dev/api/v1/`. The Puck Nightly adapter (#12) remains tracked; until it lands, that enabled provider
+is recorded as unavailable with an explicit reason. No credentials are required to run the app or the
+default MoneyPuck sync.
 
 Other commands:
 
@@ -291,9 +293,9 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
    (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), the league-wide team switcher
    (#4), and the derived-analytics layer (#6) are complete.
 2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8), the MoneyPuck
-   default adapter (#9), the Natural Stat Trick aggregate-only adapter (#10), and active-model
-   selection/persistence/Capability gating (#13) are complete. Remaining provider adapters (#11–#12),
-   Model Hub (#14), and cross-model comparison (#15) remain.
+   default adapter (#9), the Natural Stat Trick aggregate-only adapter (#10), the onice.dev free-plan
+   aggregate-only adapter (#11), and active-model selection/persistence/Capability gating (#13) are
+   complete. The Puck Nightly adapter (#12), Model Hub (#14), and cross-model comparison (#15) remain.
 3. **M3 — Overview** — Planned: team header/KPIs, trend chart, finishing leaders, shot-map preview,
    goaltending, and recent form.
 4. **M4 — Shot Lab** — Planned: filters, D3 rink, xG heat map, summary metrics, period chart, top shooters,

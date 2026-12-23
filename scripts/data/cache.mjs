@@ -42,6 +42,7 @@ export function createCache({
   logger = console,
   retryAttempts = 3,
   retryDelayMs = 250,
+  maxRetryDelayMs = Number.POSITIVE_INFINITY,
   timeoutMs = 30000,
   now = () => new Date(),
 }) {
@@ -152,12 +153,23 @@ export function createCache({
       }
 
       if ((response.status === 429 || response.status >= 500) && attempt < retryAttempts) {
-        const retryAfter = Number(getHeader(response.headers, 'Retry-After'));
-        const delay = Number.isFinite(retryAfter) && retryAfter > 0
-          ? retryAfter * 1000
-          : retryDelayMs * attempt;
-        await sleep(delay);
-        continue;
+        const rawRetryAfter = getHeader(response.headers, 'Retry-After');
+        const retryAfterSeconds = Number(rawRetryAfter);
+        let delay;
+        if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+          delay = retryAfterSeconds * 1000;
+        } else if (rawRetryAfter) {
+          const retryAt = Date.parse(rawRetryAfter);
+          delay = Number.isFinite(retryAt)
+            ? Math.max(0, retryAt - now().getTime())
+            : retryDelayMs * attempt;
+        } else {
+          delay = retryDelayMs * attempt;
+        }
+        if (!Number.isFinite(delay) || delay <= maxRetryDelayMs) {
+          await sleep(delay);
+          continue;
+        }
       }
 
       if (!response.ok) {

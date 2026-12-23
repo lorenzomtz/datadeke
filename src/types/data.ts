@@ -30,6 +30,7 @@ export interface ProviderTableContext {
   venue?: string;
   tableId?: string;
   path?: string;
+  note?: string;
   settings?: Record<string, unknown>;
   tables?: Record<string, ProviderTableContext>;
   [key: string]: unknown;

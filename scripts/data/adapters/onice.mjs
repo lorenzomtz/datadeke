@@ -425,8 +425,8 @@ function buildRequestPlan(season) {
   };
   const queries = {
     team: { ...baseQuery, sort: 'team_id', order: 'asc' },
-    skater: { ...baseQuery, kind: 'std', split: 'false', sort: 'player_id', order: 'asc' },
-    goalie: { ...baseQuery, split: 'false', sort: 'player_id', order: 'asc' },
+    skater: { ...baseQuery, kind: 'std', split: 'true', sort: 'player_id', order: 'asc' },
+    goalie: { ...baseQuery, split: 'true', sort: 'player_id', order: 'asc' },
     gameLog: { ...baseQuery, sort: 'game_id', order: 'asc' },
   };
   const tableSettings = {
@@ -603,173 +603,292 @@ function parseTeamRows(rows) {
   return records.sort((left, right) => left.teamAbbrev.localeCompare(right.teamAbbrev));
 }
 
-function parseSkaterRows(rows) {
-  const source = 'tables/skaters?kind=std';
-  const records = [];
+function sumRequired(rows, field) {
+  return rows.reduce((total, row) => total + row[field], 0);
+}
+
+function sumCompleteOptional(rows, field) {
+  let total = 0;
+  for (const row of rows) {
+    const value = row[field];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return null;
+    }
+    total += value;
+  }
+  return total;
+}
+
+function weightedAverage(rows, field, weightField) {
+  if (rows.length === 1) {
+    const value = rows[0][field];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  }
+  let weightedTotal = 0;
+  let totalWeight = 0;
+  for (const row of rows) {
+    const value = row[field];
+    const weight = row[weightField];
+    if (
+      typeof value !== 'number' ||
+      !Number.isFinite(value) ||
+      typeof weight !== 'number' ||
+      !Number.isFinite(weight)
+    ) {
+      return null;
+    }
+    weightedTotal += value * weight;
+    totalWeight += weight;
+  }
+  return totalWeight > 0 ? weightedTotal / totalWeight : null;
+}
+
+function selectCanonicalTeamRow(rows) {
+  return [...rows].sort(
+    (left, right) =>
+      right.gamesPlayed - left.gamesPlayed ||
+      right.toiMinutes - left.toiMinutes ||
+      left.teamAbbrev.localeCompare(right.teamAbbrev),
+  )[0];
+}
+
+function groupPlayerRows(rows, source, parseRow) {
   const covered = new Set();
-  const seenIds = new Set();
+  const groups = new Map();
   rows.forEach((row, index) => {
     const context = `${source} row ${index + 1}`;
-    if (!isObject(row)) {
-      throw adapterError(`${context}: row must be an object.`);
+    const parsed = parseRow(row, context);
+    covered.add(parsed.teamAbbrev);
+    let group = groups.get(parsed.playerId);
+    if (!group) {
+      group = { playerId: parsed.playerId, teams: new Set(), rows: [] };
+      groups.set(parsed.playerId, group);
     }
-    const playerId = readNumber(row.player_id, 'player_id', context, {
+    if (group.teams.has(parsed.teamAbbrev)) {
+      throw adapterError(
+        `${context}: duplicates player_id ${parsed.playerId} for team "${parsed.teamAbbrev}".`,
+      );
+    }
+    group.teams.add(parsed.teamAbbrev);
+    group.rows.push(parsed);
+  });
+  return { covered, groups };
+}
+
+function parseSkaterRow(row, context) {
+  if (!isObject(row)) {
+    throw adapterError(`${context}: row must be an object.`);
+  }
+  const playerId = readNumber(row.player_id, 'player_id', context, {
+    required: true,
+    min: 1,
+    integer: true,
+  });
+  const teamAbbrev = readTeamAbbrev(row.team, context);
+  const attempts = readOptionalNumber(
+    row.icf ?? row.iff,
+    row.icf !== undefined && row.icf !== null ? 'icf' : 'iff',
+    context,
+    { min: 0 },
+  );
+  const shotsOnGoal = readOptionalNumber(
+    row.shots ?? row.isf,
+    row.shots !== undefined && row.shots !== null ? 'shots' : 'isf',
+    context,
+    { min: 0 },
+  );
+  const assists =
+    readOptionalNumber(row.assists, 'assists', context, { min: 0 }) ??
+    (() => {
+      const first = readOptionalNumber(row.assists1, 'assists1', context, { min: 0 });
+      const second = readOptionalNumber(row.assists2, 'assists2', context, { min: 0 });
+      if (first === null && second === null) {
+        return null;
+      }
+      return (first ?? 0) + (second ?? 0);
+    })();
+  return {
+    context,
+    playerId,
+    teamAbbrev,
+    playerName: isNonEmptyString(row.player) ? row.player.trim() : null,
+    position: isNonEmptyString(row.position) ? row.position.trim() : null,
+    xg: readNumber(row.ixg, 'ixg', context, { required: true, min: 0 }),
+    goals: readNumber(row.goals, 'goals', context, { required: true, min: 0 }),
+    toiMinutes: readNumber(row.toi, 'toi', context, { required: true, min: 0 }),
+    gamesPlayed: readNumber(row.gp, 'gp', context, {
       required: true,
-      min: 1,
+      min: 0,
       integer: true,
-    });
-    if (seenIds.has(playerId)) {
-      throw adapterError(`${context}: duplicates player_id ${playerId}.`);
-    }
-    seenIds.add(playerId);
-    const teamAbbrev = readTeamAbbrev(row.team, context);
-    covered.add(teamAbbrev);
-    const record = {
-      playerId,
-      playerName: isNonEmptyString(row.player) ? row.player.trim() : undefined,
-      teamAbbrev,
-      xg: readNumber(row.ixg, 'ixg', context, { required: true, min: 0 }),
-      goals: readNumber(row.goals, 'goals', context, { required: true, min: 0 }),
-      toiSeconds: minutesToSeconds(row.toi, 'toi', context),
-      gamesPlayed: readNumber(row.gp, 'gp', context, { required: true, min: 0, integer: true }),
-      ...recordTableFields('skater'),
-    };
-    if (!record.playerName) {
-      delete record.playerName;
-    }
-    if (isNonEmptyString(row.position)) {
-      record.position = row.position.trim();
-    }
-    const attempts = readOptionalNumber(
-      row.icf ?? row.iff,
-      row.icf !== undefined && row.icf !== null ? 'icf' : 'iff',
-      context,
-      { min: 0 },
-    );
-    if (attempts !== null) {
-      record.attempts = attempts;
-    }
-    const shotsOnGoal = readOptionalNumber(
-      row.shots ?? row.isf,
-      row.shots !== undefined && row.shots !== null ? 'shots' : 'isf',
-      context,
-      { min: 0 },
-    );
-    if (shotsOnGoal !== null) {
-      record.shotsOnGoal = shotsOnGoal;
-    }
-    const assists =
-      readOptionalNumber(row.assists, 'assists', context, { min: 0 }) ??
-      (() => {
-        const first = readOptionalNumber(row.assists1, 'assists1', context, { min: 0 });
-        const second = readOptionalNumber(row.assists2, 'assists2', context, { min: 0 });
-        if (first === null && second === null) {
-          return null;
-        }
-        return (first ?? 0) + (second ?? 0);
-      })();
-    if (assists !== null) {
-      record.assists = assists;
-    }
-    const points = readOptionalNumber(row.points, 'points', context, { min: 0 });
-    if (points !== null) {
-      record.points = points;
-    }
-    const goalsAboveExpected = readOptionalNumber(
+    }),
+    attempts,
+    shotsOnGoal,
+    assists,
+    points: readOptionalNumber(row.points, 'points', context, { min: 0 }),
+    goalsAboveExpected: readOptionalNumber(
       row.goals_above_xg,
       'goals_above_xg',
       context,
-    );
-    if (goalsAboveExpected !== null) {
-      record.goalsAboveExpected = goalsAboveExpected;
-    }
-    records.push(record);
-  });
-  assertTeamCoverage(source, covered);
-  if (records.length === 0) {
-    throw adapterError(`${source}: no skater rows found for season.`);
-  }
-  return records.sort((left, right) => left.playerId - right.playerId);
+    ),
+  };
 }
 
-function parseGoalieRows(rows) {
-  const source = 'tables/goalies';
-  const records = [];
-  const covered = new Set();
-  const seenIds = new Set();
-  rows.forEach((row, index) => {
-    const context = `${source} row ${index + 1}`;
-    if (!isObject(row)) {
-      throw adapterError(`${context}: row must be an object.`);
-    }
-    const playerId = readNumber(row.player_id, 'player_id', context, {
-      required: true,
-      min: 1,
-      integer: true,
-    });
-    if (seenIds.has(playerId)) {
-      throw adapterError(`${context}: duplicates player_id ${playerId}.`);
-    }
-    seenIds.add(playerId);
-    const teamAbbrev = readTeamAbbrev(row.team, context);
-    covered.add(teamAbbrev);
-    const xg = readNumber(row.xga, 'xga', context, { required: true, min: 0 });
-    const goals = readNumber(row.goals_against, 'goals_against', context, {
-      required: true,
-      min: 0,
-    });
-    const shotsAgainst = readNumber(row.shots_against, 'shots_against', context, {
-      required: true,
-      min: 0,
-    });
+function parseSkaterRows(rows) {
+  const source = 'tables/skaters?kind=std';
+  const { covered, groups } = groupPlayerRows(rows, source, parseSkaterRow);
+  if (groups.size === 0) {
+    throw adapterError(`${source}: no skater rows found for season.`);
+  }
+  assertTeamCoverage(source, covered);
+  const records = [...groups.values()].map((group) => {
+    const teamRows = group.rows;
+    const canonical = selectCanonicalTeamRow(teamRows);
+    const playerName =
+      canonical.playerName ?? teamRows.find((row) => row.playerName)?.playerName ?? null;
+    const position =
+      canonical.position ?? teamRows.find((row) => row.position)?.position ?? null;
     const record = {
-      playerId,
-      ...(isNonEmptyString(row.player) ? { playerName: row.player.trim() } : {}),
-      teamAbbrev,
-      xg,
-      xgAgainst: xg,
-      goals,
-      toiSeconds: minutesToSeconds(row.toi, 'toi', context),
-      gamesPlayed: readNumber(row.gp, 'gp', context, { required: true, min: 0, integer: true }),
-      attempts: shotsAgainst,
-      shotsOnGoal: shotsAgainst,
-      ...recordTableFields('goalie'),
+      playerId: group.playerId,
+      ...(playerName ? { playerName } : {}),
+      teamAbbrev: canonical.teamAbbrev,
+      xg: sumRequired(teamRows, 'xg'),
+      goals: sumRequired(teamRows, 'goals'),
+      toiSeconds: Math.round(sumRequired(teamRows, 'toiMinutes') * 60),
+      gamesPlayed: sumRequired(teamRows, 'gamesPlayed'),
+      ...recordTableFields('skater'),
     };
-    if (isNonEmptyString(row.position)) {
-      record.position = row.position.trim();
+    if (position) {
+      record.position = position;
     }
     const optionalFields = [
-      ['gsax', 'gsax', {}],
-      ['gsaa', 'goalsSavedAboveAverage', {}],
-      ['saves', 'saves', { min: 0 }],
-      ['sv_pct', 'savePct', { min: 0 }],
-      ['gaa', 'goalsAgainstAverage', { min: 0 }],
+      ['attempts', 'attempts'],
+      ['shotsOnGoal', 'shotsOnGoal'],
+      ['assists', 'assists'],
+      ['points', 'points'],
+      ['goalsAboveExpected', 'goalsAboveExpected'],
     ];
-    for (const [field, key, options] of optionalFields) {
-      const value = readOptionalNumber(row[field], field, context, options);
+    for (const [field, key] of optionalFields) {
+      const value = sumCompleteOptional(teamRows, field);
       if (value !== null) {
         record[key] = value;
       }
     }
-    records.push(record);
+    return record;
   });
-  assertTeamCoverage(source, covered);
-  if (records.length === 0) {
+  return records.sort((left, right) => left.playerId - right.playerId);
+}
+
+function parseGoalieRow(row, context) {
+  if (!isObject(row)) {
+    throw adapterError(`${context}: row must be an object.`);
+  }
+  const playerId = readNumber(row.player_id, 'player_id', context, {
+    required: true,
+    min: 1,
+    integer: true,
+  });
+  const teamAbbrev = readTeamAbbrev(row.team, context);
+  return {
+    context,
+    playerId,
+    teamAbbrev,
+    playerName: isNonEmptyString(row.player) ? row.player.trim() : null,
+    position: isNonEmptyString(row.position) ? row.position.trim() : null,
+    xg: readNumber(row.xga, 'xga', context, { required: true, min: 0 }),
+    goals: readNumber(row.goals_against, 'goals_against', context, {
+      required: true,
+      min: 0,
+    }),
+    shotsAgainst: readNumber(row.shots_against, 'shots_against', context, {
+      required: true,
+      min: 0,
+    }),
+    toiMinutes: readNumber(row.toi, 'toi', context, { required: true, min: 0 }),
+    gamesPlayed: readNumber(row.gp, 'gp', context, {
+      required: true,
+      min: 0,
+      integer: true,
+    }),
+    gsax: readOptionalNumber(row.gsax, 'gsax', context),
+    gsaa: readOptionalNumber(row.gsaa, 'gsaa', context),
+    saves: readOptionalNumber(row.saves, 'saves', context, { min: 0 }),
+    savePct: readOptionalNumber(row.sv_pct, 'sv_pct', context, { min: 0 }),
+    goalsAgainstAverage: readOptionalNumber(row.gaa, 'gaa', context, { min: 0 }),
+  };
+}
+
+function parseGoalieRows(rows) {
+  const source = 'tables/goalies';
+  const { covered, groups } = groupPlayerRows(rows, source, parseGoalieRow);
+  if (groups.size === 0) {
     throw adapterError(`${source}: no goalie rows found for season.`);
   }
+  assertTeamCoverage(source, covered);
+  const records = [...groups.values()].map((group) => {
+    const teamRows = group.rows;
+    const canonical = selectCanonicalTeamRow(teamRows);
+    const playerName =
+      canonical.playerName ?? teamRows.find((row) => row.playerName)?.playerName ?? null;
+    const position =
+      canonical.position ?? teamRows.find((row) => row.position)?.position ?? null;
+    const xg = sumRequired(teamRows, 'xg');
+    const shotsAgainst = sumRequired(teamRows, 'shotsAgainst');
+    const record = {
+      playerId: group.playerId,
+      ...(playerName ? { playerName } : {}),
+      teamAbbrev: canonical.teamAbbrev,
+      xg,
+      xgAgainst: xg,
+      goals: sumRequired(teamRows, 'goals'),
+      toiSeconds: Math.round(sumRequired(teamRows, 'toiMinutes') * 60),
+      gamesPlayed: sumRequired(teamRows, 'gamesPlayed'),
+      attempts: shotsAgainst,
+      shotsOnGoal: shotsAgainst,
+      ...recordTableFields('goalie'),
+    };
+    if (position) {
+      record.position = position;
+    }
+    const additiveFields = [
+      ['gsax', 'gsax'],
+      ['gsaa', 'goalsSavedAboveAverage'],
+      ['saves', 'saves'],
+    ];
+    for (const [field, key] of additiveFields) {
+      const value = sumCompleteOptional(teamRows, field);
+      if (value !== null) {
+        record[key] = value;
+      }
+    }
+    const savePct = weightedAverage(teamRows, 'savePct', 'shotsAgainst');
+    if (savePct !== null) {
+      record.savePct = savePct;
+    }
+    const goalsAgainstAverage = weightedAverage(
+      teamRows,
+      'goalsAgainstAverage',
+      'toiMinutes',
+    );
+    if (goalsAgainstAverage !== null) {
+      record.goalsAgainstAverage = goalsAgainstAverage;
+    }
+    return record;
+  });
   return records.sort((left, right) => left.playerId - right.playerId);
 }
 
 function gameOrientation(row, context) {
   const gameText = String(row.game ?? '').trim();
-  const match = /\b([A-Z]{3})\s+@\s+([A-Z]{3})\b/.exec(gameText);
+  const match = /\b([A-Z]{3})\s+(@|vs)\s+([A-Z]{3})\b/.exec(gameText);
   if (!match) {
     throw adapterError(
       `${context}: could not parse away/home teams from game "${gameText}".`,
     );
   }
-  const away = readTeamAbbrev(match[1], `${context} game away team`);
-  const home = readTeamAbbrev(match[2], `${context} game home team`);
+  const firstTeam = readTeamAbbrev(match[1], `${context} game team`);
+  const secondTeam = readTeamAbbrev(match[3], `${context} game team`);
+  const away = match[2] === '@' ? firstTeam : secondTeam;
+  const home = match[2] === '@' ? secondTeam : firstTeam;
   const team = readTeamAbbrev(row.team, context);
   const opponent = readTeamAbbrev(row.opponent, context);
   if (team !== away && team !== home) {

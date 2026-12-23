@@ -281,6 +281,7 @@ export interface ProviderSnapshot {
   capabilities: ProviderCapabilities;
   attribution: ProviderAttribution;
   tableContext?: ProviderTableContext;
+  dataAsOf?: string;
   teams: ProviderTeamRecord[];
   games: ProviderGameRecord[];
   skaters: ProviderPlayerRecord[];
@@ -298,6 +299,7 @@ export interface ProviderMeta {
   capabilities: ProviderCapabilities | null;
   attribution: ProviderAttribution;
   tableContext?: ProviderTableContext | null;
+  dataAsOf?: string | null;
   href: string | null;
   /** Registry configuration state delivered from the sync when available. */
   configStatus?: ProviderStatus;

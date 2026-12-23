@@ -64,7 +64,7 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - If a key-required provider is `unconfigured`, set its documented environment variable in `.env.local` or an ignored credential file, then run `pnpm data --status` again.
 - If a provider reports a missing, rejected, or rate-limited key during sync, it is recorded as unavailable with an actionable reason. DataDeke never falls back to scraping a human-facing page or to another provider’s values.
-- Provider adapter implementations: MoneyPuck (#9), Natural Stat Trick (#10), and onice.dev (#11) are implemented; Puck Nightly (#12) remains. Until an adapter is present, enabled providers are still reported as unavailable by `pnpm data` with the reason `Provider adapter for <providerId> is not implemented yet.`
+- Provider adapter implementations: all four providers are implemented — MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12).
 
 ## Provider access rules and attribution
 
@@ -96,8 +96,9 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - **Access:** Published open datasets under CC BY 4.0 via hourly JSON at `https://pucknightly.com/api/open?part=<table>` or weekly CSV exports on GitHub/Hugging Face/Kaggle/Zenodo. Prefer weekly exports for bulk sync. No website scraping, site mirroring, or reuse of copyrighted visuals/logos/photos. Current-season open tables only.
 - **Configuration:** Public download; no API key or credential path required.
+- **Adapter:** `scripts/data/adapters/pucknightly.mjs` requests only `https://pucknightly.com/api/open?part=<table>` open-data JSON (never site pages) for current-season tables: required `teams`, `skaters`, `goalies`, `games`, and `shots`, plus optional `players`, `team-games`, `skater-games`, `goalie-games`, `team-strength-splits`, `team-score-states`, `team-period-splits`, and `xg-model`. It validates `season`, `model_version`, and `data_as_of` metadata, records `dataAsOf` and `modelVersion`, normalizes all 32 teams’ team/skater/goalie/game records and team situation/score/period splits, and preserves shot coordinates (attacking right, net at x=89), distance, shot type, strength, empty-net flag, goal/event outcome, shooter/goalie IDs, team/opponent, period, game seconds, and Puck Nightly xG. Unblocked shots only: any blocked event is omitted without inventing xG; shootouts are excluded. It stores `tableContext` with CC BY 4.0 license, current-season-only coverage, data-as-of, and table details. Missing required tables/files, schema drift, season mismatch, or partial payloads fail clearly.
 - **Capabilities:** Full shot-level, team, skater, goalie, game-log, situation, and period-split coverage. Open exports include unblocked shots only; never fabricate xG for blocked attempts or shootouts.
-- **Attribution and terms:** Display `Source: Puck Nightly (pucknightly.com)` with a link to <https://pucknightly.com/> wherever values appear. Reference: [Puck Nightly — Methodology](https://pucknightly.com/methodology/), [Data license](https://pucknightly.com/data-license), [Terms of use](https://pucknightly.com/terms/).
+- **Attribution and terms:** Display `Source: Puck Nightly (pucknightly.com)` with a link to <https://pucknightly.com/> wherever values appear, plus model version and data-as-of/sync date. Current-season open tables only; no website scraping or asset reuse. Weekly CSV exports are published separately by Puck Nightly; this adapter requests only the documented JSON endpoint. Reference: [Puck Nightly — Methodology](https://pucknightly.com/methodology/), [Data license](https://pucknightly.com/data-license), [Open JSON](https://pucknightly.com/api/open), [Terms of use](https://pucknightly.com/terms/).
 
 ## Key handling and security
 

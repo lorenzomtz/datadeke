@@ -479,6 +479,9 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
       errors.push(`${path} must include a name and attribution text/url.`);
     }
     validateTableContext(errors, `${path}.tableContext`, meta.tableContext);
+    if (meta.dataAsOf !== undefined && meta.dataAsOf !== null && !isValidTimestamp(meta.dataAsOf)) {
+      errors.push(`${path}.dataAsOf must be a valid timestamp when present.`);
+    }
     if (!['available', 'unavailable'].includes(meta.status)) {
       errors.push(`${path}.status must be available or unavailable.`);
       return;
@@ -548,6 +551,21 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
       errors.push(`${path}.capabilities must match provider metadata.`);
     }
     validateTableContext(errors, `${path}.tableContext`, snapshot.tableContext);
+    if (
+      snapshot.dataAsOf !== undefined &&
+      snapshot.dataAsOf !== null &&
+      !isValidTimestamp(snapshot.dataAsOf)
+    ) {
+      errors.push(`${path}.dataAsOf must be a valid timestamp when present.`);
+    }
+    const snapshotHasDataAsOf = snapshot.dataAsOf !== undefined && snapshot.dataAsOf !== null;
+    const metaHasDataAsOf = meta.dataAsOf !== undefined && meta.dataAsOf !== null;
+    if (
+      snapshotHasDataAsOf !== metaHasDataAsOf ||
+      (snapshotHasDataAsOf && snapshot.dataAsOf !== meta.dataAsOf)
+    ) {
+      errors.push(`${path}.dataAsOf must match provider metadata.`);
+    }
     if (
       meta.tableContext !== undefined &&
       meta.tableContext !== null &&

@@ -118,6 +118,7 @@ function createOniceFixture() {
     takeaways: 20 + index,
     giveaways: 15 + index,
     faceoff_pct: 51.5,
+    goals_above_xg: -3.5,
   }));
 
   const goalieRows = TEAMS.map((abbrev, index) => ({
@@ -134,8 +135,8 @@ function createOniceFixture() {
     sv_pct: 91.0,
     gaa: 2.25,
     xga: 12.5 + index / 10,
-    gsaa: 1.5 + index / 10,
-    gsax: 2.25 + index / 10,
+    gsaa: index === 0 ? -1.25 : 1.5 + index / 10,
+    gsax: index === 0 ? -2.5 : 2.25 + index / 10,
     xsv_pct: 90.5,
   }));
 
@@ -353,8 +354,6 @@ describe('onice.dev adapter', () => {
         metricsVersion: '3',
       }),
     });
-    expect(result.metas[0].tableContext.settings.note).toMatch(/not official NHL statistics/i);
-
     const snapshot = result.snapshots.onice;
     expect(snapshot).toMatchObject({
       schemaVersion: 1,
@@ -373,6 +372,9 @@ describe('onice.dev adapter', () => {
       },
       attribution: { text: 'Data: onice.dev', url: 'https://onice.dev/' },
     });
+    expect(snapshot.tableContext.note).toMatch(/not official NHL statistics/i);
+    expect(snapshot.tableContext.note).toMatch(/non-commercial/i);
+    expect(snapshot.tableContext.settings.note).toMatch(/not official NHL statistics/i);
     expect(Object.keys(snapshot.tableContext.tables).sort()).toEqual([
       'gameLog',
       'goalie',
@@ -406,6 +408,7 @@ describe('onice.dev adapter', () => {
       shotsOnGoal: 180,
       gamesPlayed: 70,
       position: 'C',
+      goalsAboveExpected: -3.5,
       providerId: 'onice',
     });
 
@@ -418,8 +421,8 @@ describe('onice.dev adapter', () => {
       attempts: 200,
       shotsOnGoal: 200,
       toiSeconds: 180015,
-      gsax: 2.25,
-      goalsSavedAboveAverage: 1.5,
+      gsax: -2.5,
+      goalsSavedAboveAverage: -1.25,
       gamesPlayed: 50,
       providerId: 'onice',
     });
@@ -562,6 +565,58 @@ describe('onice.dev adapter', () => {
     expect(mock.requests.every((request) => request.hostname === 'onice.dev')).toBe(true);
   }, 10000);
 
+  it('honors long Retry-After windows by reporting quota guidance without sleeping', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    const mock = createMockFetch(fixture, {
+      statusByPath: {
+        '/api/v1/tables/teams': () =>
+          jsonResponse(
+            { error: 'quota exhausted' },
+            { status: 429, headers: { 'Retry-After': '3600' } },
+          ),
+      },
+    });
+
+    const startedAt = Date.now();
+    const result = await loadOnice({ fetchImpl: mock.fetchImpl, cacheDir });
+
+    expect(Date.now() - startedAt).toBeLessThan(1000);
+    expect(result.metas[0]).toMatchObject({ status: 'unavailable', href: null });
+    expect(result.metas[0].reason).toMatch(/Retry-After: 3600/i);
+  });
+
+  it('stops before the next call when the API reports no remaining credits', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    const mock = createMockFetch(fixture, {
+      statusByPath: {
+        '/api/v1/tables/teams': () =>
+          jsonResponse(
+            {
+              meta: { api: 'v1', metrics_version: '3', count: 32, total: 32, next_offset: null },
+              data: fixture.teamRows,
+            },
+            {
+              status: 200,
+              headers: {
+                ETag: '"onice-teams-quota"',
+                'X-Quota-Remaining': '0',
+                'X-Quota-Reset': '2027-01-01',
+              },
+            },
+          ),
+      },
+    });
+
+    const result = await loadOnice({ fetchImpl: mock.fetchImpl, cacheDir });
+
+    expect(result.snapshots).toEqual({});
+    expect(result.metas[0]).toMatchObject({ status: 'unavailable', href: null });
+    expect(result.metas[0].reason).toMatch(/3,000 credits|100 credits|30 calls/i);
+    expect(mock.requests).toHaveLength(1);
+  });
+
   it('disables the provider instead of exceeding the local 30-calls-per-minute budget', async () => {
     const cacheDir = await makeTempDir();
     const fixture = createOniceFixture();
@@ -605,7 +660,17 @@ describe('onice.dev adapter', () => {
     expect(result.snapshots.onice.teams).toHaveLength(32);
   });
 
-  it('keeps the registry unconfigured fixture for onice.dev', () => {
+  it('keeps provider fixtures aligned for aggregate-only and unconfigured providers', () => {
+    const aggregate = createProviderFixture('aggregate-only');
+    expect(aggregate.capabilities).toEqual({
+      shotLevel: false,
+      team: true,
+      skater: true,
+      goalie: true,
+      gameLog: true,
+      situation: true,
+      periodSplits: false,
+    });
     const fixture = createProviderFixture('unconfigured');
     expect(fixture.id).toBe('onice');
     expect(fixture.capabilities).toEqual({

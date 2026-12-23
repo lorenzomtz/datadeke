@@ -23,7 +23,7 @@ export function tableContextErrors(value, path = 'tableContext', depth = 0) {
   if (!isNonEmptyString(value.tableType)) {
     errors.push(`${path}.tableType must be a non-empty string.`);
   }
-  for (const field of ['strengthState', 'scoreState', 'venue']) {
+  for (const field of ['strengthState', 'scoreState', 'venue', 'note']) {
     if (value[field] !== undefined && !isNonEmptyString(value[field])) {
       errors.push(`${path}.${field} must be a non-empty string when present.`);
     }

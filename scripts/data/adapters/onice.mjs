@@ -14,14 +14,7 @@ const MAX_CREDITS_PER_DAY = 100;
 const MAX_CREDITS_PER_MONTH = 3000;
 const FREE_PLAN_MAX_SEASONS = 2;
 const PAGE_LIMIT = 1000;
-const MAX_PAGES_PER_TABLE = 40;
-
-const ALLOWED_PATHS = new Set([
-  '/api/v1/tables/teams',
-  '/api/v1/tables/skaters',
-  '/api/v1/tables/goalies',
-  '/api/v1/tables/games',
-]);
+const MAX_PAGES_PER_TABLE = 10;
 
 const TABLE_META = Object.freeze({
   team: Object.freeze({
@@ -58,6 +51,8 @@ const TABLE_META = Object.freeze({
   }),
 });
 
+const ALLOWED_PATHS = new Set(Object.values(TABLE_META).map((meta) => meta.path));
+
 function adapterError(message) {
   return new Error(`onice.dev adapter: ${message}`);
 }
@@ -70,7 +65,7 @@ function seasonInfo(season) {
       `invalid season "${season}". Use an eight-digit NHL season such as 20262027.`,
     );
   }
-  return { season: raw, startYear: match[1], endYear: match[2] };
+  return { season: raw };
 }
 
 function isObject(value) {
@@ -103,7 +98,7 @@ function readTeamAbbrev(value, context) {
   return abbrev;
 }
 
-function readNumber(value, field, context, { required = false, min = 0, integer = false } = {}) {
+function readNumber(value, field, context, { required = false, min = null, integer = false } = {}) {
   if (value === null || value === undefined || value === '') {
     if (required) {
       throw adapterError(`${context}: missing required numeric field "${field}".`);
@@ -178,32 +173,37 @@ function unavailableReason(kind, details = {}) {
     );
   }
   if (kind === 'invalid-key') {
+    const detail = details.message ? ` Details: ${details.message}` : '';
     return (
-      `onice.dev rejected the configured API key (missing, invalid, or disabled; HTTP 401). ` +
+      `onice.dev rejected the configured API key (missing, invalid, or disabled; HTTP 401).${detail} ` +
       `Create or rotate a free key at ${PLANS_URL} and update ONICE_API_KEY ` +
       `(or ONICE_API_KEY_FILE). The free plan is non-commercial and requires a visible ` +
       `"Data: onice.dev" link.`
     );
   }
   if (kind === 'plan-restriction') {
+    const detail = details.message ? ` Details: ${details.message}` : '';
     return (
-      `onice.dev denied this request under the Free plan (HTTP 403). The free plan covers only ` +
+      `onice.dev denied this request under the Free plan (HTTP 403).${detail} The free plan covers only ` +
       `the newest two seasons (${FREE_PLAN_MAX_SEASONS}) and free-plan aggregate tables; paid ` +
       `endpoints such as shots, shifts, and EDGE tracking are never requested. Games become ` +
       `available at 12:00 UTC the next day. The free plan is for non-commercial use and requires ` +
       `a visible "Data: onice.dev" link next to the numbers. See ${PLANS_URL} and ${TERMS_URL}.`
     );
   }
-  const retryAfter = details.retryAfter
-    ? ` Retry-After: ${String(details.retryAfter).trim()}.`
-    : '';
-  return (
-    `onice.dev rate or quota limit reached: Free plan limits are ${MAX_CREDITS_PER_MONTH.toLocaleString('en-US')} ` +
-    `credits a month, ${MAX_CREDITS_PER_DAY} credits a day, and ${MAX_CALLS_PER_MINUTE} calls a minute ` +
-    `(errors cost no credits). Wait for the quota window or Retry-After, or reuse the local cache; ` +
-    `the free plan is non-commercial and requires a visible "Data: onice.dev" link.${retryAfter} ` +
-    `See ${PLANS_URL}.`
-  );
+  if (kind === 'rate-limit') {
+    const retryAfter = details.retryAfter
+      ? ` Retry-After: ${String(details.retryAfter).trim()}.`
+      : '';
+    return (
+      `onice.dev rate or quota limit reached: Free plan limits are ${MAX_CREDITS_PER_MONTH.toLocaleString('en-US')} ` +
+      `credits a month, ${MAX_CREDITS_PER_DAY} credits a day, and ${MAX_CALLS_PER_MINUTE} calls a minute ` +
+      `(errors cost no credits). Wait for the quota window or Retry-After, or reuse the local cache; ` +
+      `the free plan is non-commercial and requires a visible "Data: onice.dev" link.${retryAfter} ` +
+      `See ${PLANS_URL}.`
+    );
+  }
+  throw new Error(`Unknown onice.dev unavailable reason kind "${kind}".`);
 }
 
 class OniceAccessFailure extends Error {
@@ -215,8 +215,8 @@ class OniceAccessFailure extends Error {
 }
 
 class OniceRateBudgetError extends Error {
-  constructor(kind = 'rate') {
-    super(unavailableReason(kind));
+  constructor(kind = 'rate-limit', details = {}) {
+    super(unavailableReason(kind, details));
     this.name = 'OniceRateBudgetError';
     this.nonRetryable = true;
   }
@@ -241,7 +241,7 @@ function classifyAccessError(error) {
       return item.message;
     }
     if (item instanceof OniceAccessFailure) {
-      return unavailableReason(item.kind);
+      return unavailableReason(item.kind, { message: item.message });
     }
   }
   for (const item of chain) {
@@ -269,7 +269,7 @@ function classifyAccessError(error) {
   return null;
 }
 
-function createRateLimitedFetch(fetchImpl, config) {
+function createRateLimitedFetch(fetchImpl, config, quotaState) {
   const nowMs = config.nowMs ?? (() => Date.now());
   const perMinute = Math.max(
     1,
@@ -291,7 +291,28 @@ function createRateLimitedFetch(fetchImpl, config) {
   let active = 0;
   const waiters = [];
 
+  function readHeader(headers, name) {
+    if (!headers) {
+      return null;
+    }
+    if (typeof headers.get === 'function') {
+      return headers.get(name);
+    }
+    const lower = name.toLowerCase();
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === lower) {
+        return value;
+      }
+    }
+    return null;
+  }
+
   function reserveSlot() {
+    if (quotaState && quotaState.remaining !== null && quotaState.remaining <= 0) {
+      throw new OniceRateBudgetError('rate-limit', {
+        retryAfter: quotaState.reset ?? undefined,
+      });
+    }
     const now = nowMs();
     while (timestamps.length > 0 && now - timestamps[0] >= 60 * 1000) {
       timestamps.shift();
@@ -347,6 +368,26 @@ function createRateLimitedFetch(fetchImpl, config) {
           }
         }
       }
+      if (quotaState) {
+        const remaining = Number(readHeader(response.headers, 'X-Quota-Remaining'));
+        if (
+          readHeader(response.headers, 'X-Quota-Remaining') !== null &&
+          Number.isFinite(remaining)
+        ) {
+          quotaState.remaining = remaining;
+        }
+        const reset = readHeader(response.headers, 'X-Quota-Reset');
+        if (reset !== null) {
+          quotaState.reset = reset;
+        }
+        const limit = Number(readHeader(response.headers, 'X-Quota-Limit'));
+        if (
+          readHeader(response.headers, 'X-Quota-Limit') !== null &&
+          Number.isFinite(limit)
+        ) {
+          quotaState.limit = limit;
+        }
+      }
       return response;
     } finally {
       release();
@@ -394,7 +435,6 @@ function buildRequestPlan(season) {
     nonCommercial: true,
     note: 'onice.dev calculations from public NHL data, not official NHL statistics',
   };
-  const settings = { ...tableSettings };
   const tables = {};
   for (const [key, meta] of Object.entries(TABLE_META)) {
     tables[key] = {
@@ -407,7 +447,7 @@ function buildRequestPlan(season) {
       settings: { ...tableSettings, ...queries[key] },
     };
   }
-  return { queries, settings, baseSettings: tableSettings, tables };
+  return { queries, baseSettings: tableSettings, tables };
 }
 
 function tableUrl(tableKey, query, offset = 0) {
@@ -420,6 +460,9 @@ function tableUrl(tableKey, query, offset = 0) {
   params.set('offset', String(offset));
   return assertApprovedUrl(`${API_ORIGIN}${meta.path}?${params.toString()}`);
 }
+
+const ONICE_FREE_PLAN_NOTE =
+  'onice.dev calculations from public NHL data, not official NHL statistics. Free plan data is for non-commercial use and requires a visible "Data: onice.dev" link.';
 
 function validatePayload(payload, label) {
   if (!isObject(payload)) {
@@ -455,6 +498,9 @@ async function fetchTableRows(cache, tableKey, query, headers, state) {
         `${label}: pagination exceeded ${MAX_PAGES_PER_TABLE} pages; check for a repeating next_offset.`,
       );
     }
+    if (state.creditsUsed >= MAX_CREDITS_PER_DAY) {
+      throw new OniceRateBudgetError('rate-limit');
+    }
     if (seenOffsets.has(offset)) {
       throw adapterError(`${label}: pagination repeated offset ${offset}.`);
     }
@@ -462,6 +508,11 @@ async function fetchTableRows(cache, tableKey, query, headers, state) {
     const url = tableUrl(tableKey, query, offset);
     const payload = await cache.fetchJson(url, { headers });
     const { data, meta: responseMeta, metricsVersion } = validatePayload(payload, label);
+    const estimatedCredits = Math.max(1, Math.ceil(data.length / 100));
+    state.creditsUsed += estimatedCredits;
+    if (state.creditsUsed > MAX_CREDITS_PER_DAY) {
+      throw new OniceRateBudgetError('rate-limit');
+    }
     if (state.metricsVersion === null) {
       state.metricsVersion = metricsVersion;
     } else if (state.metricsVersion !== metricsVersion) {
@@ -839,6 +890,7 @@ function buildTableContext(plan, metricsVersion) {
     strengthState: 'all',
     scoreState: 'all',
     venue: 'both',
+    note: ONICE_FREE_PLAN_NOTE,
     settings,
     tables,
   };
@@ -873,21 +925,27 @@ export async function sync(config) {
   const baseFetch = config.fetchImpl ?? fetch;
   const now = config.now ?? (() => new Date());
   const logger = config.logger ?? console;
-  const limitedFetch = createRateLimitedFetch(baseFetch, {
-    rateLimitPerMinute: config.rateLimitPerMinute,
-    concurrency: config.concurrency,
-    nowMs: () => now().getTime(),
-  });
+  const quotaState = { remaining: null, limit: null, reset: null };
+  const limitedFetch = createRateLimitedFetch(
+    baseFetch,
+    {
+      rateLimitPerMinute: config.rateLimitPerMinute,
+      concurrency: config.concurrency,
+      nowMs: () => now().getTime(),
+    },
+    quotaState,
+  );
   const cache = createCache({
     dir: config.cacheDir,
     refreshMode: config.refreshMode ?? 'auto',
     fetchImpl: limitedFetch,
     logger,
     now,
+    maxRetryDelayMs: 5000,
   });
   const headers = { 'X-API-Key': accessKey };
   const plan = buildRequestPlan(info.season);
-  const state = { metricsVersion: null };
+  const state = { metricsVersion: null, creditsUsed: 0 };
   const definition = XG_PROVIDER_DEFINITIONS[PROVIDER_ID];
 
   try {

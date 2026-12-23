@@ -1,5 +1,6 @@
 import { CAPABILITY_KEYS, PROVIDER_STATUSES } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
+import { tableContextErrors } from './tableContext.mjs';
 
 export const EXPECTED_TEAM_COUNT = 32;
 export const MIN_GAMES_PER_TEAM = 82;
@@ -76,6 +77,40 @@ function sameCapabilities(left, right) {
     isObject(right) &&
     CAPABILITY_KEYS.every((key) => left[key] === right[key])
   );
+}
+
+function validateTableContext(errors, path, value) {
+  if (value === undefined || value === null) {
+    return;
+  }
+  errors.push(...tableContextErrors(value, path));
+}
+
+function sameJsonValue(left, right) {
+  if (left === right) {
+    return true;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((item, index) => sameJsonValue(item, right[index]))
+    );
+  }
+  if (isObject(left) && isObject(right)) {
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    return (
+      leftKeys.length === rightKeys.length &&
+      leftKeys.every(
+        (key) =>
+          Object.prototype.hasOwnProperty.call(right, key) &&
+          sameJsonValue(left[key], right[key]),
+      )
+    );
+  }
+  return false;
 }
 
 function checkFiniteFields(errors, path, object, fields) {
@@ -443,6 +478,7 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     if (!isNonEmptyString(meta.name) || !isNonEmptyString(meta.attribution?.text) || !isValidUrl(meta.attribution?.url)) {
       errors.push(`${path} must include a name and attribution text/url.`);
     }
+    validateTableContext(errors, `${path}.tableContext`, meta.tableContext);
     if (!['available', 'unavailable'].includes(meta.status)) {
       errors.push(`${path}.status must be available or unavailable.`);
       return;
@@ -510,6 +546,16 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     }
     if (!sameCapabilities(snapshot.capabilities, meta.capabilities)) {
       errors.push(`${path}.capabilities must match provider metadata.`);
+    }
+    validateTableContext(errors, `${path}.tableContext`, snapshot.tableContext);
+    if (
+      meta.tableContext !== undefined &&
+      meta.tableContext !== null &&
+      snapshot.tableContext !== undefined &&
+      snapshot.tableContext !== null &&
+      !sameJsonValue(meta.tableContext, snapshot.tableContext)
+    ) {
+      errors.push(`${path}.tableContext must match provider metadata.`);
     }
     for (const [arrayKey, capability] of RECORD_ARRAYS) {
       const records = snapshot[arrayKey];

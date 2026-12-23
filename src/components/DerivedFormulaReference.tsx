@@ -1,4 +1,5 @@
 import { DERIVED_FORMULAS, HIGH_DANGER_DISTANCE_FEET } from '../lib/derivedAnalytics';
+import { formatTableContext } from '../lib/modelSelection';
 import type { TeamModelSummary } from '../lib/teamDirectory';
 import {
   DataTable,
@@ -50,6 +51,7 @@ export default function DerivedFormulaReference({
   activeModel = null,
   className,
 }: DerivedFormulaReferenceProps) {
+  const tableContext = formatTableContext(activeModel?.tableContext ?? null);
   return (
     <section
       className={cx('derived-reference', className)}
@@ -97,6 +99,7 @@ export default function DerivedFormulaReference({
         ) : (
           <>Attribution, model version, and sync date accompany every provider-published or derived value. </>
         )}
+        {tableContext ? <>Selected table context: {tableContext}. </> : null}
         High-danger attempts use DataDeke&rsquo;s documented distance rule: {HIGH_DANGER_DISTANCE_FEET}{' '}
         feet or closer (inclusive), a transparent proxy rather than a provider&rsquo;s zone
         classification. Missing fields or Capabilities return unavailable with a reason, never zero

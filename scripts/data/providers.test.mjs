@@ -31,6 +31,13 @@ describe('normalizeProviderSnapshot', () => {
         modelVersion: '2026.12',
         syncedAt: '2026-12-22T12:00:00Z',
         capabilities: { team: true, gameLog: true, skater: true, goalie: false },
+        tableContext: {
+          tableType: 'aggregate-tables',
+          strengthState: 'all',
+          scoreState: 'all',
+          venue: 'both',
+          settings: { sit: 'all', rate: 'n' },
+        },
         teams: [{ teamAbbrev: 'EDM', xgFor: 101.2, xgAgainst: 88.4 }],
         games: [{ gameId: 2026010003, xgHome: 3.1, xgAway: 2.2 }],
         skaters: [{ playerId: 8478402, teamAbbrev: 'EDM', xg: 18.5 }],
@@ -52,6 +59,13 @@ describe('normalizeProviderSnapshot', () => {
         gameLog: true,
         situation: false,
         periodSplits: false,
+      },
+      tableContext: {
+        tableType: 'aggregate-tables',
+        strengthState: 'all',
+        scoreState: 'all',
+        venue: 'both',
+        settings: { sit: 'all', rate: 'n' },
       },
     });
     for (const record of [...snapshot.teams, ...snapshot.games, ...snapshot.skaters]) {
@@ -78,6 +92,17 @@ describe('normalizeProviderSnapshot', () => {
         { providerId: 'pucknightly', season: '20262027', now: () => NOW },
       ),
     ).toThrow(/providerId/);
+
+    expect(() =>
+      normalizeProviderSnapshot(
+        {
+          modelVersion: '1.0',
+          capabilities: { team: true },
+          tableContext: { settings: { sit: 'all' } },
+        },
+        { providerId: 'naturalstattrick', season: '20262027', now: () => NOW },
+      ),
+    ).toThrow(/tableContext.*tableType/i);
   });
 });
 

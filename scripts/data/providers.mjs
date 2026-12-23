@@ -7,6 +7,7 @@ import {
   XG_PROVIDER_DEFINITIONS,
 } from '../../src/lib/providerRegistry.mjs';
 import { PROVIDER_IDS } from './config.mjs';
+import { cloneTableContextValue, tableContextErrors } from './tableContext.mjs';
 
 export const PROVIDER_DEFINITIONS = Object.freeze(
   Object.fromEntries(
@@ -61,6 +62,19 @@ function sameAttribution(left, right) {
   return left?.text === right.text && left?.url === right.url;
 }
 
+function normalizeTableContext(input, providerId) {
+  if (input === undefined || input === null) {
+    return undefined;
+  }
+  const errors = tableContextErrors(input, 'tableContext');
+  if (errors.length > 0) {
+    throw new Error(`Provider ${providerId} ${errors.join(' ')}`);
+  }
+  const normalized = cloneTableContextValue(input, `Provider ${providerId} tableContext`);
+  normalized.tableType = input.tableType.trim();
+  return normalized;
+}
+
 function stampRecord(record, metadata, context) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) {
     throw new Error(`${context} must be an object.`);
@@ -109,6 +123,7 @@ export function normalizeProviderSnapshot(input, { providerId, season, now = () 
   const syncedAt = parsedSyncedAt.toISOString();
   const attribution = normalizeAttribution(input.attribution, definition.attribution);
   const capabilities = normalizeCapabilities(input.capabilities, providerId);
+  const tableContext = normalizeTableContext(input.tableContext, providerId);
   const metadata = { providerId, modelVersion, syncedAt, attribution };
 
   const snapshot = {
@@ -120,6 +135,9 @@ export function normalizeProviderSnapshot(input, { providerId, season, now = () 
     capabilities,
     attribution,
   };
+  if (tableContext) {
+    snapshot.tableContext = tableContext;
+  }
 
   for (const key of RECORD_ARRAY_KEYS) {
     const records = input[key] ?? [];
@@ -277,6 +295,9 @@ export async function loadProviderSnapshots({
     };
     if (configStatus) {
       availableMeta.configStatus = configStatus;
+    }
+    if (snapshot.tableContext) {
+      availableMeta.tableContext = snapshot.tableContext;
     }
     metas.push(availableMeta);
   }

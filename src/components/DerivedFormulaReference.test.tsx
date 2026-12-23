@@ -49,6 +49,35 @@ describe('DerivedFormulaReference', () => {
     expect(notice.textContent).toMatch(/never zero or another model’s values/);
   });
 
+  it('shows the selected provider table context when present', () => {
+    render(
+      <DerivedFormulaReference
+        activeModel={{
+          ...ACTIVE_MODEL,
+          providerId: 'naturalstattrick',
+          name: 'Natural Stat Trick',
+          attribution: {
+            text: 'Natural Stat Trick (naturalstattrick.com)',
+            url: 'https://www.naturalstattrick.com/',
+          },
+          tableContext: {
+            tableType: 'aggregate-tables',
+            strengthState: 'all',
+            scoreState: 'all',
+            venue: 'both',
+            settings: { sit: 'all', rate: 'n' },
+            tables: { team: { tableType: 'Team Season Totals' } },
+          },
+        }}
+      />,
+    );
+
+    const notice = screen.getByRole('note', { name: 'Natural Stat Trick provider notice' });
+    expect(notice.textContent).toContain('Selected table context:');
+    expect(notice.textContent).toContain('Team Season Totals');
+    expect(notice.textContent).toContain('sit=all');
+  });
+
   it('explains provenance without requiring an active model', () => {
     render(<DerivedFormulaReference activeModel={null} />);
 

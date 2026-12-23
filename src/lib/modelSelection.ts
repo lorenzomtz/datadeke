@@ -7,7 +7,7 @@ import {
   type ProviderCapabilities,
   type ProviderId,
 } from './modelRegistry';
-import type { ProviderAttribution, ProviderMeta } from '../types/data';
+import type { ProviderAttribution, ProviderMeta, ProviderTableContext } from '../types/data';
 
 export const ACTIVE_MODEL_STORAGE_KEY = 'datadeke:active-model';
 export const MODEL_QUERY_PARAM = 'model';
@@ -34,6 +34,7 @@ export interface ModelOption {
   methodologyUrl: string;
   termsUrl: string;
   setupUrl: string | null;
+  tableContext: ProviderTableContext | null;
 }
 
 export interface ModelSelectionInput {
@@ -82,6 +83,10 @@ function isProviderId(value: unknown): value is ProviderId {
   return typeof value === 'string' && (PROVIDER_IDS as readonly string[]).includes(value);
 }
 
+function isTableContext(value: unknown): value is ProviderTableContext {
+  return isRecord(value) && isNonEmptyString(value.tableType);
+}
+
 function isMissingCredentialReason(reason: string): boolean {
   return /(unconfigured|not (?:set|configured|provided|found)|missing|requires?|credential|_[a-z0-9]*key\b)/i.test(
     reason,
@@ -109,6 +114,7 @@ function optionFor(
     methodologyUrl: definition.methodology.url,
     termsUrl: definition.attribution.termsUrl,
     setupUrl: definition.credentials?.setupUrl ?? null,
+    tableContext: null as ProviderTableContext | null,
   };
 
   if (!meta) {
@@ -132,6 +138,7 @@ function optionFor(
   const metaAttribution = isAttribution(meta.attribution)
     ? { text: meta.attribution.text, url: meta.attribution.url }
     : base.attribution;
+  const tableContext = isTableContext(meta.tableContext) ? meta.tableContext : null;
 
   if (meta.status === 'unavailable') {
     const reason = isNonEmptyString(meta.reason)
@@ -152,6 +159,7 @@ function optionFor(
     return {
       ...base,
       attribution: metaAttribution,
+      tableContext,
       status,
       selectable: false,
       reason,
@@ -162,6 +170,7 @@ function optionFor(
     return {
       ...base,
       attribution: metaAttribution,
+      tableContext,
       status: 'unavailable',
       selectable: false,
       reason: 'Provider status failed validation.',
@@ -191,6 +200,7 @@ function optionFor(
     syncedAt: meta.syncedAt,
     capabilities: { ...meta.capabilities! },
     attribution: metaAttribution,
+    tableContext,
     status: definition.accessTier === 'key-required' ? 'configured' : 'enabled',
     selectable: true,
     reason: null,
@@ -376,4 +386,61 @@ export function modelSupportsCapability(
 
 export function capabilityLabel(capability: keyof ProviderCapabilities): string {
   return CAPABILITY_LABELS[capability];
+}
+
+function formatContextState(value: string, subject: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return '';
+  }
+  if (trimmed.toLowerCase() === 'all') {
+    return `All ${subject}`;
+  }
+  if (trimmed.toLowerCase() === 'both') {
+    return 'Home & away';
+  }
+  return trimmed.replace(/[-_]+/g, ' ');
+}
+
+/**
+ * Build a human-readable summary of the selected provider table/view context.
+ * Natural Stat Trick views retain table type, strength/score/venue state, and
+ * URL/table settings so users can tell which table the numbers came from.
+ */
+export function formatTableContext(
+  context: ProviderTableContext | null | undefined,
+): string | null {
+  if (!context || !isNonEmptyString(context.tableType)) {
+    return null;
+  }
+  const parts: string[] = [];
+  const tableLabels = isRecord(context.tables)
+    ? Object.values(context.tables)
+        .filter(isTableContext)
+        .map((table) => table.tableType)
+        .filter(isNonEmptyString)
+    : [];
+  if (tableLabels.length > 0) {
+    parts.push(`tables: ${tableLabels.join(', ')}`);
+  } else {
+    parts.push(context.tableType.replace(/[-_]+/g, ' '));
+  }
+  if (isNonEmptyString(context.strengthState)) {
+    parts.push(formatContextState(context.strengthState, 'strengths'));
+  }
+  if (isNonEmptyString(context.scoreState)) {
+    parts.push(formatContextState(context.scoreState, 'scores'));
+  }
+  if (isNonEmptyString(context.venue)) {
+    parts.push(formatContextState(context.venue, 'venues'));
+  }
+  if (isRecord(context.settings)) {
+    const settings = Object.entries(context.settings)
+      .filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value))
+      .map(([key, value]) => `${key}=${String(value)}`);
+    if (settings.length > 0) {
+      parts.push(`settings: ${settings.join(', ')}`);
+    }
+  }
+  return parts.join(' · ');
 }

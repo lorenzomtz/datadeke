@@ -133,6 +133,9 @@ export function createCache({
       try {
         response = await requestOnce(url, requestHeaders);
       } catch (error) {
+        if (error?.nonRetryable) {
+          throw error;
+        }
         lastError = new Error(`Request failed for ${url}: ${error.message}`, { cause: error });
         if (attempt < retryAttempts) {
           await sleep(retryDelayMs * attempt);
@@ -164,9 +167,15 @@ export function createCache({
         } catch {
           details = '';
         }
-        throw new Error(
+        const error = new Error(
           `HTTP ${response.status} from ${url}${details ? `: ${details}` : ''}`,
         );
+        error.status = response.status;
+        const retryAfter = getHeader(response.headers, 'Retry-After');
+        if (retryAfter !== null) {
+          error.retryAfter = retryAfter;
+        }
+        throw error;
       }
 
       let body;

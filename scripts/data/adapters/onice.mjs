@@ -675,7 +675,7 @@ function groupPlayerRows(rows, source, parseRow) {
   return { covered, groups };
 }
 
-function parseSkaterRow(row, context) {
+function readPlayerRowIdentity(row, context) {
   if (!isObject(row)) {
     throw adapterError(`${context}: row must be an object.`);
   }
@@ -684,7 +684,49 @@ function parseSkaterRow(row, context) {
     min: 1,
     integer: true,
   });
+  if (!isNonEmptyString(row.team)) {
+    throw adapterError(
+      `${context}: missing team abbreviation; combined split=false rows are not accepted (request split=true).`,
+    );
+  }
   const teamAbbrev = readTeamAbbrev(row.team, context);
+  return { playerId, teamAbbrev };
+}
+
+function readSkaterAssists(row, context) {
+  const assists = readOptionalNumber(row.assists, 'assists', context, { min: 0 });
+  if (assists !== null) {
+    return assists;
+  }
+  const first = readOptionalNumber(row.assists1, 'assists1', context, { min: 0 });
+  const second = readOptionalNumber(row.assists2, 'assists2', context, { min: 0 });
+  if (first === null && second === null) {
+    return null;
+  }
+  return (first ?? 0) + (second ?? 0);
+}
+
+function groupedPlayerSummary(group) {
+  const teamRows = group.rows;
+  const canonical = selectCanonicalTeamRow(teamRows);
+  const playerName =
+    canonical.playerName ?? teamRows.find((row) => row.playerName)?.playerName ?? null;
+  const position =
+    canonical.position ?? teamRows.find((row) => row.position)?.position ?? null;
+  return { teamRows, canonical, playerName, position };
+}
+
+function addSummedOptionalFields(record, teamRows, fields) {
+  for (const [field, key] of fields) {
+    const value = sumCompleteOptional(teamRows, field);
+    if (value !== null) {
+      record[key] = value;
+    }
+  }
+}
+
+function parseSkaterRow(row, context) {
+  const { playerId, teamAbbrev } = readPlayerRowIdentity(row, context);
   const attempts = readOptionalNumber(
     row.icf ?? row.iff,
     row.icf !== undefined && row.icf !== null ? 'icf' : 'iff',
@@ -697,16 +739,7 @@ function parseSkaterRow(row, context) {
     context,
     { min: 0 },
   );
-  const assists =
-    readOptionalNumber(row.assists, 'assists', context, { min: 0 }) ??
-    (() => {
-      const first = readOptionalNumber(row.assists1, 'assists1', context, { min: 0 });
-      const second = readOptionalNumber(row.assists2, 'assists2', context, { min: 0 });
-      if (first === null && second === null) {
-        return null;
-      }
-      return (first ?? 0) + (second ?? 0);
-    })();
+  const assists = readSkaterAssists(row, context);
   return {
     context,
     playerId,
@@ -741,12 +774,7 @@ function parseSkaterRows(rows) {
   }
   assertTeamCoverage(source, covered);
   const records = [...groups.values()].map((group) => {
-    const teamRows = group.rows;
-    const canonical = selectCanonicalTeamRow(teamRows);
-    const playerName =
-      canonical.playerName ?? teamRows.find((row) => row.playerName)?.playerName ?? null;
-    const position =
-      canonical.position ?? teamRows.find((row) => row.position)?.position ?? null;
+    const { teamRows, canonical, playerName, position } = groupedPlayerSummary(group);
     const record = {
       playerId: group.playerId,
       ...(playerName ? { playerName } : {}),
@@ -760,34 +788,20 @@ function parseSkaterRows(rows) {
     if (position) {
       record.position = position;
     }
-    const optionalFields = [
+    addSummedOptionalFields(record, teamRows, [
       ['attempts', 'attempts'],
       ['shotsOnGoal', 'shotsOnGoal'],
       ['assists', 'assists'],
       ['points', 'points'],
       ['goalsAboveExpected', 'goalsAboveExpected'],
-    ];
-    for (const [field, key] of optionalFields) {
-      const value = sumCompleteOptional(teamRows, field);
-      if (value !== null) {
-        record[key] = value;
-      }
-    }
+    ]);
     return record;
   });
   return records.sort((left, right) => left.playerId - right.playerId);
 }
 
 function parseGoalieRow(row, context) {
-  if (!isObject(row)) {
-    throw adapterError(`${context}: row must be an object.`);
-  }
-  const playerId = readNumber(row.player_id, 'player_id', context, {
-    required: true,
-    min: 1,
-    integer: true,
-  });
-  const teamAbbrev = readTeamAbbrev(row.team, context);
+  const { playerId, teamAbbrev } = readPlayerRowIdentity(row, context);
   return {
     context,
     playerId,
@@ -825,12 +839,7 @@ function parseGoalieRows(rows) {
   }
   assertTeamCoverage(source, covered);
   const records = [...groups.values()].map((group) => {
-    const teamRows = group.rows;
-    const canonical = selectCanonicalTeamRow(teamRows);
-    const playerName =
-      canonical.playerName ?? teamRows.find((row) => row.playerName)?.playerName ?? null;
-    const position =
-      canonical.position ?? teamRows.find((row) => row.position)?.position ?? null;
+    const { teamRows, canonical, playerName, position } = groupedPlayerSummary(group);
     const xg = sumRequired(teamRows, 'xg');
     const shotsAgainst = sumRequired(teamRows, 'shotsAgainst');
     const record = {
@@ -849,17 +858,11 @@ function parseGoalieRows(rows) {
     if (position) {
       record.position = position;
     }
-    const additiveFields = [
+    addSummedOptionalFields(record, teamRows, [
       ['gsax', 'gsax'],
       ['gsaa', 'goalsSavedAboveAverage'],
       ['saves', 'saves'],
-    ];
-    for (const [field, key] of additiveFields) {
-      const value = sumCompleteOptional(teamRows, field);
-      if (value !== null) {
-        record[key] = value;
-      }
-    }
+    ]);
     const savePct = weightedAverage(teamRows, 'savePct', 'shotsAgainst');
     if (savePct !== null) {
       record.savePct = savePct;

@@ -608,6 +608,17 @@ describe('onice.dev adapter', () => {
     );
   });
 
+  it('rejects combined-row responses that omit team fields with actionable guidance', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    fixture.skaterRows = fixture.skaterRows.map(({ team, team_id, ...row }) => row);
+    const mock = createMockFetch(fixture);
+
+    await expect(loadOnice({ fetchImpl: mock.fetchImpl, cacheDir })).rejects.toThrow(
+      /missing team abbreviation.*split=true/i,
+    );
+  });
+
   it('returns actionable unavailable guidance when the key is missing without making requests', async () => {
     const cacheDir = await makeTempDir();
     const fixture = createOniceFixture();

@@ -229,11 +229,29 @@ function isBetterCanonicalPlayer(candidate, existing) {
   return candidate.teamAbbrev.localeCompare(existing.teamAbbrev) < 0;
 }
 
+function mergeCanonicalPlayer(existing, candidate) {
+  const candidateWins = isBetterCanonicalPlayer(candidate, existing);
+  const primary = candidateWins ? candidate : existing;
+  const secondary = candidateWins ? existing : candidate;
+  return {
+    ...primary,
+    sweaterNumber: primary.sweaterNumber ?? secondary.sweaterNumber,
+    positionCode: primary.positionCode ?? secondary.positionCode,
+    shootsCatches: primary.shootsCatches ?? secondary.shootsCatches,
+    birthDate: primary.birthDate ?? secondary.birthDate,
+    birthCity: primary.birthCity ?? secondary.birthCity,
+    birthCountry: primary.birthCountry ?? secondary.birthCountry,
+    heightInInches: primary.heightInInches ?? secondary.heightInInches,
+    weightInPounds: primary.weightInPounds ?? secondary.weightInPounds,
+    headshotUrl: primary.headshotUrl ?? secondary.headshotUrl,
+  };
+}
+
 function preferCanonicalPlayer(existing, candidate) {
   if (!existing) {
     return candidate;
   }
-  return isBetterCanonicalPlayer(candidate, existing) ? candidate : existing;
+  return mergeCanonicalPlayer(existing, candidate);
 }
 
 function addCanonicalPlayer(playersById, player) {
@@ -406,57 +424,39 @@ export function normalizeLeagueData({
       { key: 'goalies', aliases: [], group: 'goalie' },
     ];
 
-    const rosterPlayerIds = new Set();
+    const playerContext = {
+      teamAbbrev: abbrev,
+      season,
+      skaterStatsByPlayerId,
+      goalieStatsByPlayerId,
+    };
+    const handledPlayerIds = new Set();
     for (const { key, aliases, group } of groups) {
       const entries = roster[key] ?? aliases.map((alias) => roster[alias]).find(Array.isArray) ?? [];
       if (!Array.isArray(entries)) {
         throw new Error(`Roster ${key} for ${abbrev} must be an array.`);
       }
       for (const entry of entries) {
-        const player = normalizePlayer(entry, group, {
-          teamAbbrev: abbrev,
-          season,
-          skaterStatsByPlayerId,
-          goalieStatsByPlayerId,
-        });
-        rosterPlayerIds.add(player.id);
+        const player = normalizePlayer(entry, group, playerContext);
+        handledPlayerIds.add(player.id);
         addCanonicalPlayer(playersById, player);
       }
     }
 
-    const clubStatsSkaters = Array.isArray(payload.clubStats?.skaters)
-      ? payload.clubStats.skaters
-      : [];
-    for (const statsRaw of clubStatsSkaters) {
-      if (Number.isInteger(statsRaw?.playerId) && rosterPlayerIds.has(statsRaw.playerId)) {
-        continue;
+    const addClubStatsPlayers = (entries, groupFor) => {
+      for (const statsRaw of Array.isArray(entries) ? entries : []) {
+        if (Number.isInteger(statsRaw?.playerId) && handledPlayerIds.has(statsRaw.playerId)) {
+          continue;
+        }
+        const player = normalizePlayer(statsRaw, groupFor(statsRaw), playerContext);
+        handledPlayerIds.add(player.id);
+        addCanonicalPlayer(playersById, player);
       }
-      const player = normalizePlayer(statsRaw, groupForSkaterPosition(statsRaw?.positionCode), {
-        teamAbbrev: abbrev,
-        season,
-        skaterStatsByPlayerId,
-        goalieStatsByPlayerId,
-      });
-      rosterPlayerIds.add(player.id);
-      addCanonicalPlayer(playersById, player);
-    }
-
-    const clubStatsGoalies = Array.isArray(payload.clubStats?.goalies)
-      ? payload.clubStats.goalies
-      : [];
-    for (const statsRaw of clubStatsGoalies) {
-      if (Number.isInteger(statsRaw?.playerId) && rosterPlayerIds.has(statsRaw.playerId)) {
-        continue;
-      }
-      const player = normalizePlayer(statsRaw, 'goalie', {
-        teamAbbrev: abbrev,
-        season,
-        skaterStatsByPlayerId,
-        goalieStatsByPlayerId,
-      });
-      rosterPlayerIds.add(player.id);
-      addCanonicalPlayer(playersById, player);
-    }
+    };
+    addClubStatsPlayers(payload.clubStats?.skaters, (statsRaw) =>
+      groupForSkaterPosition(statsRaw?.positionCode),
+    );
+    addClubStatsPlayers(payload.clubStats?.goalies, () => 'goalie');
   }
 
   const players = [...playersById.values()].sort((left, right) =>

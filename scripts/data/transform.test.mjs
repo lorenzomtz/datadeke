@@ -163,6 +163,54 @@ describe('normalizeLeagueData roster and club-stats union', () => {
     expect(() => validateLeagueSnapshot(snapshot)).not.toThrow();
   });
 
+  it('merges roster bio fields when the stats-bearing club-stats entry is on another team', () => {
+    const fixture = createNhlFixture({ season: '20252026' });
+    const fla = teamPayload(fixture, 'FLA');
+    const bos = teamPayload(fixture, 'BOS');
+    const rosterPlayer = fla.roster.forwards[0];
+    const originalStats = fla.clubStats.skaters.find(
+      (row) => row.playerId === rosterPlayer.id,
+    );
+    expect(originalStats).toBeTruthy();
+    fla.clubStats.skaters = fla.clubStats.skaters.filter(
+      (row) => row.playerId !== rosterPlayer.id,
+    );
+    bos.clubStats.skaters.push({
+      ...originalStats,
+      firstName: { default: rosterPlayer.firstName.default },
+      lastName: { default: rosterPlayer.lastName.default },
+      positionCode: rosterPlayer.positionCode,
+      headshot: null,
+    });
+
+    const snapshot = normalizeFixture(fixture);
+    const player = playerInSnapshot(snapshot, rosterPlayer.id);
+
+    expect(player).toMatchObject({
+      id: rosterPlayer.id,
+      name: `${rosterPlayer.firstName.default} ${rosterPlayer.lastName.default}`,
+      teamAbbrev: 'BOS',
+      positionGroup: 'forward',
+      sweaterNumber: 11,
+      positionCode: 'C',
+      shootsCatches: 'R',
+      birthDate: '1995-01-01',
+      birthCity: 'Test City',
+      birthCountry: 'CAN',
+      heightInInches: 73,
+      weightInPounds: 195,
+      headshotUrl: rosterPlayer.headshot,
+      seasonStats: {
+        playerId: rosterPlayer.id,
+        teamAbbrev: 'BOS',
+        season: '20252026',
+        gameType: 2,
+        gamesPlayed: 20,
+      },
+    });
+    expect(() => validateLeagueSnapshot(snapshot)).not.toThrow();
+  });
+
   it('synthesizes skater players with position groups inferred from club-stats position codes', () => {
     const fixture = createNhlFixture({ season: '20252026' });
     const fla = teamPayload(fixture, 'FLA');

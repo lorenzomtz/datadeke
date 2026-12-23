@@ -164,9 +164,15 @@ export function createCache({
         } catch {
           details = '';
         }
-        throw new Error(
+        const error = new Error(
           `HTTP ${response.status} from ${url}${details ? `: ${details}` : ''}`,
         );
+        error.status = response.status;
+        const retryAfter = getHeader(response.headers, 'Retry-After');
+        if (retryAfter !== null) {
+          error.retryAfter = retryAfter;
+        }
+        throw error;
       }
 
       let body;

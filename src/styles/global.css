@@ -574,6 +574,12 @@ ul {
   line-height: 1.5;
 }
 
+.model-attribution-chip__context {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: 10px;
+}
+
 .model-fallback-notice {
   margin: 0;
   border-width: 0 0 1px;

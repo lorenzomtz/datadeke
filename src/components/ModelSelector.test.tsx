@@ -79,6 +79,19 @@ const naturalStatTrickMeta: ProviderMeta = {
     text: 'Natural Stat Trick (naturalstattrick.com)',
     url: 'https://www.naturalstattrick.com/',
   },
+  tableContext: {
+    tableType: 'aggregate-tables',
+    strengthState: 'all',
+    scoreState: 'all',
+    venue: 'both',
+    settings: { sit: 'all', rate: 'n' },
+    tables: {
+      team: { tableType: 'Team Season Totals' },
+      skater: { tableType: 'Player Season Totals (Individual)' },
+      goalie: { tableType: 'Player Season Totals (Goalies)' },
+      gameLog: { tableType: 'Team Game Log' },
+    },
+  },
   href: 'providers/naturalstattrick.json',
 };
 
@@ -234,6 +247,9 @@ describe('ModelSelector', () => {
     expect(
       screen.getByRole('link', { name: 'Natural Stat Trick (naturalstattrick.com)' }),
     ).toBeTruthy();
+    const tableContext = document.querySelector('[data-slot="model-table-context"]');
+    expect(tableContext?.textContent).toContain('Team Season Totals');
+    expect(tableContext?.textContent).toContain('sit=all');
   });
 
   it('shows loading and provider validation error states cleanly with retry', async () => {

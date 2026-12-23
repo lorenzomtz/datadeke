@@ -64,7 +64,7 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - If a key-required provider is `unconfigured`, set its documented environment variable in `.env.local` or an ignored credential file, then run `pnpm data --status` again.
 - If a provider reports a missing, rejected, or rate-limited key during sync, it is recorded as unavailable with an actionable reason. DataDeke never falls back to scraping a human-facing page or to another provider’s values.
-- Provider adapter implementations: MoneyPuck (#9) is implemented; Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly (#12) remain. Until an adapter is present, enabled providers are still reported as unavailable by `pnpm data` with the reason `Provider adapter for <providerId> is not implemented yet.`
+- Provider adapter implementations: MoneyPuck (#9) and Natural Stat Trick (#10) are implemented; onice.dev (#11) and Puck Nightly (#12) remain. Until an adapter is present, enabled providers are still reported as unavailable by `pnpm data` with the reason `Provider adapter for <providerId> is not implemented yet.`
 
 ## Provider access rules and attribution
 
@@ -78,10 +78,11 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 ### Natural Stat Trick
 
-- **Access:** Approved free account access key on `data.naturalstattrick.com` only. Do not crawl `www.naturalstattrick.com` or human-facing subdomains. Follow the [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php); the documented limits are 80 loads per 5 minutes and 180 loads per hour.
-- **Configuration:** Set `NATURALSTATTRICK_KEY` or point `NATURALSTATTRICK_KEY_FILE` / `--credentials-dir` at a local key file.
+- **Access:** Approved free account access key on `data.naturalstattrick.com` only. Do not crawl `www.naturalstattrick.com` or human-facing subdomains. Follow the [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php); the documented limits are 80 loads per 5 minutes and 180 loads per hour, from 800 burst and 150 standard tokens regenerating every 5 minutes (10 of each token per page load). An approved key is required; test links issued on approval do not consume tokens.
+- **Configuration:** Set `NATURALSTATTRICK_KEY` or point `NATURALSTATTRICK_KEY_FILE` / `--credentials-dir` at a local key file. The adapter sends the key only in the `nst-key` request header (never in URLs, cache entries, logs, or delivered payloads); requests missing, rejected, or rate-limited keys make the provider unavailable with actionable guidance and never fall back to scraping or another provider.
+- **Adapter:** `scripts/data/adapters/naturalstattrick.mjs` requests only approved `https://data.naturalstattrick.com/` table pages through the shared cache (`auto`, `force`, and `offline` refresh modes) with conservative concurrency and the published token budgets: `teamtable.php` (Team Season Totals), `playerteams.php?stdoi=std` (skater Individual Season Totals), `playerteams.php?stdoi=g` (Goalie Season Totals), and `games.php` (Team Game Log), all for the current season with `sit=all`, `score=all`, `rate=n`, and `loc=B`. It normalizes all 32 teams, skaters, goalies, and game-log rows (mapping `xGF`/`xGA`/`xGF%`, `GF`/`GA`, `GP`, TOI, `ixG`, `iCF`, `Shots`, `xG Against`, and `GSAA`), records model version `naturalstattrick-xg-<startYear>-<endYear>`, and stores the selected table context (table types, strength/score/venue state, and query settings) on the snapshot and provider metadata for display with the attribution. Missing files, column/schema drift, partial team coverage, or unapproved hosts fail clearly. The adapter does not publish shot-level records and marks `shotLevel` and `periodSplits` false.
 - **Capabilities:** Aggregate team, skater, goalie, game-log, and situation tables. Shot-level and period-split Capabilities are unavailable; Shot Lab must show the Capability-unavailable state instead of substituting another provider.
-- **Attribution and terms:** Display `Natural Stat Trick (naturalstattrick.com)` with a link to <https://www.naturalstattrick.com/>. Retain table type, strength state, and settings. Reference: [Natural Stat Trick — Glossary](https://www.naturalstattrick.com/glossary.php?lines=), [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php).
+- **Attribution and terms:** Display `Natural Stat Trick (naturalstattrick.com)` with a link to <https://www.naturalstattrick.com/>. Retain table type, strength state, and settings alongside the numbers. Reference: [Natural Stat Trick — Glossary](https://www.naturalstattrick.com/glossary.php?lines=), [Bot & Scraping Policy](https://www.naturalstattrick.com/scraping.php).
 
 ### onice.dev
 

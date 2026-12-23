@@ -5,6 +5,7 @@ import type {
   ProviderAttribution,
   ProviderMeta,
   ProviderSnapshot,
+  ProviderTableContext,
   ProviderTeamRecord,
   StandingsRow,
   Team,
@@ -30,6 +31,7 @@ export interface TeamModelSummary {
   modelVersion: string;
   syncedAt: string;
   attribution: ProviderAttribution;
+  tableContext?: ProviderTableContext | null;
   supportsTeamXg: boolean;
   valuesAvailable: boolean;
 }
@@ -197,6 +199,8 @@ export function buildTeamDirectory(
           activeProviderMeta.syncedAt ??
           '',
         attribution: activeProviderMeta.attribution,
+        tableContext:
+          activeProviderMeta.tableContext ?? activeProviderSnapshot?.tableContext ?? null,
         supportsTeamXg,
         valuesAvailable,
       }

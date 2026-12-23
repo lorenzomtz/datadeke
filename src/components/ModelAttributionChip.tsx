@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTeamContext } from '../context/TeamContext';
-import { formatModelSyncDate } from '../lib/modelSelection';
+import { formatModelSyncDate, formatTableContext } from '../lib/modelSelection';
 import { Chip, ModelCredit } from './ui';
 
 export default function ModelAttributionChip() {
@@ -10,6 +10,9 @@ export default function ModelAttributionChip() {
   const attribution = activeModel?.attribution ?? activeModelOption?.attribution ?? null;
   const modelVersion = activeModel?.modelVersion ?? activeModelOption?.modelVersion ?? null;
   const syncedAt = activeModel?.syncedAt || activeModelOption?.syncedAt || null;
+  const tableContextText = formatTableContext(
+    activeModel?.tableContext ?? activeModelOption?.tableContext ?? null,
+  );
 
   const title = useMemo(() => {
     if (!name) {
@@ -22,8 +25,9 @@ export default function ModelAttributionChip() {
         : activeModelStatus === 'error'
           ? 'sync failed'
           : `synced ${formatModelSyncDate(syncedAt)}`;
-    return `Active model: ${name} · ${credit}model ${modelVersion ?? 'unknown'} · ${sync}`;
-  }, [activeModelStatus, attribution, modelVersion, name, syncedAt]);
+    const table = tableContextText ? ` · table ${tableContextText}` : '';
+    return `Active model: ${name} · ${credit}model ${modelVersion ?? 'unknown'} · ${sync}${table}`;
+  }, [activeModelStatus, attribution, modelVersion, name, syncedAt, tableContextText]);
 
   return (
     <Chip className="model-attribution-chip" data-slot="model-attribution" title={title}>
@@ -44,6 +48,18 @@ export default function ModelAttributionChip() {
             }
             formatSyncedAt={formatModelSyncDate}
           />
+          {tableContextText ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span
+                className="model-attribution-chip__context"
+                data-slot="model-table-context"
+                title={`Selected table context: ${tableContextText}`}
+              >
+                Table: {tableContextText}
+              </span>
+            </>
+          ) : null}
         </>
       ) : (
         <span>

@@ -15,6 +15,24 @@ export interface ProviderValueMetadata {
   modelVersion: string;
   syncedAt: string;
   attribution: ProviderAttribution;
+  /** Selected provider table context (for example Natural Stat Trick view settings). */
+  tableType?: string;
+  strengthState?: string;
+  scoreState?: string;
+  venue?: string;
+}
+
+/** Provider table/view context stored on snapshots and provider metadata. */
+export interface ProviderTableContext {
+  tableType: string;
+  strengthState?: string;
+  scoreState?: string;
+  venue?: string;
+  tableId?: string;
+  path?: string;
+  settings?: Record<string, unknown>;
+  tables?: Record<string, ProviderTableContext>;
+  [key: string]: unknown;
 }
 
 export interface TeamColors {
@@ -261,6 +279,7 @@ export interface ProviderSnapshot {
   syncedAt: string;
   capabilities: ProviderCapabilities;
   attribution: ProviderAttribution;
+  tableContext?: ProviderTableContext;
   teams: ProviderTeamRecord[];
   games: ProviderGameRecord[];
   skaters: ProviderPlayerRecord[];
@@ -277,6 +296,7 @@ export interface ProviderMeta {
   syncedAt: string | null;
   capabilities: ProviderCapabilities | null;
   attribution: ProviderAttribution;
+  tableContext?: ProviderTableContext | null;
   href: string | null;
   /** Registry configuration state delivered from the sync when available. */
   configStatus?: ProviderStatus;

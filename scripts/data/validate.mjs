@@ -78,6 +78,36 @@ function sameCapabilities(left, right) {
   );
 }
 
+function validateTableContext(errors, path, value, depth = 0) {
+  if (value === undefined || value === null) {
+    return;
+  }
+  if (!isObject(value)) {
+    errors.push(`${path} must be an object when present.`);
+    return;
+  }
+  if (!isNonEmptyString(value.tableType)) {
+    errors.push(`${path}.tableType must be a non-empty string.`);
+  }
+  for (const field of ['strengthState', 'scoreState', 'venue']) {
+    if (value[field] !== undefined && !isNonEmptyString(value[field])) {
+      errors.push(`${path}.${field} must be a non-empty string when present.`);
+    }
+  }
+  if (value.settings !== undefined && !isObject(value.settings)) {
+    errors.push(`${path}.settings must be an object when present.`);
+  }
+  if (value.tables !== undefined) {
+    if (!isObject(value.tables)) {
+      errors.push(`${path}.tables must be an object when present.`);
+    } else if (depth < 2) {
+      for (const [key, table] of Object.entries(value.tables)) {
+        validateTableContext(errors, `${path}.tables.${key}`, table, depth + 1);
+      }
+    }
+  }
+}
+
 function checkFiniteFields(errors, path, object, fields) {
   if (!isObject(object)) {
     errors.push(`${path} must be an object.`);
@@ -443,6 +473,7 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     if (!isNonEmptyString(meta.name) || !isNonEmptyString(meta.attribution?.text) || !isValidUrl(meta.attribution?.url)) {
       errors.push(`${path} must include a name and attribution text/url.`);
     }
+    validateTableContext(errors, `${path}.tableContext`, meta.tableContext);
     if (!['available', 'unavailable'].includes(meta.status)) {
       errors.push(`${path}.status must be available or unavailable.`);
       return;
@@ -511,6 +542,7 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     if (!sameCapabilities(snapshot.capabilities, meta.capabilities)) {
       errors.push(`${path}.capabilities must match provider metadata.`);
     }
+    validateTableContext(errors, `${path}.tableContext`, snapshot.tableContext);
     for (const [arrayKey, capability] of RECORD_ARRAYS) {
       const records = snapshot[arrayKey];
       if (!Array.isArray(records)) {

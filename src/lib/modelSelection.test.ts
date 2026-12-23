@@ -7,6 +7,7 @@ import {
   findCapabilitySwitchOptions,
   formatAccessTier,
   formatModelSyncDate,
+  formatTableContext,
   modelSelectionUrl,
   readQueryModel,
   readStoredActiveModel,
@@ -194,6 +195,22 @@ describe('model catalog options', () => {
     expect(formatAccessTier('public-download')).toBe('Public download');
     expect(formatAccessTier('key-required')).toBe('Free key');
     expect(formatModelSyncDate('2026-12-22T12:00:00.000Z')).toBe('Dec 22');
+    expect(formatTableContext(null)).toBeNull();
+    expect(
+      formatTableContext({
+        tableType: 'aggregate-tables',
+        strengthState: 'all',
+        scoreState: 'all',
+        venue: 'both',
+        settings: { sit: 'all', rate: 'n' },
+        tables: {
+          team: { tableType: 'Team Season Totals' },
+          gameLog: { tableType: 'Team Game Log' },
+        },
+      }),
+    ).toBe(
+      'tables: Team Season Totals, Team Game Log · All strengths · All scores · Home & away · settings: sit=all, rate=n',
+    );
     expect(formatModelSyncDate(null)).toBe('Not synced');
   });
 });

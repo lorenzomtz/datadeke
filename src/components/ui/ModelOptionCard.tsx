@@ -22,6 +22,10 @@ const STATUS_TONES: Record<ModelOption['status'], BadgeTone> = {
   unavailable: 'unavailable',
 };
 
+export function ModelStatusBadge({ status }: { status: ModelOption['status'] }) {
+  return <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>;
+}
+
 export interface ModelOptionDetailsProps {
   option: ModelOption;
   active: boolean;
@@ -32,7 +36,7 @@ export function ModelOptionDetails({ option, active }: ModelOptionDetailsProps) 
     <>
       <span className="dd-option__head">
         <Badge tone={`provider-${option.providerId}`}>{option.name}</Badge>
-        <Badge tone={STATUS_TONES[option.status]}>{STATUS_LABELS[option.status]}</Badge>
+        <ModelStatusBadge status={option.status} />
         {option.isDefault && <Badge tone="info">Default</Badge>}
         {active && (
           <span className="dd-option__selected" aria-hidden="true">

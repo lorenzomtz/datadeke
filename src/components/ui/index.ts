@@ -24,6 +24,7 @@ export {
 export { ModelCredit, type ModelCreditProps } from './ModelCredit';
 export {
   ModelOptionDetails,
+  ModelStatusBadge,
   type ModelOptionDetailsProps,
 } from './ModelOptionCard';
 export {

@@ -32,7 +32,7 @@ index.html
 | Shot Lab | `#/shot-lab` | Placeholder with Capability gate | Planned filters/perspectives, D3 rink shot map, xG hexbin heat map, summary panel, xG-by-period chart, top shooters, and shot log with attribution footnote. Aggregate-only Public model providers such as Natural Stat Trick or onice.dev show a Capability-unavailable state for shot-level views with a switch-model action instead of substituting values. |
 | Players | `#/players` | Placeholder | Planned league-wide finishing scatter (creation vs. finish), player card with mini shot map, and bounded leaderboard across all 32 teams. Missing skater or shot-level Capabilities are shown as unavailable. |
 | Standings | `#/standings` | Placeholder | Planned league pace map, conference tables, and cut-line/playoff explainer using the canonical all-32-team league snapshot. Missing team/game-log Capabilities are stated explicitly. |
-| Model Hub | `#/models` | Live selector and formula/provenance reference | Live active-model selector, derived-analytics formula table, provenance legend, active-model attribution, and unavailable/missing-data rules. Planned Provider cards, setup guidance, attribution/terms links, Capability matrix, Provider status (`enabled`, `configured`, `unconfigured`, `disabled`), and comparison entry point. Never displays credentials. |
+| Model Hub | `#/models` | Live selector, provider cards, Capability matrix, and formula/provenance reference | Live active-model selector, Provider cards with status (`enabled`, `configured`, `unconfigured`, `disabled`), access tiers, setup guidance, credited methodology/validation/terms links, Capability matrix, usage rules, derived-analytics formula table, provenance legend, and active-model attribution. Side-by-side model comparison is the remaining #15 view. Never displays credentials. |
 
 Every Page route is shareable and updates document metadata, active navigation state, and the polite page-change announcement. See the current shell behavior in `src/App.test.tsx` and routing in `src/lib/router.test.ts`.
 
@@ -120,9 +120,9 @@ Both paths use the shared Glacier tokens in `src/styles/tokens.css`; multi-serie
 
 ## Model Hub behavior
 
-Model Hub (`#/models`) currently renders the active-model selector and the derived-analytics formula
-and provenance reference with active-model attribution. Provider cards, setup guidance, the Capability
-matrix, and cross-model comparison remain for #14–#15. Its contract:
+Model Hub (`#/models`) renders the active-model selector, Provider cards with setup guidance,
+the Capability matrix, the derived-analytics formula and provenance reference, and active-model
+attribution. Cross-model comparison remains for #15. Its contract:
 
 - Provider cards show methodology summary with links, access tier and setup steps, required attribution/terms links, Capability labels, Provider status, model version, and sync date.
 - Controls enable/configure Public model providers and link to local setup instructions; credentials are never displayed.

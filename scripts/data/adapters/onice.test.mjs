@@ -147,14 +147,14 @@ function createOniceFixture() {
     const home = TEAMS[index * 2 + 1];
     const gameId = 2026020001 + index;
     expectedGames.push({ gameId, away, home });
-    const gameLabel = `2026-10-${String(8 + index).padStart(2, '0')} ${away} @ ${home}`;
+    const gameDate = `2026-10-${String(8 + index).padStart(2, '0')}`;
     gameRows.push({
       game_id: gameId,
-      game_date: `2026-10-${String(8 + index).padStart(2, '0')}`,
+      game_date: gameDate,
       team_id: TEAMS.indexOf(away) + 1,
       team: away,
       opponent: home,
-      game: gameLabel,
+      game: `${gameDate} ${away} @ ${home}`,
       result: 'W 2-1',
       toi: 60,
       gp: 1,
@@ -168,11 +168,11 @@ function createOniceFixture() {
     });
     gameRows.push({
       game_id: gameId,
-      game_date: `2026-10-${String(8 + index).padStart(2, '0')}`,
+      game_date: gameDate,
       team_id: TEAMS.indexOf(home) + 1,
       team: home,
       opponent: away,
-      game: gameLabel,
+      game: `${gameDate} ${home} vs ${away}`,
       result: 'L 1-2',
       toi: 60,
       gp: 1,
@@ -241,14 +241,20 @@ function createMockFetch(fixture, { statusByPath = {}, gamePageSize = null } = {
       },
       data: rows,
     });
+    const rowsForSplit = (rows) => {
+      if (params.get('split') !== 'false') {
+        return rows;
+      }
+      return rows.map(({ team, team_id, ...row }) => row);
+    };
     if (parsed.pathname === '/api/v1/tables/teams') {
       return jsonResponse(response(fixture.teamRows), { headers: { ETag: etag } });
     }
     if (parsed.pathname === '/api/v1/tables/skaters') {
-      return jsonResponse(response(fixture.skaterRows), { headers: { ETag: etag } });
+      return jsonResponse(response(rowsForSplit(fixture.skaterRows)), { headers: { ETag: etag } });
     }
     if (parsed.pathname === '/api/v1/tables/goalies') {
-      return jsonResponse(response(fixture.goalieRows), { headers: { ETag: etag } });
+      return jsonResponse(response(rowsForSplit(fixture.goalieRows)), { headers: { ETag: etag } });
     }
     if (parsed.pathname === '/api/v1/tables/games') {
       const offset = Number(params.get('offset') ?? '0');
@@ -315,6 +321,12 @@ describe('onice.dev adapter', () => {
     expect(
       mock.requests.find((request) => request.pathname === '/api/v1/tables/skaters').params.get('kind'),
     ).toBe('std');
+    expect(
+      mock.requests.find((request) => request.pathname === '/api/v1/tables/skaters').params.get('split'),
+    ).toBe('true');
+    expect(
+      mock.requests.find((request) => request.pathname === '/api/v1/tables/goalies').params.get('split'),
+    ).toBe('true');
     expect(
       mock.requests.some((request) => /shots|shifts|edge/i.test(request.pathname)),
     ).toBe(false);
@@ -464,6 +476,147 @@ describe('onice.dev adapter', () => {
       '28',
     ]);
     expect(result.snapshots.onice.games).toHaveLength(fixture.expectedGames.length);
+  });
+
+  it('groups multi-team skater rows by playerId using the canonical team and summed totals', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    const base = fixture.skaterRows[0];
+    const otherTeam = TEAMS[TEAMS.length - 1];
+    fixture.skaterRows.push({
+      ...base,
+      team_id: TEAMS.length,
+      team: otherTeam,
+      gp: 20,
+      toi: 300,
+      goals: 5,
+      assists: 4,
+      assists1: 2,
+      assists2: 2,
+      points: 9,
+      shots: 40,
+      icf: 50,
+      iff: 40,
+      isf: 40,
+      ixg: 4,
+      goals_above_xg: 0.5,
+    });
+    const mock = createMockFetch(fixture);
+
+    const result = await loadOnice({ fetchImpl: mock.fetchImpl, cacheDir });
+    const snapshot = result.snapshots.onice;
+
+    expect(snapshot.skaters).toHaveLength(32);
+    const record = snapshot.skaters.find((skater) => skater.playerId === base.player_id);
+    expect(record).toMatchObject({
+      playerId: base.player_id,
+      teamAbbrev: TEAMS[0],
+      xg: 22,
+      goals: 25,
+      gamesPlayed: 90,
+      toiSeconds: 90030,
+      attempts: 300,
+      shotsOnGoal: 220,
+      assists: 29,
+      points: 54,
+      goalsAboveExpected: -3,
+    });
+  });
+
+  it('breaks canonical-team ties by TOI and then team abbreviation', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    const base = fixture.skaterRows[0];
+    const firstTeam = TEAMS[0];
+    const lastTeam = TEAMS[TEAMS.length - 1];
+    const splitRow = (playerId, team, teamId, toi) => ({
+      ...base,
+      player_id: playerId,
+      player: `Split ${playerId}`,
+      team,
+      team_id: teamId,
+      gp: 10,
+      toi,
+    });
+    fixture.skaterRows.push(
+      splitRow(700001, firstTeam, 1, 600),
+      splitRow(700001, lastTeam, TEAMS.length, 900),
+      splitRow(700002, firstTeam, 1, 600),
+      splitRow(700002, lastTeam, TEAMS.length, 600),
+    );
+    const mock = createMockFetch(fixture);
+
+    const result = await loadOnice({ fetchImpl: mock.fetchImpl, cacheDir });
+    const snapshot = result.snapshots.onice;
+
+    expect(snapshot.skaters.find((row) => row.playerId === 700001)).toMatchObject({
+      teamAbbrev: lastTeam,
+      gamesPlayed: 20,
+      toiSeconds: 90000,
+    });
+    expect(snapshot.skaters.find((row) => row.playerId === 700002)).toMatchObject({
+      teamAbbrev: firstTeam,
+      gamesPlayed: 20,
+      toiSeconds: 72000,
+    });
+  });
+
+  it('groups multi-team goalie rows by playerId and combines additive and weighted stats', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    const base = fixture.goalieRows[0];
+    const otherTeam = TEAMS[TEAMS.length - 1];
+    fixture.goalieRows.push({
+      ...base,
+      team_id: TEAMS.length,
+      team: otherTeam,
+      gp: 20,
+      toi: 1200,
+      shots_against: 100,
+      saves: 90,
+      goals_against: 10,
+      sv_pct: 90,
+      gaa: 2.5,
+      xga: 7.5,
+      gsaa: 0.25,
+      gsax: 0.5,
+    });
+    const mock = createMockFetch(fixture);
+
+    const result = await loadOnice({ fetchImpl: mock.fetchImpl, cacheDir });
+    const snapshot = result.snapshots.onice;
+
+    expect(snapshot.goalies).toHaveLength(32);
+    const record = snapshot.goalies.find((goalie) => goalie.playerId === base.player_id);
+    expect(record).toMatchObject({
+      playerId: base.player_id,
+      teamAbbrev: TEAMS[0],
+      xg: 20,
+      goals: 28,
+      attempts: 300,
+      shotsOnGoal: 300,
+      gamesPlayed: 70,
+      toiSeconds: 252015,
+      gsax: -2,
+      goalsSavedAboveAverage: -1,
+      saves: 272,
+    });
+    expect(record.savePct).toBeCloseTo((91 * 200 + 90 * 100) / (200 + 100), 6);
+    expect(record.goalsAgainstAverage).toBeCloseTo(
+      (2.25 * 3000.25 + 2.5 * 1200) / (3000.25 + 1200),
+      6,
+    );
+  });
+
+  it('rejects combined-row responses that omit team fields with actionable guidance', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createOniceFixture();
+    fixture.skaterRows = fixture.skaterRows.map(({ team, team_id, ...row }) => row);
+    const mock = createMockFetch(fixture);
+
+    await expect(loadOnice({ fetchImpl: mock.fetchImpl, cacheDir })).rejects.toThrow(
+      /missing team abbreviation.*split=true/i,
+    );
   });
 
   it('returns actionable unavailable guidance when the key is missing without making requests', async () => {

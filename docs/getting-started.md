@@ -100,7 +100,7 @@ pnpm data --cache-dir=.cache/nhl --output-dir=public/data
 pnpm data --help
 ```
 
-With the current foundation, MoneyPuck (#9) is implemented from its listed current-season public downloads and runs as the default provider when enabled. Natural Stat Trick (#10) is implemented as an approved-key aggregate-only adapter on `data.naturalstattrick.com`, and onice.dev (#11) is implemented as a free-plan aggregate-only adapter on `onice.dev/api/v1/`; Puck Nightly (#12) remains tracked. Until its adapter lands, it is recorded in `manifest.json` and `league.json` with an explicit unavailable reason and writes no provider payload file.
+With the current foundation, MoneyPuck (#9) is implemented from its listed current-season public downloads and runs as the default provider when enabled. Natural Stat Trick (#10) is implemented as an approved-key aggregate-only adapter on `data.naturalstattrick.com`, onice.dev (#11) is implemented as a free-plan aggregate-only adapter on `onice.dev/api/v1/`, and Puck Nightly (#12) is implemented as a CC BY 4.0 shot-level open-data adapter on `pucknightly.com/api/open`.
 
 ### Cache and reset options
 

@@ -124,6 +124,14 @@ export function normalizeProviderSnapshot(input, { providerId, season, now = () 
   const attribution = normalizeAttribution(input.attribution, definition.attribution);
   const capabilities = normalizeCapabilities(input.capabilities, providerId);
   const tableContext = normalizeTableContext(input.tableContext, providerId);
+  let dataAsOf;
+  if (input.dataAsOf !== undefined && input.dataAsOf !== null) {
+    const rawDataAsOf = String(input.dataAsOf).trim();
+    if (!rawDataAsOf || Number.isNaN(Date.parse(rawDataAsOf))) {
+      throw new Error(`Provider ${providerId} snapshot has invalid dataAsOf "${input.dataAsOf}".`);
+    }
+    dataAsOf = rawDataAsOf;
+  }
   const metadata = { providerId, modelVersion, syncedAt, attribution };
 
   const snapshot = {
@@ -137,6 +145,9 @@ export function normalizeProviderSnapshot(input, { providerId, season, now = () 
   };
   if (tableContext) {
     snapshot.tableContext = tableContext;
+  }
+  if (dataAsOf) {
+    snapshot.dataAsOf = dataAsOf;
   }
 
   for (const key of RECORD_ARRAY_KEYS) {
@@ -298,6 +309,9 @@ export async function loadProviderSnapshots({
     }
     if (snapshot.tableContext) {
       availableMeta.tableContext = snapshot.tableContext;
+    }
+    if (snapshot.dataAsOf) {
+      availableMeta.dataAsOf = snapshot.dataAsOf;
     }
     metas.push(availableMeta);
   }

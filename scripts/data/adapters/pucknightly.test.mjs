@@ -475,12 +475,13 @@ function createMockFetch(fixture, { statusByPart = {} } = {}) {
   return { fetchImpl, requests };
 }
 
-async function loadPuckNightly({ fetchImpl, cacheDir, refreshMode = 'auto' }) {
+async function loadPuckNightly({ fetchImpl, cacheDir, refreshMode = 'auto', rateLimitPerMinute }) {
   return loadProviderSnapshots({
     providerIds: ['pucknightly'],
     season: SEASON,
     cacheDir,
     refreshMode,
+    rateLimitPerMinute,
     logger: silentLogger,
     env: {},
     now: () => NOW,
@@ -615,7 +616,6 @@ describe('Puck Nightly adapter', () => {
       teamAbbrev: TEAMS[0],
       xg: 72.5,
       goals: 80,
-      attempts: 800,
       shotsOnGoal: 800,
       saves: 720,
       savePct: 0.9,
@@ -623,6 +623,7 @@ describe('Puck Nightly adapter', () => {
       gamesPlayed: 30,
       providerId: 'pucknightly',
     });
+    expect(snapshot.goalies[0].attempts).toBeUndefined();
     expect(snapshot.goalies[0].gameLog).toHaveLength(1);
     expect(snapshot.goalies[0].gameLog[0]).toMatchObject({
       gameId: fixture.expectedGames[0].gameId,
@@ -665,10 +666,6 @@ describe('Puck Nightly adapter', () => {
       distanceFeet: 25.5,
       xCord: 30,
       yCord: 5,
-      xCordAdjusted: 30,
-      yCordAdjusted: 5,
-      arenaAdjustedXCord: 30,
-      arenaAdjustedYCord: 5,
       onGoal: true,
       goal: false,
       outcome: 'shot-on-goal',
@@ -713,7 +710,7 @@ describe('Puck Nightly adapter', () => {
     );
   });
 
-  it('fails clearly when shot payloads contain invalid xG or mismatched game references', async () => {
+  it('fails clearly when shot payloads contain invalid xG', async () => {
     const cacheDir = await makeTempDir();
     const fixture = createPuckNightlyFixture();
     fixture.parts.shots[0].xg = -0.1;
@@ -722,6 +719,73 @@ describe('Puck Nightly adapter', () => {
     await expect(loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir })).rejects.toThrow(
       /Puck Nightly.*shots.*xg/i,
     );
+  });
+
+  it('fails clearly when shots reference a game missing from the games table', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createPuckNightlyFixture();
+    fixture.parts.shots[0].game_id = 2026029999;
+    const mock = createMockFetch(fixture);
+
+    await expect(loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir })).rejects.toThrow(
+      /Puck Nightly.*shots.*game_id 2026029999.*missing/i,
+    );
+  });
+
+  it('excludes shootout-period shots without fabricating xG', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createPuckNightlyFixture();
+    fixture.parts.shots.push({
+      ...fixture.parts.shots[0],
+      event_id: 999,
+      period: 5,
+      event: 'goal',
+      goal: true,
+      xg: 0.33,
+    });
+    const mock = createMockFetch(fixture);
+
+    const result = await loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir });
+
+    expect(result.snapshots.pucknightly.shots.some((shot) => shot.shotId === 999)).toBe(false);
+    expect(result.snapshots.pucknightly.shots).toHaveLength(fixture.shotCount);
+  });
+
+  it('derives split capabilities from the optional open tables actually available', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createPuckNightlyFixture();
+    const mock = createMockFetch(fixture, {
+      statusByPart: {
+        'team-strength-splits': 404,
+        'team-score-states': 404,
+        'team-period-splits': 404,
+      },
+    });
+
+    const result = await loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir });
+
+    expect(result.metas[0].status).toBe('available');
+    expect(result.metas[0].capabilities).toMatchObject({
+      shotLevel: true,
+      team: true,
+      skater: true,
+      goalie: true,
+      gameLog: true,
+      situation: false,
+      periodSplits: false,
+    });
+    expect(result.snapshots.pucknightly.teams[0].situations).toBeUndefined();
+  });
+
+  it('respects the configured request rate budget', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createPuckNightlyFixture();
+    const mock = createMockFetch(fixture);
+
+    await expect(
+      loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir, rateLimitPerMinute: 1 }),
+    ).rejects.toThrow(/configured rate limit reached/i);
+    expect(mock.requests).toHaveLength(1);
   });
 
   it('reuses cached tables offline without issuing requests', async () => {

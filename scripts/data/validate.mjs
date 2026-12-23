@@ -558,10 +558,11 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     ) {
       errors.push(`${path}.dataAsOf must be a valid timestamp when present.`);
     }
+    const snapshotHasDataAsOf = snapshot.dataAsOf !== undefined && snapshot.dataAsOf !== null;
+    const metaHasDataAsOf = meta.dataAsOf !== undefined && meta.dataAsOf !== null;
     if (
-      snapshot.dataAsOf !== undefined &&
-      meta.dataAsOf !== undefined &&
-      snapshot.dataAsOf !== meta.dataAsOf
+      snapshotHasDataAsOf !== metaHasDataAsOf ||
+      (snapshotHasDataAsOf && snapshot.dataAsOf !== meta.dataAsOf)
     ) {
       errors.push(`${path}.dataAsOf must match provider metadata.`);
     }

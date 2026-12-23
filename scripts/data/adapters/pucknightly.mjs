@@ -23,6 +23,15 @@ const NOTE =
   'Shot-level records include unblocked shots only (blocked attempts and shootouts are excluded); ' +
   'values are Puck Nightly expected-goals calculations from public NHL feeds.';
 
+const SHOT_OUTCOME_MAP = Object.freeze({
+  goal: 'goal',
+  'shot-on-goal': 'shot-on-goal',
+  'missed-shot': 'miss',
+  miss: 'miss',
+});
+const BLOCKED_EVENTS = new Set(['blocked-shot', 'blocked', 'block']);
+const SHOOTOUT_PERIOD = 5;
+
 const OPEN_TABLES = Object.freeze({
   teams: { name: 'teams', tableType: 'Team season metrics' },
   skaters: { name: 'skaters', tableType: 'Skater season stats' },
@@ -128,7 +137,12 @@ function assertTeamCoverage(source, coveredTeams, label = 'rows') {
 
 function assertApprovedUrl(url) {
   const parsed = new URL(url);
-  if (parsed.protocol !== 'https:' || parsed.hostname !== 'pucknightly.com' || parsed.pathname !== '/api/open') {
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.hostname !== 'pucknightly.com' ||
+    (parsed.port && parsed.port !== '443') ||
+    parsed.pathname !== '/api/open'
+  ) {
     throw adapterError(
       `refused unapproved request URL "${url}". Only https://pucknightly.com/api/open?part=<table> is allowed.`,
     );
@@ -151,6 +165,83 @@ function openUrl(part) {
   }
   const url = `${OPEN_ENDPOINT}?${new URLSearchParams({ part }).toString()}`;
   return assertApprovedUrl(url);
+}
+
+function createLimitedFetch(fetchImpl, config) {
+  const nowMs = config.nowMs ?? (() => Date.now());
+  const perMinute = Math.max(
+    1,
+    isFiniteNumber(config.rateLimitPerMinute) && config.rateLimitPerMinute > 0
+      ? config.rateLimitPerMinute
+      : 60,
+  );
+  const maxConcurrent = Math.max(
+    1,
+    Math.floor(
+      isFiniteNumber(config.concurrency) && config.concurrency > 0 ? config.concurrency : 1,
+    ),
+  );
+  const timestamps = [];
+  let active = 0;
+  const waiters = [];
+
+  function reserveSlot() {
+    const now = nowMs();
+    while (timestamps.length > 0 && now - timestamps[0] >= 60 * 1000) {
+      timestamps.shift();
+    }
+    if (timestamps.length >= perMinute) {
+      throw adapterError(
+        `configured rate limit reached (${perMinute} requests per minute); reuse the cache or retry later.`,
+      );
+    }
+    timestamps.push(now);
+  }
+
+  async function acquire() {
+    while (active >= maxConcurrent) {
+      await new Promise((resolve) => waiters.push(resolve));
+    }
+    active += 1;
+  }
+
+  function release() {
+    active -= 1;
+    if (waiters.length > 0 && active < maxConcurrent) {
+      waiters.shift()();
+    }
+  }
+
+  return async function limitedFetch(url, init) {
+    await acquire();
+    try {
+      reserveSlot();
+      let response;
+      try {
+        response = await fetchImpl(url, { ...init, redirect: 'error' });
+      } catch (error) {
+        if (/redirect/i.test(String(error?.message ?? ''))) {
+          throw adapterError(`redirect from ${url} was blocked; only approved open-data URLs are allowed.`);
+        }
+        throw error;
+      }
+      if (response?.url) {
+        try {
+          const finalUrl = new URL(response.url);
+          if (finalUrl.hostname !== 'pucknightly.com' || finalUrl.pathname !== '/api/open') {
+            throw adapterError(`response from unapproved URL "${response.url}" was blocked.`);
+          }
+        } catch (error) {
+          if (error?.message?.startsWith('Puck Nightly adapter:')) {
+            throw error;
+          }
+        }
+      }
+      return response;
+    } finally {
+      release();
+    }
+  };
 }
 
 async function fetchPart(cache, part, info, state, logger, { required }) {
@@ -194,7 +285,7 @@ async function fetchPart(cache, part, info, state, logger, { required }) {
       throw adapterError(`part "${part}": unexpected license "${payload.license}" (expected CC BY 4.0).`);
     }
   }
-  if (required && part !== 'xg-model' && !Array.isArray(payload.data)) {
+  if (required && !Array.isArray(payload.data)) {
     throw adapterError(`part "${part}": data must be an array.`);
   }
   if (state.modelVersion === null) {
@@ -212,7 +303,7 @@ async function fetchPart(cache, part, info, state, logger, { required }) {
   if (isNonEmptyString(payloadXgModel) && state.xgModelVersion === null) {
     state.xgModelVersion = payloadXgModel.trim();
   }
-  return { part, data: payload.data, dataAsOf, modelVersion };
+  return payload.data;
 }
 
 function parsePlayerDirectory(rows) {
@@ -415,10 +506,6 @@ function parseGoalies(rows, players) {
         required: true,
         min: 0,
       }),
-      attempts: readNumber(row.shots_against, 'shots_against', context, {
-        required: true,
-        min: 0,
-      }),
       shotsOnGoal: readNumber(row.shots_against, 'shots_against', context, {
         required: true,
         min: 0,
@@ -519,10 +606,15 @@ function parseTeamGames(rows, gameById) {
   if (!rows) {
     return;
   }
+  const sidesSeen = new Set();
+  const coveredTeams = new Set();
   rows.forEach((row, index) => {
     const context = `Puck Nightly team-games row ${index + 1}`;
     if (!isObject(row)) {
       throw adapterError(`${context}: row must be an object.`);
+    }
+    if (row.game_type !== undefined && row.game_type !== null && Number(row.game_type) !== 2) {
+      return;
     }
     const gameId = readNumber(row.game_id, 'game_id', context, {
       required: true,
@@ -531,7 +623,7 @@ function parseTeamGames(rows, gameById) {
     });
     const game = gameById.get(gameId);
     if (!game) {
-      throw adapterError(`${context}: game_id ${gameId} is missing from the games table.`);
+      throw adapterError(`${context}: game_id ${gameId} is missing from the regular-season games table.`);
     }
     const teamAbbrev = readTeamAbbrev(row.team, context);
     if (teamAbbrev !== game.homeTeamAbbrev && teamAbbrev !== game.awayTeamAbbrev) {
@@ -541,6 +633,12 @@ function parseTeamGames(rows, gameById) {
     if (home !== (teamAbbrev === game.homeTeamAbbrev)) {
       throw adapterError(`${context}: home flag disagrees with team "${teamAbbrev}" in game ${gameId}.`);
     }
+    const sideKey = `${gameId}:${teamAbbrev}`;
+    if (sidesSeen.has(sideKey)) {
+      throw adapterError(`${context}: duplicates team-game row for game ${gameId} team ${teamAbbrev}.`);
+    }
+    sidesSeen.add(sideKey);
+    coveredTeams.add(teamAbbrev);
     const prefix = home ? 'Home' : 'Away';
     const mapping = [
       ['attempts_for', `attempts${prefix}`, { min: 0 }],
@@ -561,9 +659,15 @@ function parseTeamGames(rows, gameById) {
       }
     }
   });
+  assertTeamCoverage('team-games', coveredTeams, 'team-game rows');
+  if (sidesSeen.size !== gameById.size * 2) {
+    throw adapterError(
+      `team-games: expected ${gameById.size * 2} team-game rows for ${gameById.size} games, found ${sidesSeen.size}.`,
+    );
+  }
 }
 
-function attachPlayerGameLogs(rows, teamsByAbbrev, recordsByPlayer, { source, playerType }) {
+function attachPlayerGameLogs(rows, teamsByAbbrev, recordsByPlayer, gameById, { source, playerType }) {
   if (!rows) {
     return;
   }
@@ -572,6 +676,9 @@ function attachPlayerGameLogs(rows, teamsByAbbrev, recordsByPlayer, { source, pl
     const context = `Puck Nightly ${source} row ${index + 1}`;
     if (!isObject(row)) {
       throw adapterError(`${context}: row must be an object.`);
+    }
+    if (row.game_type !== undefined && row.game_type !== null && Number(row.game_type) !== 2) {
+      return;
     }
     const playerId = readNumber(row.player_id, 'player_id', context, {
       required: true,
@@ -587,32 +694,26 @@ function attachPlayerGameLogs(rows, teamsByAbbrev, recordsByPlayer, { source, pl
       min: 1,
       integer: true,
     });
+    if (gameById && !gameById.has(gameId)) {
+      throw adapterError(`${context}: game_id ${gameId} is missing from the regular-season games table.`);
+    }
     const teamAbbrev = readTeamAbbrev(row.team ?? record.teamAbbrev, context);
     if (!teamsByAbbrev.has(teamAbbrev)) {
       throw adapterError(`${context}: team "${teamAbbrev}" is missing from the teams table.`);
     }
-    const entry =
-      playerType === 'skater'
-        ? {
-            gameId,
-            gameDate: isNonEmptyString(row.date) ? row.date.trim() : null,
-            teamAbbrev,
-            opponentTeamAbbrev: isNonEmptyString(row.opponent)
-              ? row.opponent.trim().toUpperCase()
-              : null,
-            home: readBoolean(row.home, 'home', context),
-          }
-        : {
-            gameId,
-            gameDate: isNonEmptyString(row.date) ? row.date.trim() : null,
-            teamAbbrev,
-            opponentTeamAbbrev: isNonEmptyString(row.opponent)
-              ? row.opponent.trim().toUpperCase()
-              : null,
-            home: readBoolean(row.home, 'home', context),
-            started: readBoolean(row.started, 'started', context),
-            decision: isNonEmptyString(row.decision) ? row.decision.trim() : null,
-          };
+    const entry = {
+      gameId,
+      gameDate: isNonEmptyString(row.date) ? row.date.trim() : null,
+      teamAbbrev,
+      opponentTeamAbbrev: isNonEmptyString(row.opponent)
+        ? row.opponent.trim().toUpperCase()
+        : null,
+      home: readBoolean(row.home, 'home', context),
+    };
+    if (playerType === 'goalie') {
+      entry.started = readBoolean(row.started, 'started', context);
+      entry.decision = isNonEmptyString(row.decision) ? row.decision.trim() : null;
+    }
     const numericFields =
       playerType === 'skater'
         ? [
@@ -663,15 +764,15 @@ function attachPlayerGameLogs(rows, teamsByAbbrev, recordsByPlayer, { source, pl
   }
 }
 
-function attachSkaterGameLogs(rows, teamsByAbbrev, skaters) {
-  attachPlayerGameLogs(rows, teamsByAbbrev, new Map(skaters.map((record) => [record.playerId, record])), {
+function attachSkaterGameLogs(rows, teamsByAbbrev, skaters, gameById) {
+  attachPlayerGameLogs(rows, teamsByAbbrev, new Map(skaters.map((record) => [record.playerId, record])), gameById, {
     source: 'skater-games',
     playerType: 'skater',
   });
 }
 
-function attachGoalieGameLogs(rows, teamsByAbbrev, goalies) {
-  attachPlayerGameLogs(rows, teamsByAbbrev, new Map(goalies.map((record) => [record.playerId, record])), {
+function attachGoalieGameLogs(rows, teamsByAbbrev, goalies, gameById) {
+  attachPlayerGameLogs(rows, teamsByAbbrev, new Map(goalies.map((record) => [record.playerId, record])), gameById, {
     source: 'goalie-games',
     playerType: 'goalie',
   });
@@ -694,6 +795,9 @@ function attachSplitRows(rows, teamsByAbbrev) {
     const state = isNonEmptyString(row.state) ? row.state.trim() : null;
     if (!state) {
       throw adapterError(`${context}: missing required field "state".`);
+    }
+    if (team.situations?.[state]) {
+      throw adapterError(`${context}: duplicates state "${state}" for team ${teamAbbrev}.`);
     }
     const entry = {};
     const fields = [
@@ -738,6 +842,9 @@ function attachScoreStateRows(rows, teamsByAbbrev) {
     if (!scoreState) {
       throw adapterError(`${context}: missing required field "score_state".`);
     }
+    if (team.scoreStates?.[scoreState]) {
+      throw adapterError(`${context}: duplicates score_state "${scoreState}" for team ${teamAbbrev}.`);
+    }
     const entry = {};
     const fields = [
       ['attempts_for_5v5', 'attemptsFor5v5', { min: 0 }],
@@ -778,6 +885,9 @@ function attachPeriodSplitRows(rows, teamsByAbbrev) {
     const period = isNonEmptyString(row.period) ? row.period.trim() : null;
     if (!period) {
       throw adapterError(`${context}: missing required field "period".`);
+    }
+    if (team.periods?.[period]) {
+      throw adapterError(`${context}: duplicates period "${period}" for team ${teamAbbrev}.`);
     }
     const entry = {};
     const fields = [
@@ -826,19 +936,22 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
       throw adapterError(`${context}: row must be an object.`);
     }
     const rawEvent = isNonEmptyString(row.event) ? row.event.trim().toLowerCase() : '';
-    if (rawEvent.includes('block')) {
-      // Puck Nightly publishes unblocked shots only; omit any blocked row without inventing xG.
+    if (BLOCKED_EVENTS.has(rawEvent)) {
+      // Puck Nightly publishes unblocked shots only; omit blocked rows without inventing xG.
       return;
     }
-    const outcomeMap = {
-      goal: 'goal',
-      'shot-on-goal': 'shot-on-goal',
-      'missed-shot': 'miss',
-      miss: 'miss',
-    };
-    const outcome = outcomeMap[rawEvent];
+    const outcome = SHOT_OUTCOME_MAP[rawEvent];
     if (!outcome) {
       throw adapterError(`${context}: unsupported shot event "${row.event}".`);
+    }
+    const period = readNumber(row.period, 'period', context, {
+      required: true,
+      min: 1,
+      integer: true,
+    });
+    if (period >= SHOOTOUT_PERIOD) {
+      // Shootouts are excluded from shot-level open data.
+      return;
     }
     const gameId = readNumber(row.game_id, 'game_id', context, {
       required: true,
@@ -899,11 +1012,6 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
       teamAbbrev,
       opponentTeamAbbrev,
       playerId: shooterId,
-      period: readNumber(row.period, 'period', context, {
-        required: true,
-        min: 1,
-        integer: true,
-      }),
       timeSeconds: readNumber(row.game_seconds, 'game_seconds', context, {
         required: true,
         min: 0,
@@ -913,10 +1021,7 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
       distanceFeet,
       xCord: x,
       yCord: y,
-      xCordAdjusted: x,
-      yCordAdjusted: y,
-      arenaAdjustedXCord: x,
-      arenaAdjustedYCord: y,
+      period,
       onGoal: outcome !== 'miss',
       goal,
       outcome,
@@ -937,6 +1042,15 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
   if (shots.length === 0) {
     throw adapterError(`${source}: no unblocked shot rows found for the current season.`);
   }
+  const gamesWithShots = new Set(shots.map((shot) => shot.gameId));
+  const gamesWithoutShots = [...gameById.keys()]
+    .filter((gameId) => !gamesWithShots.has(gameId))
+    .sort((left, right) => left - right);
+  if (gamesWithoutShots.length > 0) {
+    throw adapterError(
+      `${source}: no unblocked shot rows for game(s) ${gamesWithoutShots.join(', ')} in the current season.`,
+    );
+  }
   return shots.sort((left, right) => {
     if (left.gameId !== right.gameId) {
       return left.gameId - right.gameId;
@@ -946,6 +1060,7 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
 }
 
 function buildTableContext(fetchedParts, state, xgModelVersion) {
+  const fetched = new Set(fetchedParts);
   const tableSettings = {
     license: 'CC BY 4.0',
     licenseUrl: LICENSE_URL,
@@ -958,6 +1073,34 @@ function buildTableContext(fetchedParts, state, xgModelVersion) {
   if (xgModelVersion) {
     tableSettings.xgModelVersion = xgModelVersion;
   }
+  const tables = {};
+  const addTable = (key, part, tableType, path = `/api/open?part=${part}`) => {
+    tables[key] = {
+      tableType,
+      path,
+      strengthState: 'all',
+      scoreState: 'all',
+      venue: 'both',
+      settings: { part, dataAsOf: state.dataAsOf },
+    };
+  };
+  if (fetched.has('teams')) addTable('team', 'teams', OPEN_TABLES.teams.tableType);
+  if (fetched.has('skaters')) addTable('skater', 'skaters', OPEN_TABLES.skaters.tableType);
+  if (fetched.has('goalies')) addTable('goalie', 'goalies', OPEN_TABLES.goalies.tableType);
+  if (fetched.has('games')) addTable('gameLog', 'games', OPEN_TABLES.games.tableType);
+  if (fetched.has('shots')) addTable('shots', 'shots', OPEN_TABLES.shots.tableType);
+  if (
+    fetched.has('team-strength-splits') ||
+    fetched.has('team-score-states') ||
+    fetched.has('team-period-splits')
+  ) {
+    addTable(
+      'splits',
+      'team-strength-splits,team-score-states,team-period-splits',
+      OPEN_TABLES.splits.tableType,
+      '/api/open?part=team-strength-splits',
+    );
+  }
   return {
     tableType: 'open-data',
     strengthState: 'all',
@@ -965,56 +1108,7 @@ function buildTableContext(fetchedParts, state, xgModelVersion) {
     venue: 'both',
     note: NOTE,
     settings: tableSettings,
-    tables: {
-      team: {
-        tableType: OPEN_TABLES.teams.tableType,
-        path: '/api/open?part=teams',
-        strengthState: 'all',
-        scoreState: 'all',
-        venue: 'both',
-        settings: { part: 'teams', dataAsOf: state.dataAsOf },
-      },
-      skater: {
-        tableType: OPEN_TABLES.skaters.tableType,
-        path: '/api/open?part=skaters',
-        strengthState: 'all',
-        scoreState: 'all',
-        venue: 'both',
-        settings: { part: 'skaters', dataAsOf: state.dataAsOf },
-      },
-      goalie: {
-        tableType: OPEN_TABLES.goalies.tableType,
-        path: '/api/open?part=goalies',
-        strengthState: 'all',
-        scoreState: 'all',
-        venue: 'both',
-        settings: { part: 'goalies', dataAsOf: state.dataAsOf },
-      },
-      gameLog: {
-        tableType: OPEN_TABLES.games.tableType,
-        path: '/api/open?part=games',
-        strengthState: 'all',
-        scoreState: 'all',
-        venue: 'both',
-        settings: { part: 'games', dataAsOf: state.dataAsOf },
-      },
-      shots: {
-        tableType: OPEN_TABLES.shots.tableType,
-        path: '/api/open?part=shots',
-        strengthState: 'all',
-        scoreState: 'all',
-        venue: 'both',
-        settings: { part: 'shots', dataAsOf: state.dataAsOf },
-      },
-      splits: {
-        tableType: OPEN_TABLES.splits.tableType,
-        path: '/api/open?part=team-strength-splits',
-        strengthState: 'all',
-        scoreState: 'all',
-        venue: 'both',
-        settings: { part: 'team-strength-splits,team-score-states,team-period-splits' },
-      },
-    },
+    tables,
   };
 }
 
@@ -1035,10 +1129,15 @@ export async function sync(config) {
   const baseFetch = config.fetchImpl ?? fetch;
   const now = config.now ?? (() => new Date());
   const logger = config.logger ?? console;
+  const limitedFetch = createLimitedFetch(baseFetch, {
+    concurrency: config.concurrency,
+    rateLimitPerMinute: config.rateLimitPerMinute,
+    nowMs: () => now().getTime(),
+  });
   const cache = createCache({
     dir: config.cacheDir,
     refreshMode: config.refreshMode ?? 'auto',
-    fetchImpl: baseFetch,
+    fetchImpl: limitedFetch,
     logger,
     now,
     maxRetryDelayMs: 5000,
@@ -1048,14 +1147,13 @@ export async function sync(config) {
   const fetchedParts = [];
 
   for (const part of REQUIRED_PARTS) {
-    const result = await fetchPart(cache, part, info, state, logger, { required: true });
-    raw[part] = result.data;
+    raw[part] = await fetchPart(cache, part, info, state, logger, { required: true });
     fetchedParts.push(part);
   }
   for (const part of OPTIONAL_PARTS) {
     const result = await fetchPart(cache, part, info, state, logger, { required: false });
-    if (result) {
-      raw[part] = result.data;
+    if (result !== null && result !== undefined) {
+      raw[part] = result;
       fetchedParts.push(part);
     }
   }
@@ -1097,13 +1195,13 @@ export async function sync(config) {
     if (!Array.isArray(raw['skater-games'])) {
       throw adapterError('skater-games: data must be an array.');
     }
-    attachSkaterGameLogs(raw['skater-games'], teamsByAbbrev, skaters);
+    attachSkaterGameLogs(raw['skater-games'], teamsByAbbrev, skaters, gameById);
   }
   if (raw['goalie-games']) {
     if (!Array.isArray(raw['goalie-games'])) {
       throw adapterError('goalie-games: data must be an array.');
     }
-    attachGoalieGameLogs(raw['goalie-games'], teamsByAbbrev, goalies);
+    attachGoalieGameLogs(raw['goalie-games'], teamsByAbbrev, goalies, gameById);
   }
   let xgModelVersion = state.xgModelVersion;
   if (raw['xg-model'] !== undefined && raw['xg-model'] !== null) {
@@ -1114,18 +1212,22 @@ export async function sync(config) {
       xgModelVersion = raw['xg-model'].version.trim();
     }
   }
-  if (raw.shots.length === 0) {
-    throw adapterError('shots: no shot rows found for the current season.');
-  }
   const shots = parseShots(raw.shots, { gameById, teamsByAbbrev });
   const definition = XG_PROVIDER_DEFINITIONS[PROVIDER_ID];
+  const capabilities = {
+    ...definition.capabilities,
+    situation: fetchedParts.some(
+      (part) => part === 'team-strength-splits' || part === 'team-score-states',
+    ),
+    periodSplits: fetchedParts.includes('team-period-splits'),
+  };
 
   return {
     providerId: PROVIDER_ID,
     modelVersion: state.modelVersion,
     syncedAt: now().toISOString(),
     dataAsOf: state.dataAsOf,
-    capabilities: { ...definition.capabilities },
+    capabilities,
     attribution: {
       text: definition.attribution.label,
       url: definition.attribution.url,

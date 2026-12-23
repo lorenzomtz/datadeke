@@ -2,7 +2,7 @@
 
 DataDeke is a model consumer, not a model author. It works only with free, non-paid Public model providers that publish clear, legitimate access paths, and it keeps each provider’s outputs separate and credited. DataDeke does not fit, train, tune, calibrate, or blend an expected-goals model.
 
-The canonical metadata lives in the Provider registry (`src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`). Pages consume the normalized contract from `src/content/providers.ts` instead of provider-specific fields.
+The canonical metadata lives in the Provider registry (`src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`). Pages consume the normalized contract from `src/content/providers.ts` instead of provider-specific fields. That content contract combines registry identity, access tier, Capabilities, coverage, attribution, methodology, terms, and credential metadata with per-provider setup steps, access notes, and the cited provider-published validation/metrics reference; it never carries credential values. Provider player records may also include an optional `playerName` field used for display when present.
 
 ## Provider matrix
 

@@ -14,7 +14,7 @@ index.html
             ├─ TeamContextBar     # selected team summary on team-context Pages
             └─ Page component
                  ├─ OverviewPage  # live landing Page
-                 ├─ ModelHubPage  # live active-model selector and derived-formula/provenance reference
+                 ├─ ModelHubPage  # live selector, provider cards, capability matrix, comparison, formula reference
                  └─ PlaceholderPage for Shot Lab, Players, Standings
 ```
 
@@ -32,7 +32,7 @@ index.html
 | Shot Lab | `#/shot-lab` | Placeholder with Capability gate | Planned filters/perspectives, D3 rink shot map, xG hexbin heat map, summary panel, xG-by-period chart, top shooters, and shot log with attribution footnote. Aggregate-only Public model providers such as Natural Stat Trick or onice.dev show a Capability-unavailable state for shot-level views with a switch-model action instead of substituting values. |
 | Players | `#/players` | Placeholder | Planned league-wide finishing scatter (creation vs. finish), player card with mini shot map, and bounded leaderboard across all 32 teams. Missing skater or shot-level Capabilities are shown as unavailable. |
 | Standings | `#/standings` | Placeholder | Planned league pace map, conference tables, and cut-line/playoff explainer using the canonical all-32-team league snapshot. Missing team/game-log Capabilities are stated explicitly. |
-| Model Hub | `#/models` | Live selector, provider cards, Capability matrix, and formula/provenance reference | Live active-model selector, Provider cards with status (`enabled`, `configured`, `unconfigured`, `disabled`), access tiers, setup guidance, credited methodology/validation/terms links, Capability matrix, usage rules, derived-analytics formula table, provenance legend, and active-model attribution. Side-by-side model comparison is the remaining #15 view. Never displays credentials. |
+| Model Hub | `#/models` | Live selector, Provider cards, Capability matrix, comparison view, and formula/provenance reference | Live active-model selector, Provider cards with status (`enabled`, `configured`, `unconfigured`, `disabled`), access tiers, setup guidance, credited methodology/validation/terms links, Capability matrix, usage rules, side-by-side model comparison with restricted scope/search, derived-analytics formula table, provenance legend, and active-model attribution. Never displays credentials. |
 
 Every Page route is shareable and updates document metadata, active navigation state, and the polite page-change announcement. See the current shell behavior in `src/App.test.tsx` and routing in `src/lib/router.test.ts`.
 
@@ -76,7 +76,7 @@ The Provider registry is the single source of truth for provider identity, model
 
 - **Canonical registry:** `src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`.
 - **Capabilities:** `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits`. Capability flags drive UI availability and labels through `CAPABILITY_LABELS` and `getEnabledCapabilities()`; they also determine which snapshot record arrays may contain data.
-- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields. `src/lib/modelSelection.ts` combines registry metadata with delivered provider status into selectable model options, resolves `?model=<id>` / stored / default precedence with fallback notices, and builds the URL query without dropping the selected team or Route hash. `TeamProvider` exposes `modelOptions`, `selectModel`, `activeModelOption`, `modelNotice`, and `modelChangeVersion`; a controlled `activeModelId` prop remains available for tests.
+- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields. `src/lib/modelSelection.ts` combines registry metadata with delivered provider status into selectable model options, resolves `?model=<id>` / stored / default precedence with fallback notices, and builds the URL query without dropping the selected team or Route hash. `TeamProvider` exposes `modelOptions`, `selectModel`, `activeModelOption`, `modelNotice`, `modelChangeVersion`, `loadProviderSnapshot`, and `loadPlayerIndex`; a controlled `activeModelId` prop remains available for tests. `loadProviderSnapshot` validates provider identity before returning a snapshot for side-by-side comparison, and `loadPlayerIndex` supplies optional player names when the delivered player index is available.
 - **Provider status:** resolved from enabled providers and credential availability as `enabled`, `configured`, `unconfigured`, or `disabled`; the sync delivers that registry state as `configStatus` alongside availability, and `league.json` carries the configured `defaultModel`. `pnpm data --status` prints status, Capabilities, attribution, and credential locations without credential values. The client selector reflects delivered provider availability and registry metadata; malformed provider metadata or failed snapshot validation appears as an explicit unavailable/error reason instead of being silently selected.
 - **Capability gating:** the registry, CLI, and fixtures drive Capability labels and unavailable states. `CapabilityGate` checks the active model's Capability flags; when a Capability is missing, the affected Page shows an unavailable state naming the missing Capability and, where supported, actions to switch to an enabled model that provides it. DataDeke never fills missing Capability values from another provider.
 - **Adapter contract:** adapters expose `XgProvider.sync(config)` (or the legacy `fetchSnapshot(context)` shape) and return a normalized `ProviderSnapshot` or `{ status: 'unavailable', reason }`. `scripts/data/adapters/moneypuck.mjs` implements the default shot-level provider from its listed current-season downloads, `scripts/data/adapters/naturalstattrick.mjs` implements aggregate-only approved-key tables on `data.naturalstattrick.com` with stored table context, `scripts/data/adapters/onice.mjs` implements free-plan aggregate-only tables on `onice.dev/api/v1/` with stored free-plan table context, and `scripts/data/adapters/pucknightly.mjs` implements CC BY 4.0 shot-level open-data tables on `pucknightly.com/api/open` with `dataAsOf` metadata. See [Provider Setup](providers.md) and [Contributing](../CONTRIBUTING.md#adding-a-provider-adapter).
@@ -111,7 +111,7 @@ edge-case behavior are documented in [Derived Analytics and Provenance](derived-
 
 ## Visualization responsibilities
 
-Chart libraries are introduced with the chart milestones; the planned split is:
+Chart libraries are introduced with the chart milestones. The Model Hub comparison view already uses Observable Plot for its provider scatter with an accessible table alternative; the planned split for remaining chart milestones is:
 
 - **Observable Plot** — standard statistical charts: trends, finishing/scatter comparisons, cross-model comparison dots/bars, and sorted rankings. Plot’s grammar keeps scales, axes, and marks consistent with accessible defaults. Reference: [Observable Plot documentation](https://observablehq.com/plot/).
 - **D3** — custom rink geometry and spatial visuals: the Shot Lab rink, shot map, hexbin heat map, and any custom spatial annotations that need precise coordinate control. Reference: [D3 documentation](https://d3js.org/).
@@ -121,14 +121,14 @@ Both paths use the shared Glacier tokens in `src/styles/tokens.css`; multi-serie
 ## Model Hub behavior
 
 Model Hub (`#/models`) renders the active-model selector, Provider cards with setup guidance,
-the Capability matrix, the derived-analytics formula and provenance reference, and active-model
-attribution. Cross-model comparison remains for #15. Its contract:
+the Capability matrix, the side-by-side model comparison view, the derived-analytics formula and
+provenance reference, and active-model attribution. Its contract:
 
 - Provider cards show methodology summary with links, access tier and setup steps, required attribution/terms links, Capability labels, Provider status, model version, and sync date.
 - Controls enable/configure Public model providers and link to local setup instructions; credentials are never displayed.
 - A Capability matrix compares `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits` across enabled providers and highlights aggregate-only providers.
 - Active-model selection (live in #13) persists in the URL query (`?model=<id>`) and `localStorage`, falls back to the configured default with a visible notice when invalid/disabled/unconfigured, and drives every xG-dependent view with exactly one provider.
-- Model comparison allows choosing entity, metric, and 32-team scope; excluded providers appear with reasons and missing values are shown as N/A, never interpolated or blended.
+- Model comparison allows choosing entity (team, skater, goalie), metric (including xG, xG share, xG/60, goals − xG, and GSAx where available), and scope (all 32 teams or selected team). Only enabled, configured, capable providers are included; excluded providers appear with reasons, missing values show as N/A, and values are never interpolated, blended, or filled from another provider. Observable Plot renders the provider-vs-baseline scatter with identity line and provider/model/sync metadata, while the accessible table (with search, bounded player rows, show-all, and CSV export) remains the authoritative alternative. Fewer than two available providers shows setup guidance linking back to Model Hub.
 - Explanations state that DataDeke does not train or publish xG, why model values differ, and how derived metrics and provenance work.
 
 ## Documentation map

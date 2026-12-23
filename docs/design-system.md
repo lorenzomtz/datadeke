@@ -34,6 +34,7 @@ Import from `src/components/ui`:
 
 ```tsx
 import {
+  AggregateOnlyBadge,
   Avatar,
   Badge,
   Button,
@@ -44,6 +45,9 @@ import {
   Chip,
   DataTable,
   Eyebrow,
+  MetricValue,
+  ModelCredit,
+  ModelStatusBadge,
   Pill,
   ProviderNotice,
   SearchField,
@@ -72,6 +76,7 @@ import {
 - `Chip` — compact metadata label such as “Snapshot · Not synced”; supports `dot` and `tone="neutral" | "accent" | "muted"`.
 - `Badge` — status or provider label. Tones include `neutral`, `info`, `success`, `warning`, `danger`, `unavailable`, and `provider-moneypuck`, `provider-naturalstattrick`, `provider-onice`, `provider-pucknightly`.
 - `ModelStatusBadge` — shared label and tone for model statuses (`Enabled`, `Configured`, `Unconfigured`, `Disabled`, `Unavailable`) used by model options and Model Hub Provider cards.
+- `AggregateOnlyBadge` — shared warning badge marking providers that do not publish shot-level xG.
 - `Pill` — interactive filter/toggle button with `selected` mapped to `aria-pressed` and `.is-selected`.
 
 ### Identity

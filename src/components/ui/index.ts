@@ -23,6 +23,7 @@ export {
 } from './MetricValue';
 export { ModelCredit, type ModelCreditProps } from './ModelCredit';
 export {
+  AggregateOnlyBadge,
   ModelOptionDetails,
   ModelStatusBadge,
   type ModelOptionDetailsProps,

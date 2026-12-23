@@ -26,6 +26,10 @@ export function ModelStatusBadge({ status }: { status: ModelOption['status'] }) 
   return <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>;
 }
 
+export function AggregateOnlyBadge() {
+  return <Badge tone="warning">Aggregate-only</Badge>;
+}
+
 export interface ModelOptionDetailsProps {
   option: ModelOption;
   active: boolean;

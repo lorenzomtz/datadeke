@@ -34,7 +34,6 @@ export interface PublicModelProvider {
   methodology: ProviderMethodology;
   coverage: ProviderCoverage;
   syncMethods: readonly string[];
-  termsUrl: string;
   setupUrl: string | null;
   credentials: ProviderCredentialReference | null;
   setupSteps: readonly string[];
@@ -64,7 +63,7 @@ const PROVIDER_GUIDES: Record<ProviderId, ProviderGuide> = {
     validation: {
       label: 'MoneyPuck — About & How It Works',
       url: 'https://moneypuck.com/about.htm',
-      note: 'MoneyPuck publishes its model description and validation discussion. Any performance figures are provider-reported; DataDeke cites them and never recalculates them.',
+      note: 'Provider-published methodology and metric definitions are cited at the linked MoneyPuck source. Any validation or performance figures are provider-reported; DataDeke cites them and never recalculates them.',
     },
   },
   naturalstattrick: {
@@ -82,7 +81,7 @@ const PROVIDER_GUIDES: Record<ProviderId, ProviderGuide> = {
     validation: {
       label: 'Natural Stat Trick — Glossary',
       url: 'https://www.naturalstattrick.com/glossary.php?lines=',
-      note: 'Natural Stat Trick publishes metric definitions and methodology notes in its glossary. Provider-reported figures are cited, not recalculated by DataDeke.',
+      note: 'Provider-published metric definitions and methodology notes are cited at the linked Natural Stat Trick source. Any validation or performance figures are provider-reported and not recalculated by DataDeke.',
     },
   },
   onice: {
@@ -100,7 +99,7 @@ const PROVIDER_GUIDES: Record<ProviderId, ProviderGuide> = {
     validation: {
       label: 'onice.dev — API documentation',
       url: 'https://onice.dev/docs/api/',
-      note: 'onice.dev documents its API definitions and states that values are calculations from public NHL data, not official NHL statistics. Provider-reported figures are cited, not recalculated by DataDeke.',
+      note: 'Provider-published API documentation and metric definitions are cited at the linked onice.dev source; values are onice.dev calculations from public NHL data, not official NHL statistics. Any validation or performance figures are provider-reported and not recalculated by DataDeke.',
     },
   },
   pucknightly: {
@@ -118,7 +117,7 @@ const PROVIDER_GUIDES: Record<ProviderId, ProviderGuide> = {
     validation: {
       label: 'Puck Nightly — Methodology',
       url: 'https://pucknightly.com/methodology/',
-      note: 'Puck Nightly publishes its logistic-regression methodology and open-data notes. Provider-reported figures are cited, not recalculated by DataDeke.',
+      note: 'Provider-published methodology and open-data notes are cited at the linked Puck Nightly source. Any validation or performance figures are provider-reported and not recalculated by DataDeke.',
     },
   },
 };
@@ -144,7 +143,6 @@ export const PUBLIC_MODEL_PROVIDERS: readonly PublicModelProvider[] = PROVIDER_I
       methodology: definition.methodology,
       coverage: definition.coverage,
       syncMethods: definition.syncMethods,
-      termsUrl: definition.attribution.termsUrl,
       setupUrl: definition.credentials?.setupUrl ?? null,
       credentials: definition.credentials
         ? {
@@ -159,12 +157,3 @@ export const PUBLIC_MODEL_PROVIDERS: readonly PublicModelProvider[] = PROVIDER_I
   },
 );
 
-export function getPublicModelProvider(
-  providerId: ProviderId,
-): PublicModelProvider {
-  const provider = PUBLIC_MODEL_PROVIDERS.find((entry) => entry.id === providerId);
-  if (!provider) {
-    throw new Error(`Unknown public model provider "${providerId}".`);
-  }
-  return provider;
-}

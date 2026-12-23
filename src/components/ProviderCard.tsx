@@ -11,6 +11,7 @@ import {
   type ModelOption,
 } from '../lib/modelSelection';
 import {
+  AggregateOnlyBadge,
   Badge,
   Button,
   Card,
@@ -45,7 +46,6 @@ export default function ProviderCard({
   enableCommand,
 }: ProviderCardProps) {
   const [guideOpen, setGuideOpen] = useState(false);
-  const titleId = `${useId().replace(/:/g, '')}-provider-title`;
   const guideId = `${useId().replace(/:/g, '')}-provider-guide`;
   const supportedCapabilities = getEnabledCapabilities(provider.capabilities);
   const missingCapabilities = CAPABILITY_KEYS.filter(
@@ -63,7 +63,6 @@ export default function ProviderCard({
       <div className="provider-top">
         <h3 className="provider-card__heading">
           <a
-            id={titleId}
             className="provider-link"
             href={provider.url}
             target="_blank"
@@ -77,9 +76,7 @@ export default function ProviderCard({
           <ModelStatusBadge status={option.status} />
           {active && <Badge tone="success">Active model</Badge>}
           {option.isDefault && <Badge tone="info">Default</Badge>}
-          {!provider.capabilities.shotLevel && (
-            <Badge tone="warning">Aggregate-only</Badge>
-          )}
+          {!provider.capabilities.shotLevel && <AggregateOnlyBadge />}
         </div>
       </div>
 

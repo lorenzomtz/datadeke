@@ -1,4 +1,5 @@
 import DerivedFormulaReference from '../components/DerivedFormulaReference';
+import ModelComparison from '../components/ModelComparison';
 import { ModelSelectionList } from '../components/ModelSelector';
 import PageScaffold from '../components/PageScaffold';
 import ProviderCapabilityMatrix from '../components/ProviderCapabilityMatrix';
@@ -11,7 +12,8 @@ import {
 } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 import { useTeamContext } from '../context/TeamContext';
-import { PROVIDER_IDS } from '../lib/modelRegistry';
+import { PROVIDER_IDS, type ProviderId } from '../lib/modelRegistry';
+import { scrollToSection } from '../lib/scroll';
 
 const USAGE_RULES = [
   {
@@ -36,21 +38,8 @@ const USAGE_RULES = [
   },
 ] as const;
 
-function scrollToSection(id: string): void {
-  const section = document.getElementById(id);
-  section?.scrollIntoView({
-    behavior:
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-    block: 'start',
-  });
-  section?.focus({ preventScroll: true });
-}
-
 function enableCommandFor(
-  providerId: string,
+  providerId: ProviderId,
   options: ReturnType<typeof useTeamContext>['modelOptions'],
 ): string {
   const enabledIds = PROVIDER_IDS.filter((id) => {
@@ -89,7 +78,7 @@ export default function ModelHubPage() {
           titleId="model-hub-active-title"
           description="Every xG-driven view reads from exactly one enabled public provider. Switching refreshes dependent views and never blends providers."
           actions={
-            <Button variant="ghost" onClick={() => scrollToSection('model-comparison')}>
+            <Button variant="ghost" onClick={() => scrollToSection('model-comparison', { focus: true })}>
               Compare public models <span aria-hidden="true">↓</span>
             </Button>
           }
@@ -101,6 +90,7 @@ export default function ModelHubPage() {
         className="model-hub-section"
         id="provider-cards"
         aria-labelledby="provider-cards-title"
+        tabIndex={-1}
       >
         <SectionHeader
           eyebrow="Public model providers"
@@ -241,13 +231,9 @@ export default function ModelHubPage() {
           eyebrow="Model comparison"
           title="Compare providers side by side"
           titleId="model-comparison-title"
-          description="Compare enabled providers without blending, interpolating, or filling missing values. The comparison workspace arrives with the comparison view in this milestone."
+          description="Choose an entity, metric, and scope to compare enabled providers. Excluded providers appear with reasons and missing values stay N/A — never interpolated, blended, or filled from another provider."
         />
-        <StatePanel
-          state="empty"
-          title="Comparison workspace in progress"
-          description="Provider cards, setup guidance, and the Capability matrix above are ready. Side-by-side comparison lands with the next change."
-        />
+        <ModelComparison />
       </section>
 
       <DerivedFormulaReference activeModel={activeModel} className="model-hub-reference" />

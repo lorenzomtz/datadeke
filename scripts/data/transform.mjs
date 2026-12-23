@@ -236,10 +236,23 @@ function preferCanonicalPlayer(existing, candidate) {
   return isBetterCanonicalPlayer(candidate, existing) ? candidate : existing;
 }
 
+function addCanonicalPlayer(playersById, player) {
+  playersById.set(
+    player.id,
+    preferCanonicalPlayer(playersById.get(player.id), player),
+  );
+}
+
+function groupForSkaterPosition(positionCode) {
+  return typeof positionCode === 'string' && positionCode.trim().toUpperCase() === 'D'
+    ? 'defense'
+    : 'forward';
+}
+
 function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByPlayerId, goalieStatsByPlayerId }) {
   const playerId = Number.isInteger(raw.id) ? raw.id : raw.playerId;
   if (!Number.isInteger(playerId)) {
-    throw new Error(`Roster entry for ${teamAbbrev} is missing a player id.`);
+    throw new Error(`Player entry for ${teamAbbrev} is missing a player id.`);
   }
   const firstName = localized(raw.firstName) ?? '';
   const lastName = localized(raw.lastName) ?? '';
@@ -393,6 +406,7 @@ export function normalizeLeagueData({
       { key: 'goalies', aliases: [], group: 'goalie' },
     ];
 
+    const rosterPlayerIds = new Set();
     for (const { key, aliases, group } of groups) {
       const entries = roster[key] ?? aliases.map((alias) => roster[alias]).find(Array.isArray) ?? [];
       if (!Array.isArray(entries)) {
@@ -405,11 +419,43 @@ export function normalizeLeagueData({
           skaterStatsByPlayerId,
           goalieStatsByPlayerId,
         });
-        playersById.set(
-          player.id,
-          preferCanonicalPlayer(playersById.get(player.id), player),
-        );
+        rosterPlayerIds.add(player.id);
+        addCanonicalPlayer(playersById, player);
       }
+    }
+
+    const clubStatsSkaters = Array.isArray(payload.clubStats?.skaters)
+      ? payload.clubStats.skaters
+      : [];
+    for (const statsRaw of clubStatsSkaters) {
+      if (Number.isInteger(statsRaw?.playerId) && rosterPlayerIds.has(statsRaw.playerId)) {
+        continue;
+      }
+      const player = normalizePlayer(statsRaw, groupForSkaterPosition(statsRaw?.positionCode), {
+        teamAbbrev: abbrev,
+        season,
+        skaterStatsByPlayerId,
+        goalieStatsByPlayerId,
+      });
+      rosterPlayerIds.add(player.id);
+      addCanonicalPlayer(playersById, player);
+    }
+
+    const clubStatsGoalies = Array.isArray(payload.clubStats?.goalies)
+      ? payload.clubStats.goalies
+      : [];
+    for (const statsRaw of clubStatsGoalies) {
+      if (Number.isInteger(statsRaw?.playerId) && rosterPlayerIds.has(statsRaw.playerId)) {
+        continue;
+      }
+      const player = normalizePlayer(statsRaw, 'goalie', {
+        teamAbbrev: abbrev,
+        season,
+        skaterStatsByPlayerId,
+        goalieStatsByPlayerId,
+      });
+      rosterPlayerIds.add(player.id);
+      addCanonicalPlayer(playersById, player);
     }
   }
 

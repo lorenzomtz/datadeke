@@ -208,6 +208,34 @@ function normalizeGoalieStats(raw, { playerId, teamAbbrev, season }) {
   };
 }
 
+function seasonStatsGamesPlayed(player) {
+  const gamesPlayed = player.seasonStats?.gamesPlayed;
+  return typeof gamesPlayed === 'number' && Number.isFinite(gamesPlayed) ? gamesPlayed : null;
+}
+
+function isBetterCanonicalPlayer(candidate, existing) {
+  const candidateHasStats = candidate.seasonStats !== null;
+  const existingHasStats = existing.seasonStats !== null;
+  if (candidateHasStats !== existingHasStats) {
+    return candidateHasStats;
+  }
+  if (candidateHasStats && existingHasStats) {
+    const candidateGames = seasonStatsGamesPlayed(candidate) ?? Number.NEGATIVE_INFINITY;
+    const existingGames = seasonStatsGamesPlayed(existing) ?? Number.NEGATIVE_INFINITY;
+    if (candidateGames !== existingGames) {
+      return candidateGames > existingGames;
+    }
+  }
+  return candidate.teamAbbrev.localeCompare(existing.teamAbbrev) < 0;
+}
+
+function preferCanonicalPlayer(existing, candidate) {
+  if (!existing) {
+    return candidate;
+  }
+  return isBetterCanonicalPlayer(candidate, existing) ? candidate : existing;
+}
+
 function normalizePlayer(raw, group, { teamAbbrev, season, skaterStatsByPlayerId, goalieStatsByPlayerId }) {
   const playerId = Number.isInteger(raw.id) ? raw.id : raw.playerId;
   if (!Number.isInteger(playerId)) {
@@ -377,13 +405,10 @@ export function normalizeLeagueData({
           skaterStatsByPlayerId,
           goalieStatsByPlayerId,
         });
-        const existing = playersById.get(player.id);
-        if (existing && existing.teamAbbrev !== abbrev) {
-          throw new Error(
-            `Player ${player.id} appears on rosters for both ${existing.teamAbbrev} and ${abbrev}.`,
-          );
-        }
-        playersById.set(player.id, player);
+        playersById.set(
+          player.id,
+          preferCanonicalPlayer(playersById.get(player.id), player),
+        );
       }
     }
   }

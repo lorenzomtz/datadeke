@@ -1740,17 +1740,37 @@ ul {
 }
 
 .shot-map__bin {
-  cursor: pointer;
+  pointer-events: none;
   stroke: transparent;
   stroke-width: 0.35;
   transition: stroke var(--dd-duration-fast) var(--dd-ease-standard),
     stroke-width var(--dd-duration-fast) var(--dd-ease-standard);
 }
 
-.shot-map__bin:hover,
 .shot-map__bin.is-active {
   stroke: var(--dd-ink);
-  stroke-width: 0.6;
+  stroke-width: 0.7;
+}
+
+.shot-map__interactive {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: inherit;
+}
+
+.shot-map__interactive:hover {
+  box-shadow: inset 0 0 0 1px var(--dd-line);
+}
+
+.shot-map__interactive:active {
+  box-shadow: inset 0 0 0 1px var(--dd-accent-line);
+}
+
+.shot-map__interactive:focus-visible {
+  outline: var(--dd-focus-ring);
+  outline-offset: 2px;
 }
 
 .shot-map__tooltip {
@@ -1795,13 +1815,17 @@ ul {
   height: var(--dd-space-2);
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-pill);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--dd-chart-1) 10%, var(--dd-surface)),
-    var(--dd-chart-1)
-  );
+  background: linear-gradient(90deg, var(--dd-chart-2), var(--dd-chart-1));
 }
 
+.shot-map__legend-scale {
+  color: var(--dd-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.shot-map__instructions,
 .shot-map__note {
   margin: 0;
 }

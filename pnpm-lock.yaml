@@ -184,6 +184,9 @@ importers:
       d3-hexbin:
         specifier: ^0.2.2
         version: 0.2.2
+      d3-path:
+        specifier: ^3.1.1
+        version: 3.1.1
       d3-scale:
         specifier: ^4.0.3
         version: 4.0.3
@@ -209,6 +212,9 @@ importers:
       '@types/d3-hexbin':
         specifier: ^0.2.5
         version: 0.2.5
+      '@types/d3-path':
+        specifier: ^3.1.1
+        version: 3.1.1
       '@types/d3-scale':
         specifier: ^4.0.9
         version: 4.0.9
@@ -710,6 +716,9 @@ packages:
 
   '@types/d3-hexbin@0.2.5':
     resolution: {integrity: sha512-EF/1szlis0vN810Q3F//NYeiOjiRZHiRlHADQzc8GMMeaJx9J662LHsxJYBqwqlsTMZuvVk1qLULyvC7p1JNAg==}
+
+  '@types/d3-path@3.1.1':
+    resolution: {integrity: sha512-VMZBYyQvbGmWyWVea0EHs/BwLgxc+MKi1zLDCONksozI4YJMcTt8ZEuIR4Sb1MMTE8MMW49v0IwI5+b7RmfWlg==}
 
   '@types/d3-scale@4.0.9':
     resolution: {integrity: sha512-dLmtwB8zkAeO/juAMfnV+sItKjlsw2lKdZVVy6LRr0cBmegxSABiLEpGVmSJJ8O08i4+sGR6qQtb6WtuwJdvVw==}
@@ -1687,6 +1696,8 @@ snapshots:
   '@types/d3-array@3.2.2': {}
 
   '@types/d3-hexbin@0.2.5': {}
+
+  '@types/d3-path@3.1.1': {}
 
   '@types/d3-scale@4.0.9':
     dependencies:

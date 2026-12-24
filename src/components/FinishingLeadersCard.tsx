@@ -1,10 +1,6 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
+import { usePlayerIndex } from '../hooks/usePlayerIndex';
 import {
   buildFinishingLeaders,
   type FinishingLeaderRow,
@@ -13,7 +9,6 @@ import {
 } from '../lib/finishingLeaders';
 import { hashForPage } from '../lib/router';
 import { formatFinishing, formatXgValue } from '../lib/teamOverview';
-import type { PlayerRef } from '../types/data';
 import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
@@ -27,7 +22,7 @@ import {
   StatePanel,
 } from './ui';
 
-type PlayerIndexStatus = 'idle' | 'loading' | 'ready';
+type StatLoadStatus = 'idle' | 'loading' | 'ready';
 
 function LeaderRow({
   leader,
@@ -146,41 +141,14 @@ export default function FinishingLeadersCard() {
     activeModelOption,
     activeModelStatus,
     activeProviderSnapshot,
-    loadPlayerIndex,
     loadPlayerPayload,
     setSelectedPlayerId,
   } = useTeamContext();
-  const [playerIndex, setPlayerIndex] = useState<readonly PlayerRef[] | null>(null);
-  const [playerIndexStatus, setPlayerIndexStatus] = useState<PlayerIndexStatus>('idle');
+  const { players: playerIndex, status: playerIndexStatus } = usePlayerIndex();
   const [officialStatsByPlayer, setOfficialStatsByPlayer] = useState<
     Map<number, FinishingOfficialStats>
   >(new Map());
-  const [officialStatsStatus, setOfficialStatsStatus] = useState<PlayerIndexStatus>('idle');
-
-  useEffect(() => {
-    if (leagueStatus !== 'ready') {
-      setPlayerIndexStatus('idle');
-      return;
-    }
-    const controller = new AbortController();
-    setPlayerIndexStatus('loading');
-    loadPlayerIndex(controller.signal)
-      .then((index) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setPlayerIndex(index?.players ?? []);
-        setPlayerIndexStatus('ready');
-      })
-      .catch(() => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setPlayerIndex([]);
-        setPlayerIndexStatus('ready');
-      });
-    return () => controller.abort();
-  }, [leagueStatus, loadPlayerIndex]);
+  const [officialStatsStatus, setOfficialStatsStatus] = useState<StatLoadStatus>('idle');
 
   const teamSkatersKey = useMemo(() => {
     if (!selectedTeam || activeModelStatus !== 'ready' || !activeProviderSnapshot) {

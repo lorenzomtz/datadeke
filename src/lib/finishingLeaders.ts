@@ -9,6 +9,7 @@ import {
   derivedMetric,
   deriveGoalsMinusXg,
   deriveTeamAnalytics,
+  nonNegativeNumber,
   snapshotMetadata,
   unavailableMetric,
   type MetricResult,
@@ -54,15 +55,11 @@ export interface FinishingLeadersOptions {
   officialTeamGoalsFor?: number | null;
 }
 
-function finiteNonNegative(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-}
-
 function resolveGamesPlayed(
   record: ProviderPlayerRecord,
   officialStats: FinishingOfficialStats | undefined,
 ): number | null {
-  return finiteNonNegative(officialStats?.gamesPlayed) ?? finiteNonNegative(record.gamesPlayed);
+  return nonNegativeNumber(officialStats?.gamesPlayed) ?? nonNegativeNumber(record.gamesPlayed);
 }
 
 function resolveName(
@@ -118,8 +115,8 @@ export function buildFinishingLeaders(
   }> = [];
   for (const record of teamRecords) {
     const officialStats = options.officialStatsByPlayer?.get(record.playerId);
-    const goals = finiteNonNegative(officialStats?.goals ?? record.goals);
-    const xg = finiteNonNegative(record.xg);
+    const goals = nonNegativeNumber(officialStats?.goals ?? record.goals);
+    const xg = nonNegativeNumber(record.xg);
     if (goals === null || xg === null) {
       excludedCount += 1;
       continue;
@@ -187,7 +184,7 @@ export function buildFinishingLeaders(
   });
 
   const analytics = deriveTeamAnalytics(snapshot, normalized);
-  const officialTeamGoalsFor = finiteNonNegative(options.officialTeamGoalsFor);
+  const officialTeamGoalsFor = nonNegativeNumber(options.officialTeamGoalsFor);
   const teamGoalsFor = officialTeamGoalsFor ?? analytics.metrics.goalsFor.value;
   const teamTotal =
     officialTeamGoalsFor === null

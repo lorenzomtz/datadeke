@@ -27,23 +27,54 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+test('Aggregate-only model shows a capability notice with a shot-level switch', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?team=ANA&model=onice#/overview');
+
+  await expect(page.getByText(/does not publish the shotLevel Capability/i)).toBeVisible();
+  const switchGroup = page.getByRole('group', { name: 'Switch to a shot-level model' });
+  await expect(switchGroup).toBeVisible();
+  await expect(switchGroup.getByRole('button', { name: 'MoneyPuck' })).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /Offensive-zone shot xG density rink/ }),
+  ).toHaveCount(0);
+
+  await switchGroup.getByRole('button', { name: 'MoneyPuck' }).click();
+  await expect(page).toHaveURL(/\?team=ANA&model=moneypuck#\/overview/);
+  await expect(
+    page.getByRole('img', {
+      name: 'Offensive-zone shot xG density rink for Anaheim Ducks',
+    }),
+  ).toBeVisible();
+});
+
 test('Shot-map bin hover shows tooltip and CTA opens Shot Lab', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = collectPageErrors(page);
-  await page.goto('/#/overview');
+  await page.goto('/?team=ANA&model=moneypuck#/overview');
 
   const rink = page.getByRole('img', {
     name: 'Offensive-zone shot xG density rink for Anaheim Ducks',
   });
   await expect(rink).toBeVisible();
-  await rink.locator('.shot-map__bin').last().hover();
+  await expect(rink.locator('.shot-map__boards')).toHaveAttribute(
+    'd',
+    /A28,28,0,0,1,100,-14\.5/,
+  );
+  await rink.scrollIntoViewIfNeeded();
+  const binBox = await rink.locator('.shot-map__bin').last().boundingBox();
+  expect(binBox).not.toBeNull();
+  await page.mouse.move(binBox!.x + binBox!.width / 2, binBox!.y + binBox!.height / 2);
   const tooltip = page.getByRole('tooltip');
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toContainText('xG sum');
   await expect(tooltip).toContainText('Leading shooter');
 
   await page.getByRole('link', { name: 'Open Shot Lab' }).click();
-  await expect(page).toHaveURL(/#\/shot-lab/);
+  await expect(page).toHaveURL(/\?team=ANA&model=moneypuck#\/shot-lab/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get('team')).toBe('ANA');
+  expect(url.searchParams.get('model')).toBe('moneypuck');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shot Lab');
   expect(errors).toEqual([]);
 });

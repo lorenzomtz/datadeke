@@ -91,11 +91,11 @@ export function unavailableMetric<T>(
   };
 }
 
-function isFiniteNumber(value: unknown): value is number {
+export function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function nonNegativeNumber(value: unknown): number | null {
+export function nonNegativeNumber(value: unknown): number | null {
   return isFiniteNumber(value) && value >= 0 ? value : null;
 }
 

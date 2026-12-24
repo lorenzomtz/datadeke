@@ -1,12 +1,21 @@
 import {
   useId,
   useMemo,
+  useRef,
   useState,
+  type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { useTeamContext } from '../context/TeamContext';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
+import { HIGH_DANGER_DISTANCE_FEET } from '../lib/derivedAnalytics';
 import {
+  OFFENSIVE_ZONE_RINK,
+  SHOT_MAP_RINK_VIEWBOX,
+} from '../lib/rinkGeometry';
+import {
+  SHOT_MAP_HEX_RADIUS,
   buildShotMapPreview,
   type ShotMapBin,
   type ShotMapPreviewData,
@@ -32,48 +41,102 @@ function formatDistance(value: number): string {
   return `${value.toFixed(1)} ft`;
 }
 
-function formatPercent(value: number): string {
-  return formatXgShare(value);
-}
-
 function binTitle(bin: ShotMapBin): string {
-  const shooter = bin.leadingShooter
-    ? `${bin.leadingShooter.name} (${bin.leadingShooter.attempts} attempts, ${formatXgValue(bin.leadingShooter.xg)} xG)`
-    : 'Unattributed';
-  return `Shot bin: ${bin.attempts} attempts, ${formatXgValue(bin.xg)} xG · Leading shooter: ${shooter}`;
+  return `Shot bin: ${bin.attempts} attempts, ${formatXgValue(bin.xg)} xG · Leading shooter: ${bin.leadingShooter.name} (${bin.leadingShooter.attempts} attempts, ${formatXgValue(bin.leadingShooter.xg)} xG)`;
 }
 
 function RinkBase({ clipId }: { clipId: string }) {
-  const boardsPath =
-    'M 0 -42.5 H 78 A 22 22 0 0 1 100 -20.5 V 20.5 A 22 22 0 0 1 78 42.5 H 0 Z';
+  const rink = OFFENSIVE_ZONE_RINK;
   return (
     <>
       <defs>
         <clipPath id={clipId}>
-          <path d={boardsPath} />
+          <path d={rink.boards} />
         </clipPath>
       </defs>
-      <path className="shot-map__boards" d={boardsPath} />
-      <line className="shot-map__center-line" x1="0" y1="-42.5" x2="0" y2="42.5" />
-      <line className="shot-map__blue-line" x1="25" y1="-42.5" x2="25" y2="42.5" />
-      <line className="shot-map__goal-line" x1="89" y1="-42.5" x2="89" y2="42.5" />
-      <path className="shot-map__center-circle" d="M 0 -15 A 15 15 0 0 1 0 15" />
-      <circle className="shot-map__faceoff-circle" cx="69" cy="-22" r="15" />
-      <circle className="shot-map__faceoff-circle" cx="69" cy="22" r="15" />
-      <circle className="shot-map__faceoff-dot" cx="69" cy="-22" r="1" />
-      <circle className="shot-map__faceoff-dot" cx="69" cy="22" r="1" />
-      <path className="shot-map__crease" d="M 89 -6 A 6 6 0 0 0 89 6 Z" />
-      <rect className="shot-map__net" x="89" y="-3" width="4" height="6" rx="1" />
-      <line className="shot-map__trapezoid" x1="89" y1="-11" x2="100" y2="-7" />
-      <line className="shot-map__trapezoid" x1="89" y1="11" x2="100" y2="7" />
+      <path className="shot-map__boards" d={rink.boards} />
+      <path className="shot-map__center-line" d={rink.centerLine} />
+      <path className="shot-map__blue-line" d={rink.blueLine} />
+      <path className="shot-map__goal-line" d={rink.goalLine} />
+      <path className="shot-map__center-circle" d={rink.centerCircle} />
+      <path className="shot-map__faceoff-circle" d={rink.faceoffCircles[0]} />
+      <path className="shot-map__faceoff-circle" d={rink.faceoffCircles[1]} />
+      <path className="shot-map__faceoff-dot" d={rink.faceoffDots[0]} />
+      <path className="shot-map__faceoff-dot" d={rink.faceoffDots[1]} />
+      <path className="shot-map__crease" d={rink.crease} />
+      <path className="shot-map__net" d={rink.net} />
+      <path className="shot-map__trapezoid" d={rink.trapezoid[0]} />
+      <path className="shot-map__trapezoid" d={rink.trapezoid[1]} />
     </>
   );
 }
 
 function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName: string }) {
   const clipId = useId().replace(/:/g, '');
+  const instructionsId = useId();
   const [activeBinId, setActiveBinId] = useState<string | null>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const activeBin = data.bins.find((bin) => bin.id === activeBinId) ?? null;
+  const activeIndex = activeBinId
+    ? data.bins.findIndex((bin) => bin.id === activeBinId)
+    : -1;
+
+  const selectBinIndex = (index: number) => {
+    if (data.bins.length === 0) {
+      return;
+    }
+    const nextIndex = Math.max(0, Math.min(data.bins.length - 1, index));
+    setActiveBinId(data.bins[nextIndex].id);
+  };
+
+  const handlePointer = (event: PointerEvent<HTMLDivElement>) => {
+    const surface = surfaceRef.current;
+    if (!surface) {
+      return;
+    }
+    const rect = surface.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 85 - 42.5;
+    let nearest: ShotMapBin | null = null;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (const bin of data.bins) {
+      const distance = Math.hypot(bin.x - x, bin.y - y);
+      if (distance < nearestDistance) {
+        nearest = bin;
+        nearestDistance = distance;
+      }
+    }
+    if (nearest && nearestDistance <= SHOT_MAP_HEX_RADIUS * 1.5) {
+      setActiveBinId((current) => (current === nearest.id ? current : nearest.id));
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (data.bins.length === 0) {
+      return;
+    }
+    const lastIndex = data.bins.length - 1;
+    let next = activeIndex >= 0 ? activeIndex : lastIndex;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      next = Math.max(0, next - 1);
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      next = Math.min(lastIndex, next + 1);
+    } else if (event.key === 'Home') {
+      next = 0;
+    } else if (event.key === 'End') {
+      next = lastIndex;
+    } else if (event.key === 'Escape') {
+      setActiveBinId(null);
+      return;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    selectBinIndex(next);
+  };
 
   const stats = [
     { key: 'attempts', label: 'Attempts', result: data.stats.attempts, format: formatInteger },
@@ -87,9 +150,9 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
     },
     {
       key: 'high-danger',
-      label: 'High-danger xG share (≤20 ft)',
+      label: `High-danger xG share (≤${HIGH_DANGER_DISTANCE_FEET} ft)`,
       result: data.stats.highDangerXgShare,
-      format: formatPercent,
+      format: formatXgShare,
     },
   ];
 
@@ -100,7 +163,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
           <div className="shot-map__plot-frame">
             <svg
               className="shot-map__rink"
-              viewBox="0 -42.5 100 85"
+              viewBox={`${SHOT_MAP_RINK_VIEWBOX.x} ${SHOT_MAP_RINK_VIEWBOX.y} ${SHOT_MAP_RINK_VIEWBOX.width} ${SHOT_MAP_RINK_VIEWBOX.height}`}
               role="img"
               aria-label={`Offensive-zone shot xG density rink for ${teamName}`}
             >
@@ -112,49 +175,81 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
                     className={`shot-map__bin${bin.id === activeBinId ? ' is-active' : ''}`}
                     d={data.hexPath}
                     transform={`translate(${bin.x} ${bin.y})`}
-                    fill="var(--dd-chart-1)"
-                    fillOpacity={Number((0.08 + bin.intensity * 0.84).toFixed(3))}
-                    onPointerEnter={() => setActiveBinId(bin.id)}
-                    onPointerDown={() => setActiveBinId(bin.id)}
-                    onPointerLeave={(event) => {
-                      if (event.pointerType === 'mouse') {
-                        setActiveBinId(null);
-                      }
+                    style={{
+                      fill: `color-mix(in srgb, var(--dd-chart-1) ${Math.round(
+                        35 + bin.intensity * 65,
+                      )}%, var(--dd-chart-2))`,
                     }}
-                  >
-                    <title>{binTitle(bin)}</title>
-                  </path>
+                  />
                 ))}
               </g>
             </svg>
-            {activeBin && (
-              <div className="shot-map__tooltip">
-                <ChartTooltip
-                  title={`Shot bin · ${activeBin.attempts} attempts`}
-                  items={[
-                    { label: 'Goals', value: String(activeBin.goals) },
-                    { label: 'xG sum', value: formatXgValue(activeBin.xg) },
-                    {
-                      label: 'Leading shooter',
-                      value: activeBin.leadingShooter
-                        ? `${activeBin.leadingShooter.name} (${activeBin.leadingShooter.attempts})`
-                        : 'Unattributed',
-                    },
-                  ]}
-                />
-              </div>
-            )}
+            <div
+              ref={surfaceRef}
+              className="shot-map__interactive"
+              role="group"
+              tabIndex={0}
+              aria-label={`Inspect shot-map xG bins for ${teamName}`}
+              aria-describedby={instructionsId}
+              onPointerMove={handlePointer}
+              onPointerDown={handlePointer}
+              onPointerLeave={(event) => {
+                if (
+                  event.pointerType === 'mouse' &&
+                  document.activeElement !== surfaceRef.current
+                ) {
+                  setActiveBinId(null);
+                }
+              }}
+              onKeyDown={handleKeyDown}
+              onFocus={() => {
+                if (activeIndex < 0 && data.bins.length > 0) {
+                  selectBinIndex(data.bins.length - 1);
+                }
+              }}
+            >
+              {activeBin && (
+                <div className="shot-map__tooltip">
+                  <ChartTooltip
+                    title={`Shot bin · ${activeBin.attempts} attempts`}
+                    items={[
+                      { label: 'Goals', value: String(activeBin.goals) },
+                      { label: 'xG sum', value: formatXgValue(activeBin.xg) },
+                      {
+                        label: 'Leading shooter',
+                        value: `${activeBin.leadingShooter.name} (${activeBin.leadingShooter.attempts})`,
+                      },
+                    ]}
+                  />
+                </div>
+              )}
+              <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                {activeBin ? binTitle(activeBin) : ''}
+              </p>
+            </div>
           </div>
           <figcaption className="shot-map__caption">
-            <div className="shot-map__legend" aria-label="xG heat legend">
+            <div
+              className="shot-map__legend"
+              aria-label={`xG heat legend from 0 to ${formatXgValue(data.colorCeiling)} xG per bin`}
+            >
               <span>Low xG</span>
               <span className="shot-map__legend-ramp" aria-hidden="true" />
               <span>High xG</span>
+              <span className="shot-map__legend-scale">
+                0–{formatXgValue(data.colorCeiling)} xG per bin
+              </span>
             </div>
+            <p className="shot-map__instructions" id={instructionsId}>
+              Hover, tap, or focus the rink and use Left/Right arrows, Home, and End to inspect
+              bins.
+            </p>
             <p className="shot-map__note">
               Mapped {data.mappedAttempts} of {data.totalAttempts} shot attempts in the offensive
               zone. Bin color caps at the 90th-percentile bin xG ({formatXgValue(data.colorCeiling)}
-              ) so the slot stays readable; low-count bins are thinned for large samples.
+              ) so the slot stays readable; low-count bins are thinned for large samples. Summary
+              metrics are derived from active-model shot records; high danger uses DataDeke’s ≤
+              {HIGH_DANGER_DISTANCE_FEET} ft distance proxy.
             </p>
           </figcaption>
         </figure>
@@ -217,7 +312,9 @@ export default function ShotMapPreview() {
         ? 'error'
         : 'ready';
   const canOpenShotLab =
-    activeModelOption?.capabilities?.shotLevel === true && activeModelStatus === 'ready';
+    previewResult?.value != null &&
+    activeModelOption?.capabilities?.shotLevel === true &&
+    activeModelStatus === 'ready';
   let content: ReactNode;
 
   if (playerIndexStatus !== 'ready') {

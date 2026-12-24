@@ -10,10 +10,10 @@ import {
   buildRecentForm,
   formatDivisionRank,
   formatOrdinal,
-  formatRecentFormDate,
   formatStreak,
   RECENT_FORM_GAME_COUNT,
 } from './recentForm';
+import { formatTrendDate } from './teamTrends';
 
 const META = {
   providerId: 'moneypuck' as const,
@@ -425,7 +425,7 @@ describe('buildRecentForm', () => {
 
 describe('recent form formatting', () => {
   it('formats dates, streaks, ordinals, and division rank', () => {
-    expect(formatRecentFormDate('2026-12-22')).toBe('Dec 22, 2026');
+    expect(formatTrendDate('2026-12-22')).toBe('Dec 22, 2026');
     expect(formatStreak('W', 3)).toBe('W3');
     expect(formatStreak('L', 2)).toBe('L2');
     expect(formatStreak('OT', 1)).toBe('OT1');

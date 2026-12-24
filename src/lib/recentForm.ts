@@ -13,11 +13,7 @@ import {
   unavailableMetric,
   type MetricResult,
 } from './derivedAnalytics';
-import {
-  formatTrendDate,
-  resolveTeamGameResult,
-  type TrendGameResult,
-} from './teamTrends';
+import { resolveTeamGameResult, type TrendGameResult } from './teamTrends';
 
 export const RECENT_FORM_GAME_COUNT = 5;
 
@@ -131,10 +127,6 @@ function nonEmpty(value: string | null | undefined): string | null {
 
 function opponentFor(game: TeamGame, isHome: boolean) {
   return isHome ? game.awayTeam : game.homeTeam;
-}
-
-export function formatRecentFormDate(value: string): string {
-  return formatTrendDate(value);
 }
 
 export function buildRecentForm(

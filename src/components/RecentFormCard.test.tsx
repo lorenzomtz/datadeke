@@ -315,6 +315,9 @@ describe('RecentFormCard', () => {
     expect(within(alert).getByText('xG unavailable for this model')).toBeTruthy();
     expect(within(alert).getByText(/gameLog capability unavailable/i)).toBeTruthy();
     expect(within(alert).getByText(/Official results and scores are still shown/i)).toBeTruthy();
+    expect(
+      within(alert).getByRole('link', { name: 'View supported models' }).getAttribute('href'),
+    ).toBe('#/models');
     expect(screen.getByText(/xG unavailable for this model\./)).toBeTruthy();
     expect(screen.queryByText(/xGF /)).toBeNull();
     expect(screen.queryByText('0.00')).toBeNull();

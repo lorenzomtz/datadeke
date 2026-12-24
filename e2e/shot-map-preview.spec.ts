@@ -13,6 +13,24 @@ for (const viewport of VIEWPORTS) {
     });
     await expect(rink).toBeVisible();
     await expect(rink.locator('.shot-map__bin').first()).toBeVisible();
+    const binStyles = await rink.locator('.shot-map__bin').evaluateAll((bins) =>
+      bins.map((bin) => ({
+        style: bin.getAttribute('style') ?? '',
+        opacity: Number(bin.getAttribute('fill-opacity')),
+      })),
+    );
+    expect(binStyles.length).toBeGreaterThan(0);
+    expect(binStyles.every((bin) => bin.style.includes('--dd-heat-'))).toBe(true);
+    expect(binStyles.some((bin) => bin.style.includes('--dd-heat-low'))).toBe(true);
+    expect(binStyles.some((bin) => bin.style.includes('--dd-heat-high'))).toBe(true);
+    const opacitySpread =
+      Math.max(...binStyles.map((bin) => bin.opacity)) -
+      Math.min(...binStyles.map((bin) => bin.opacity));
+    expect(opacitySpread).toBeGreaterThan(0.5);
+    const rampBackground = await page
+      .locator('.shot-map__legend-ramp')
+      .evaluate((element) => getComputedStyle(element).backgroundImage);
+    expect(rampBackground).toContain('linear-gradient');
     await expect(rink.locator('.shot-map__blue-line')).toHaveCount(1);
     await expect(page.getByLabel('Shot-map summary statistics')).toContainText('Attempts');
     await expect(page.getByLabel('Shot-map summary statistics')).toContainText(

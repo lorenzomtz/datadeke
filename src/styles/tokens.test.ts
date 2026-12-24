@@ -78,6 +78,28 @@ describe('design tokens', () => {
     }
   });
 
+  it('publishes distinct warm heatmap colour tokens', () => {
+    const heatColours = [
+      '--dd-heat-low',
+      '--dd-heat-mid',
+      '--dd-heat-high',
+    ].map((token) => {
+      const colour = tokens[token];
+      expect(colour, token).toMatch(/^#[0-9a-f]{6}$/i);
+      return colour;
+    });
+
+    expect(new Set(heatColours).size).toBe(3);
+    for (const colour of heatColours) {
+      const [red, green, blue] = colour
+        .replace('#', '')
+        .match(/[0-9a-f]{2}/gi)!
+        .map((channel) => parseInt(channel, 16));
+      expect(red, `${colour} should be warm`).toBeGreaterThan(green);
+      expect(green, `${colour} should be yellow/orange/red`).toBeGreaterThan(blue);
+    }
+  });
+
   it('meets WCAG AA contrast for essential text tokens', () => {
     for (const [foreground, background] of [
       ['--dd-ink', '--dd-bg'],

@@ -44,6 +44,22 @@ function formatDistance(value: number): string {
   return `${value.toFixed(1)} ft`;
 }
 
+function heatFill(intensity: number): string {
+  const clamped = Math.max(0, Math.min(1, intensity));
+  if (clamped <= 0) {
+    return 'var(--dd-heat-low)';
+  }
+  if (clamped >= 1) {
+    return 'var(--dd-heat-high)';
+  }
+  if (clamped <= 0.5) {
+    const pct = Math.round((clamped / 0.5) * 100);
+    return `color-mix(in srgb, var(--dd-heat-mid) ${pct}%, var(--dd-heat-low))`;
+  }
+  const pct = Math.round(((clamped - 0.5) / 0.5) * 100);
+  return `color-mix(in srgb, var(--dd-heat-high) ${pct}%, var(--dd-heat-mid))`;
+}
+
 function binTitle(bin: ShotMapBin): string {
   return `Shot bin: ${bin.attempts} attempts, ${formatXgValue(bin.xg)} xG · Leading shooter: ${bin.leadingShooter.name} (${bin.leadingShooter.attempts} attempts, ${formatXgValue(bin.leadingShooter.xg)} xG)`;
 }
@@ -178,11 +194,8 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
                     className={`shot-map__bin${bin.id === activeBinId ? ' is-active' : ''}`}
                     d={data.hexPath}
                     transform={`translate(${bin.x} ${bin.y})`}
-                    style={{
-                      fill: `color-mix(in srgb, var(--dd-chart-1) ${Math.round(
-                        35 + bin.intensity * 65,
-                      )}%, var(--dd-chart-2))`,
-                    }}
+                    fillOpacity={bin.opacity}
+                    style={{ fill: heatFill(bin.intensity) }}
                   />
                 ))}
               </g>
@@ -249,11 +262,11 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
             </p>
             <p className="shot-map__note">
               Mapped {data.mappedAttempts} of {data.totalAttempts} shot attempts in the offensive
-              zone. Bin color caps at the 90th-percentile bin xG ({formatXgValue(data.colorCeiling)}
-              ) so the slot stays readable; low-count bins are thinned for large samples. Summary
-              metrics are derived from active-model shot records; high danger uses DataDeke’s under{' '}
-              {HIGH_DANGER_DISTANCE_FEET} ft and ±{HIGH_DANGER_HALF_ANGLE_DEGREES}° center-angle
-              rule.
+              zone. Bin color and opacity scale with bin xG and cap at the 90th-percentile bin xG (
+              {formatXgValue(data.colorCeiling)}) so the slot stays readable; low-count bins are
+              thinned for large samples. Summary metrics are derived from active-model shot
+              records; high danger uses DataDeke’s under {HIGH_DANGER_DISTANCE_FEET} ft and ±
+              {HIGH_DANGER_HALF_ANGLE_DEGREES}° center-angle rule.
             </p>
           </figcaption>
         </figure>

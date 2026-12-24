@@ -21,12 +21,13 @@ Glacier is the locked DataDeke palette. Do not introduce alternate brand colours
 | Focus | `--dd-focus-ring` | Shared visible focus outline token. |
 | Motion | `--dd-duration-fast`, `--dd-duration-base`, `--dd-ease-standard` | Paired with `prefers-reduced-motion`. |
 | Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Each series mark meets 3:1 non-text contrast against canvas and surface. |
+| Heatmap | `--dd-heat-low`, `--dd-heat-mid`, `--dd-heat-high` | Conventional yellow → orange → red sequential shot-density ramp; paired with bin opacity scaling, legend labels, and tooltips. |
 | Provider badges | `--dd-provider-<id>-bg`, `--dd-provider-<id>-fg` | `moneypuck`, `naturalstattrick`, `onice`, `pucknightly`. |
 | State colours | `--dd-success-*`, `--dd-warning-*`, `--dd-danger-*`, `--dd-info-*`, `--dd-unavailable-*` | Each foreground/background pair meets WCAG AA text contrast. |
 
-`src/styles/tokens.test.ts` checks required token groups, WCAG AA text contrast, and WCAG non-text contrast for chart series.
+`src/styles/tokens.test.ts` checks required token groups, warm heatmap token ordering, WCAG AA text contrast, and WCAG non-text contrast for chart series.
 
-Glacier is a locked low-hue palette, so multi-series charts must not rely on colour alone: pair series colour with direct labels, markers, annotations, or patterns. Every series token still meets 3:1 contrast against the canvas and surface.
+Glacier is a locked low-hue palette. The dedicated `--dd-heat-*` tokens intentionally provide the conventional yellow → orange → red shot-density ramp. The locked UI palette stays low-hue, so multi-series charts must not rely on colour alone: pair series colour with direct labels, markers, annotations, or patterns. Every chart-series token still meets 3:1 contrast against the canvas and surface.
 
 ## Primitives
 

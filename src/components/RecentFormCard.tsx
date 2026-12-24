@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
 import {
   buildRecentForm,
-  formatRecentFormDate,
   type RecentFormData,
   type RecentFormGame,
   type RecentFormResult,
 } from '../lib/recentForm';
 import { formatPerGame } from '../lib/teamOverview';
+import { formatTrendDate } from '../lib/teamTrends';
 import type { TeamPayload } from '../types/data';
 import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
@@ -58,7 +58,7 @@ function RecentGameRow({
   const hasScore = game.teamScore !== null && game.opponentScore !== null;
   const xgFor = game.xgFor;
   const xgAgainst = game.xgAgainst;
-  const dateLabel = formatRecentFormDate(game.date);
+  const dateLabel = formatTrendDate(game.date);
   const scoreLabel = hasScore
     ? `Final score: ${teamName} ${game.teamScore}, ${game.opponentName} ${game.opponentScore}`
     : `Score unavailable for ${teamName} against ${game.opponentName}`;
@@ -121,6 +121,11 @@ function RecentFormContent({
               tone="warning"
               role="status"
               title="xG unavailable for this model"
+              action={
+                <ButtonLink href="#/models" size="sm" variant="ghost">
+                  View supported models
+                </ButtonLink>
+              }
             >
               {data.xgUnavailableReason ??
                 'Active-model game-log expected goals are unavailable for these games.'}{' '}

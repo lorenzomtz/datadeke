@@ -78,6 +78,16 @@ const TEAM_BODY = {
   providers: {},
 };
 
+const PLAYER_BODY = {
+  schemaVersion: 1,
+  season: '20262027',
+  generatedAt: '2026-12-22T12:00:00.000Z',
+  snapshotDate: '2026-12-21',
+  player: { id: 8478402, name: 'Connor McDavid', teamAbbrev: 'EDM' },
+  team: { id: 22, abbrev: 'EDM', name: 'Edmonton Oilers' },
+  providers: {},
+};
+
 describe('league data source', () => {
   it('loads league.json and provider snapshots from the delivered data directory', async () => {
     const fetchImpl = vi
@@ -99,6 +109,14 @@ describe('league data source', () => {
 
     await expect(source.loadTeam?.('ana')).resolves.toEqual(TEAM_BODY);
     expect(fetchImpl.mock.calls[0][0]).toBe('/data/teams/ANA.json');
+  });
+
+  it('loads player snapshots by numeric id', async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(jsonResponse(PLAYER_BODY));
+    const source = createFetchLeagueDataSource({ fetchImpl });
+
+    await expect(source.loadPlayer?.(8478402)).resolves.toEqual(PLAYER_BODY);
+    expect(fetchImpl.mock.calls[0][0]).toBe('/data/players/8478402.json');
   });
 
   it('uses a configured base URL and normalizes slashes', async () => {
@@ -129,5 +147,10 @@ describe('league data source', () => {
       fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ schemaVersion: 1, team: null, games: [] })),
     });
     await expect(malformedTeam.loadTeam?.('ANA')).rejects.toThrow(/team snapshot/i);
+
+    const malformedPlayer = createFetchLeagueDataSource({
+      fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ schemaVersion: 1, player: null })),
+    });
+    await expect(malformedPlayer.loadPlayer?.(8478402)).rejects.toThrow(/player snapshot/i);
   });
 });

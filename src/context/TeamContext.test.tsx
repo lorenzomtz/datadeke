@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import leagueJson from '../../public/data/league.json';
 import type {
   LeagueIndex,
+  PlayerPayload,
   ProviderMeta,
   ProviderSnapshot,
   ProviderTeamRecord,
@@ -518,7 +519,7 @@ describe('TeamProvider', () => {
     expect(new URLSearchParams(window.location.search).get('model')).toBeNull();
   });
 
-  it('loads a team payload through the optional data-source method', async () => {
+  it('loads a team payload and optional player payload through the data source', async () => {
     const teamPayload = {
       schemaVersion: 1,
       season: '20262027',
@@ -530,17 +531,30 @@ describe('TeamProvider', () => {
       games: [],
       providers: {},
     } as unknown as TeamPayload;
+    const playerPayload = {
+      schemaVersion: 1,
+      season: '20262027',
+      generatedAt: '2026-12-22T12:00:00.000Z',
+      snapshotDate: '2026-12-21',
+      player: { id: 8478402, name: 'Connor McDavid', teamAbbrev: 'EDM' },
+      team: baseLeague.teams.find((team) => team.abbrev === 'EDM'),
+      providers: {},
+    } as unknown as PlayerPayload;
     const loadTeam = vi.fn(async () => teamPayload);
-    const source = createDataSource({ loadTeam });
+    const loadPlayer = vi.fn(async () => playerPayload);
+    const source = createDataSource({ loadTeam, loadPlayer });
     const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
     await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
 
     await expect(result.current.loadTeamPayload(' ana ')).resolves.toBe(teamPayload);
     expect(loadTeam).toHaveBeenCalledWith('ANA', undefined);
+    await expect(result.current.loadPlayerPayload(8478402)).resolves.toBe(playerPayload);
+    expect(loadPlayer).toHaveBeenCalledWith(8478402, undefined);
 
     const unsupported = createDataSource();
     const second = renderHook(() => useTeamContext(), { wrapper: wrapperFor(unsupported) });
     await waitFor(() => expect(second.result.current.leagueStatus).toBe('ready'));
     await expect(second.result.current.loadTeamPayload('ANA')).resolves.toBeNull();
+    await expect(second.result.current.loadPlayerPayload(8478402)).resolves.toBeNull();
   });
 });

@@ -209,6 +209,11 @@ describe('ShotMapPreview', () => {
 
     expect(screen.getByText('Low xG')).toBeTruthy();
     expect(screen.getByText('High xG')).toBeTruthy();
+    const legendRamp = document.querySelector('.shot-map__legend-ramp');
+    const legendStyle = legendRamp?.getAttribute('style') ?? '';
+    expect(legendStyle).toContain('--dd-heat-low');
+    expect(legendStyle).toContain('--dd-heat-mid');
+    expect(legendStyle).toContain('--dd-heat-high');
     expect(screen.getByText(/0–.* xG per bin/)).toBeTruthy();
     const stats = screen.getByLabelText('Shot-map summary statistics');
     expect(within(stats).getByText('Attempts')).toBeTruthy();

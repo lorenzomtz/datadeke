@@ -40,24 +40,35 @@ function formatInteger(value: number): string {
   return String(Math.round(value));
 }
 
-function formatDistance(value: number): string {
-  return `${value.toFixed(1)} ft`;
-}
+const HEAT_STOPS = [
+  { token: '--dd-heat-low', at: 0 },
+  { token: '--dd-heat-mid', at: 0.5 },
+  { token: '--dd-heat-high', at: 1 },
+] as const;
+
+const HEAT_RAMP = `linear-gradient(90deg, ${HEAT_STOPS.map(
+  (stop) => `var(${stop.token})`,
+).join(', ')})`;
 
 function heatFill(intensity: number): string {
   const clamped = Math.max(0, Math.min(1, intensity));
-  if (clamped <= 0) {
-    return 'var(--dd-heat-low)';
+  const upperIndex = clamped <= 0.5 ? 1 : 2;
+  const lower = HEAT_STOPS[upperIndex - 1];
+  const upper = HEAT_STOPS[upperIndex];
+  if (clamped <= lower.at) {
+    return `var(${lower.token})`;
   }
-  if (clamped >= 1) {
-    return 'var(--dd-heat-high)';
+  if (clamped >= upper.at) {
+    return `var(${upper.token})`;
   }
-  if (clamped <= 0.5) {
-    const pct = Math.round((clamped / 0.5) * 100);
-    return `color-mix(in srgb, var(--dd-heat-mid) ${pct}%, var(--dd-heat-low))`;
-  }
-  const pct = Math.round(((clamped - 0.5) / 0.5) * 100);
-  return `color-mix(in srgb, var(--dd-heat-high) ${pct}%, var(--dd-heat-mid))`;
+  const pct = Math.round(
+    ((clamped - lower.at) / (upper.at - lower.at)) * 100,
+  );
+  return `color-mix(in srgb, var(${upper.token}) ${pct}%, var(${lower.token}))`;
+}
+
+function formatDistance(value: number): string {
+  return `${value.toFixed(1)} ft`;
 }
 
 function binTitle(bin: ShotMapBin): string {
@@ -250,7 +261,11 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
               aria-label={`xG heat legend from 0 to ${formatXgValue(data.colorCeiling)} xG per bin`}
             >
               <span>Low xG</span>
-              <span className="shot-map__legend-ramp" aria-hidden="true" />
+              <span
+                className="shot-map__legend-ramp"
+                style={{ background: HEAT_RAMP }}
+                aria-hidden="true"
+              />
               <span>High xG</span>
               <span className="shot-map__legend-scale">
                 0–{formatXgValue(data.colorCeiling)} xG per bin

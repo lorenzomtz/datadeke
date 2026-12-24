@@ -1748,8 +1748,8 @@ ul {
 
 .shot-map__bin {
   pointer-events: none;
-  stroke: transparent;
-  stroke-width: 0.35;
+  stroke: var(--dd-slate);
+  stroke-width: 0.2;
   transition: stroke var(--dd-duration-fast) var(--dd-ease-standard),
     stroke-width var(--dd-duration-fast) var(--dd-ease-standard);
 }
@@ -1822,12 +1822,6 @@ ul {
   height: var(--dd-space-2);
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-pill);
-  background: linear-gradient(
-    90deg,
-    var(--dd-heat-low),
-    var(--dd-heat-mid),
-    var(--dd-heat-high)
-  );
 }
 
 .shot-map__legend-scale {

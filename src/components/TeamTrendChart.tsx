@@ -7,10 +7,12 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type CSSProperties,
 } from 'react';
 import { areaY, dot, lineY, plot, text } from '@observablehq/plot';
 import { useTeamContext } from '../context/TeamContext';
 import {
+  TREND_MODES,
   buildTeamTrends,
   buildTrendChartGeometry,
   formatTrendDate,
@@ -28,6 +30,7 @@ import {
 import { formatPerGame } from '../lib/teamOverview';
 import { formatXgShare as formatShare } from '../lib/teamDirectory';
 import type { TeamPayload } from '../types/data';
+import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
   Button,
@@ -35,13 +38,21 @@ import {
   Card,
   ChartTooltip,
   DataTable,
-  Eyebrow,
   MetricValue,
-  ModelCredit,
+  SectionHeader,
   SegmentedControl,
   StatePanel,
   type DataTableColumn,
 } from './ui';
+
+const TREND_TOOLTIP_WIDTH = 230;
+const TREND_TOOLTIP_HALF_HEIGHT = 80;
+const TREND_TOOLTIP_GAP = 12;
+const TREND_TOOLTIP_EDGE = 8;
+const TREND_TOOLTIP_STYLE = {
+  '--trend-tooltip-width': `${TREND_TOOLTIP_WIDTH}px`,
+  '--trend-tooltip-edge': `${TREND_TOOLTIP_EDGE}px`,
+} as CSSProperties;
 
 interface TeamPayloadState {
   status: 'idle' | 'loading' | 'ready' | 'error';
@@ -49,14 +60,11 @@ interface TeamPayloadState {
   error: string | null;
 }
 
-function useChartWidth(active: boolean) {
+function useChartWidth() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
 
   useEffect(() => {
-    if (!active) {
-      return;
-    }
     const element = containerRef.current;
     if (!element) {
       return;
@@ -75,7 +83,7 @@ function useChartWidth(active: boolean) {
     }
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [active]);
+  }, []);
 
   return { containerRef, width };
 }
@@ -98,49 +106,55 @@ function tooltipPosition(
     trendPointY(trendPointValue(point, mode, 'xgFor'), geometry),
     trendPointY(trendPointValue(point, mode, 'xgAgainst'), geometry),
   );
-  const tooltipWidth = Math.min(230, geometry.width - 16);
-  const halfHeight = 80;
-  const maxTop = Math.max(8, geometry.height - halfHeight * 2 - 8);
-  const topEdge = Math.min(Math.max(y - halfHeight, 8), maxTop);
-  const rightLeft = x + 12;
-  const leftLeft = x - 12 - tooltipWidth;
-
-  if (rightLeft + tooltipWidth <= geometry.width - 8) {
-    return {
-      left: `${(rightLeft / geometry.width) * 100}%`,
-      top: `${(topEdge / geometry.height) * 100}%`,
-      placement: 'right',
-    };
-  }
-  if (leftLeft >= 8) {
-    return {
-      left: `${(leftLeft / geometry.width) * 100}%`,
-      top: `${(topEdge / geometry.height) * 100}%`,
-      placement: 'left',
-    };
-  }
-  const insideLeft = Math.min(
-    Math.max(x - tooltipWidth / 2, 8),
-    Math.max(8, geometry.width - tooltipWidth - 8),
+  const tooltipWidth = Math.min(
+    TREND_TOOLTIP_WIDTH,
+    geometry.width - TREND_TOOLTIP_EDGE * 2,
   );
+  const maxTop = Math.max(
+    TREND_TOOLTIP_EDGE,
+    geometry.height - TREND_TOOLTIP_HALF_HEIGHT * 2 - TREND_TOOLTIP_EDGE,
+  );
+  const topEdge = Math.min(
+    Math.max(y - TREND_TOOLTIP_HALF_HEIGHT, TREND_TOOLTIP_EDGE),
+    maxTop,
+  );
+  const rightLeft = x + TREND_TOOLTIP_GAP;
+  const leftLeft = x - TREND_TOOLTIP_GAP - tooltipWidth;
+
+  let left = x - tooltipWidth / 2;
+  let placement: 'right' | 'left' | 'inside' = 'inside';
+  if (rightLeft + tooltipWidth <= geometry.width - TREND_TOOLTIP_EDGE) {
+    left = rightLeft;
+    placement = 'right';
+  } else if (leftLeft >= TREND_TOOLTIP_EDGE) {
+    left = leftLeft;
+    placement = 'left';
+  } else {
+    left = Math.min(
+      Math.max(left, TREND_TOOLTIP_EDGE),
+      Math.max(TREND_TOOLTIP_EDGE, geometry.width - tooltipWidth - TREND_TOOLTIP_EDGE),
+    );
+  }
+
   return {
-    left: `${(insideLeft / geometry.width) * 100}%`,
+    left: `${(left / geometry.width) * 100}%`,
     top: `${(topEdge / geometry.height) * 100}%`,
-    placement: 'inside',
+    placement,
   };
 }
 
 function TrendChartBody({
   trends,
   teamName,
+  mode,
 }: {
   trends: TeamTrends;
   teamName: string;
+  mode: TrendMode;
 }) {
-  const [mode, setMode] = useState<TrendMode>('rolling');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const instructionsId = useId();
-  const { containerRef: plotContainerRef, width: plotWidth } = useChartWidth(true);
+  const { containerRef: plotContainerRef, width: plotWidth } = useChartWidth();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const points = trends.points;
   const geometry = useMemo(
@@ -187,12 +201,12 @@ function TrendChartBody({
         fontFamily: 'var(--dd-font-sans)',
       },
       x: {
-        domain: [new Date(geometry.xDomain[0]), new Date(geometry.xDomain[1])],
+        domain: geometry.xScale.domain(),
         label: 'Game date',
         grid: true,
       },
       y: {
-        domain: geometry.yDomain,
+        domain: geometry.yScale.domain(),
         label: 'xG per game',
         grid: true,
       },
@@ -300,7 +314,7 @@ function TrendChartBody({
       return;
     }
     const pointerX = ((event.clientX - rect.left) / rect.width) * geometry.width;
-    setActiveIndex(nearestTrendPointIndex(points, mode, pointerX, geometry));
+    setActiveIndex(nearestTrendPointIndex(points, pointerX, geometry));
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -348,30 +362,36 @@ function TrendChartBody({
     },
   ];
 
+  const summaryItems = [
+    {
+      key: 'last-five-xgf',
+      label: 'Last 5 xGF',
+      result: trends.summary.lastFiveXgFor,
+      format: formatPerGame,
+    },
+    {
+      key: 'last-five-xga',
+      label: 'Last 5 xGA',
+      result: trends.summary.lastFiveXgAgainst,
+      format: formatPerGame,
+    },
+    {
+      key: 'last-ten-share',
+      label: 'Last 10 xG share',
+      result: trends.summary.lastTenXgShare,
+      format: formatShare,
+    },
+    {
+      key: 'attempts-per-game',
+      label: 'Attempts / game',
+      result: trends.summary.attemptsPerGame,
+      format: formatPerGame,
+    },
+  ];
+
   return (
     <>
-      <div className="trend-chart__header">
-        <div>
-          <Eyebrow className="trend-chart__eyebrow">Expected goals</Eyebrow>
-          <h2 id="team-trends-title">Expected-goals trend</h2>
-          <p className="trend-chart__lede">
-            {teamName} xGF and xGA per game from the active public model’s game log, with official
-            game dates, opponents, and results.
-          </p>
-        </div>
-        <SegmentedControl
-          label="Trend mode"
-          name="trend-mode"
-          value={mode}
-          onChange={(next) => setMode(next as TrendMode)}
-          options={[
-            { value: 'rolling', label: formatTrendMode('rolling') },
-            { value: 'perGame', label: formatTrendMode('perGame') },
-          ]}
-        />
-      </div>
-
-      <figure className="trend-chart">
+      <figure className="trend-chart" style={TREND_TOOLTIP_STYLE}>
         <div className="trend-chart__plot-frame">
           <div ref={plotContainerRef} className="trend-chart__plot" />
           <div
@@ -426,7 +446,7 @@ function TrendChartBody({
                 />
               </svg>
             )}
-            {activePoint && placement && (
+            {activePoint && activeValues && placement && (
               <div
                 className="trend-chart__tooltip"
                 data-placement={placement.placement}
@@ -451,12 +471,12 @@ function TrendChartBody({
                     },
                     {
                       label: `${formatTrendMode(mode)} xGF (derived)`,
-                      value: formatPerGame(activeValues?.xgFor ?? 0),
+                      value: formatPerGame(activeValues.xgFor),
                       color: 'var(--dd-chart-1)',
                     },
                     {
                       label: `${formatTrendMode(mode)} xGA (derived)`,
-                      value: formatPerGame(activeValues?.xgAgainst ?? 0),
+                      value: formatPerGame(activeValues.xgAgainst),
                       color: 'var(--dd-chart-2)',
                     },
                   ]}
@@ -498,46 +518,18 @@ function TrendChartBody({
       </figure>
 
       <dl className="trend-summary" aria-label="Trend summary">
-        <div className="trend-summary__item">
-          <dt>Last 5 xGF</dt>
-          <dd>
-            <MetricValue
-              result={trends.summary.lastFiveXgFor}
-              format={formatPerGame}
-              showMetadata={false}
-            />
-          </dd>
-        </div>
-        <div className="trend-summary__item">
-          <dt>Last 5 xGA</dt>
-          <dd>
-            <MetricValue
-              result={trends.summary.lastFiveXgAgainst}
-              format={formatPerGame}
-              showMetadata={false}
-            />
-          </dd>
-        </div>
-        <div className="trend-summary__item">
-          <dt>Last 10 xG share</dt>
-          <dd>
-            <MetricValue
-              result={trends.summary.lastTenXgShare}
-              format={(value) => formatShare(value)}
-              showMetadata={false}
-            />
-          </dd>
-        </div>
-        <div className="trend-summary__item">
-          <dt>Attempts / game</dt>
-          <dd>
-            <MetricValue
-              result={trends.summary.attemptsPerGame}
-              format={formatPerGame}
-              showMetadata={false}
-            />
-          </dd>
-        </div>
+        {summaryItems.map((item) => (
+          <div className="trend-summary__item" key={item.key}>
+            <dt>{item.label}</dt>
+            <dd>
+              <MetricValue
+                result={item.result}
+                format={item.format}
+                showMetadata={false}
+              />
+            </dd>
+          </div>
+        ))}
       </dl>
 
       <details className="trend-chart__data">
@@ -571,6 +563,7 @@ export default function TeamTrendChart() {
     error: null,
   });
   const [teamReload, setTeamReload] = useState(0);
+  const [mode, setMode] = useState<TrendMode>('rolling');
   const teamAbbrev = selectedTeam?.team.abbrev ?? null;
 
   useEffect(() => {
@@ -624,6 +617,12 @@ export default function TeamTrendChart() {
   }
 
   const modelCredit = activeModel ?? activeModelOption;
+  const modelCreditStatus =
+    activeModelStatus === 'loading'
+      ? 'loading'
+      : activeModelStatus === 'error'
+        ? 'error'
+        : 'ready';
   const trends = trendResult?.value ?? null;
   let content: ReactNode;
 
@@ -683,7 +682,7 @@ export default function TeamTrendChart() {
       />
     );
   } else if (trends) {
-    content = <TrendChartBody trends={trends} teamName={selectedTeam.team.name} />;
+    content = <TrendChartBody trends={trends} teamName={selectedTeam.team.name} mode={mode} />;
   } else {
     content = (
       <StatePanel
@@ -695,9 +694,28 @@ export default function TeamTrendChart() {
   }
 
   return (
-    <section className="team-trends" aria-labelledby="team-trends-title">
+    <section className="section team-trends" aria-labelledby="team-trends-title">
       <div className="container">
         <Card className="team-trends__card">
+          <SectionHeader
+            className="trend-chart__section-head"
+            eyebrow="Expected goals"
+            title="Expected-goals trend"
+            titleId="team-trends-title"
+            description={`${selectedTeam.team.name} xGF and xGA per game from the active public model’s game log, with official game dates, opponents, and results.`}
+            actions={
+              <SegmentedControl
+                label="Trend mode"
+                name="trend-mode"
+                value={mode}
+                onChange={(next) => setMode(next as TrendMode)}
+                options={TREND_MODES.map((entry) => ({
+                  value: entry,
+                  label: formatTrendMode(entry),
+                }))}
+              />
+            }
+          />
           <CapabilityGate
             capability="team"
             title="Expected-goals trend unavailable"
@@ -712,21 +730,14 @@ export default function TeamTrendChart() {
             </CapabilityGate>
           </CapabilityGate>
           {modelCredit && (
-            <p className="team-trends__credit">
-              Active model: <strong>{modelCredit.name}</strong> ·{' '}
-              <ModelCredit
-                attribution={modelCredit.attribution}
-                modelVersion={modelCredit.modelVersion}
-                syncedAt={modelCredit.syncedAt ?? ''}
-                status={
-                  activeModelStatus === 'loading'
-                    ? 'loading'
-                    : activeModelStatus === 'error'
-                      ? 'error'
-                      : 'ready'
-                }
-              />
-            </p>
+            <ActiveModelCredit
+              className="team-trends__credit"
+              name={modelCredit.name}
+              attribution={modelCredit.attribution}
+              modelVersion={modelCredit.modelVersion}
+              syncedAt={modelCredit.syncedAt}
+              status={modelCreditStatus}
+            />
           )}
         </Card>
       </div>

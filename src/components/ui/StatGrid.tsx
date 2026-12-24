@@ -4,7 +4,7 @@ import { cx } from './cx';
 export interface StatGridItem {
   key: string;
   label: ReactNode;
-  value: number | null;
+  value: number | string | null;
   format?: (value: number) => string;
 }
 
@@ -23,8 +23,10 @@ export function StatGrid({ label, items, className }: StatGridProps) {
           <dd>
             {item.value === null ? (
               <span className="dd-stat-grid__unavailable">Unavailable</span>
-            ) : (
+            ) : typeof item.value === 'number' ? (
               (item.format ?? ((value) => String(value)))(item.value)
+            ) : (
+              item.value
             )}
           </dd>
         </div>

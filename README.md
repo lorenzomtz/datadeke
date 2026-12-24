@@ -142,7 +142,7 @@ visualization responsibilities, and Model Hub behavior.
 
 | Page | Route | Current state | Planned content |
 | --- | --- | --- | --- |
-| Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, and goaltending (GSAx) card; brand/principles/provider landing content. Planned: recent form |
+| Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card; brand/principles/provider landing content |
 | Shot Lab | `#/shot-lab` | Placeholder | Filters/perspectives, D3 rink and shot map, xG hexbin heat map, summary, period chart, top shooters, shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
@@ -296,7 +296,7 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
    (#12) — plus active-model selection/persistence/Capability gating (#13) are complete. Model Hub
    (#14) and cross-model comparison (#15) remain.
 3. **M3 — Overview** — Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map
-   xG density preview, and goaltending (GSAx) card are live. Planned: recent form.
+   xG density preview, goaltending (GSAx) card, and recent-form card are live.
 4. **M4 — Shot Lab** — Planned: filters, D3 rink, xG heat map, summary metrics, period chart, top shooters,
    and shot log with attribution.
 5. **M5 — Players** — Planned: finishing scatter, player card with mini shot map, and league leaderboard.

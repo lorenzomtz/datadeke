@@ -2,6 +2,7 @@ import { BrandMark } from '../components/Brand';
 import FinishingLeadersCard from '../components/FinishingLeadersCard';
 import GoaltendingCard from '../components/GoaltendingCard';
 import OverviewSnapshot from '../components/OverviewSnapshot';
+import RecentFormCard from '../components/RecentFormCard';
 import ShotMapPreview from '../components/ShotMapPreview';
 import TeamTrendChart from '../components/TeamTrendChart';
 import { Button, ButtonLink, Card, Chip, Eyebrow, ProviderNotice, SectionHeader } from '../components/ui';
@@ -36,6 +37,7 @@ export default function OverviewPage() {
       <FinishingLeadersCard />
       <ShotMapPreview />
       <GoaltendingCard />
+      <RecentFormCard />
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-grid">
           <div className="hero-copy">

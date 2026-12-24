@@ -90,6 +90,8 @@ function snapshotFor(provider) {
           goal: false,
           goalieId: 8000004,
           goalieInNet: true,
+          xCordAdjusted: 80,
+          yCordAdjusted: 0,
         }),
       ]
     : [];

@@ -119,6 +119,8 @@ function shot(overrides: Partial<Shot> = {}): Shot {
     goal: false,
     goalieId: 8478001,
     goalieInNet: true,
+    xCordAdjusted: 80,
+    yCordAdjusted: 0,
     ...overrides,
   };
 }
@@ -270,19 +272,51 @@ describe('team xG, finishing, and shooting arithmetic', () => {
 });
 
 describe('shot-level metrics', () => {
-  it('derives attempts, shots on goal, average distance, and high-danger attempts with the documented distance rule', () => {
+  it('derives attempts, shots on goal, average distance, and high-danger attempts with the under-25-ft and 45-degree rule', () => {
     const shots = [
-      shot({ distanceFeet: 10, onGoal: true }),
-      shot({ distanceFeet: HIGH_DANGER_DISTANCE_FEET, onGoal: false }),
-      shot({ distanceFeet: 25, onGoal: true }),
+      shot({ distanceFeet: 10, xCordAdjusted: 80, yCordAdjusted: 0, onGoal: true }),
+      // Exactly 45 degrees from center is included.
+      shot({ distanceFeet: 20, xCordAdjusted: 70, yCordAdjusted: 19, onGoal: false }),
+      // Raw attack-right coordinates work when adjusted coordinates are absent.
+      shot({
+        distanceFeet: 24,
+        xCordAdjusted: undefined,
+        yCordAdjusted: undefined,
+        xCord: 70,
+        yCord: -10,
+        onGoal: true,
+      }),
+      // Exactly 25 ft is excluded because the rule is strictly under 25 ft.
+      shot({ distanceFeet: 25, xCordAdjusted: 80, yCordAdjusted: 0, onGoal: true }),
+      // More than 45 degrees from center is excluded.
+      shot({ distanceFeet: 15, xCordAdjusted: 70, yCordAdjusted: 20, onGoal: true }),
     ];
     const metrics = deriveShotMetrics(shots, META);
 
-    expect(metrics.attempts).toMatchObject({ value: 3, provenance: 'derived' });
-    expect(metrics.shotsOnGoal).toMatchObject({ value: 2, provenance: 'derived' });
-    expect(metrics.averageShotDistanceFeet.value).toBeCloseTo((10 + 20 + 25) / 3);
-    // 20 ft is inclusive: the two attempts at 10 ft and 20 ft are high danger.
-    expect(metrics.highDangerAttempts).toMatchObject({ value: 2, provenance: 'derived' });
+    expect(metrics.attempts).toMatchObject({ value: 5, provenance: 'derived' });
+    expect(metrics.shotsOnGoal).toMatchObject({ value: 4, provenance: 'derived' });
+    expect(metrics.averageShotDistanceFeet.value).toBeCloseTo((10 + 20 + 24 + 25 + 15) / 5);
+    expect(HIGH_DANGER_DISTANCE_FEET).toBe(25);
+    expect(metrics.highDangerAttempts).toMatchObject({ value: 3, provenance: 'derived' });
+  });
+
+  it('marks high-danger attempts unavailable when shot coordinates are missing', () => {
+    const metrics = deriveShotMetrics(
+      [
+        shot({ distanceFeet: 10, xCordAdjusted: 80, yCordAdjusted: 0 }),
+        shot({
+          distanceFeet: 15,
+          xCordAdjusted: undefined,
+          yCordAdjusted: undefined,
+          xCord: undefined,
+          yCord: undefined,
+        }),
+      ],
+      META,
+    );
+    expect(metrics.averageShotDistanceFeet.value).toBeCloseTo(12.5);
+    expect(metrics.highDangerAttempts.value).toBeNull();
+    expect(metrics.highDangerAttempts.reason).toMatch(/coordinate/i);
   });
 
   it('keeps independent shot metrics available while marking missing fields unavailable', () => {
@@ -1179,8 +1213,10 @@ describe('user-facing formula reference', () => {
       expect(entry.provenance.length).toBeGreaterThan(0);
     }
     const highDanger = DERIVED_FORMULAS.find((entry) => entry.key === 'high-danger-attempts');
-    expect(highDanger?.formula).toContain('20');
-    expect(highDanger?.assumptions).toMatch(/inclusive/i);
+    expect(highDanger?.formula).toContain('distanceFeet < 25');
+    expect(highDanger?.formula).toContain('45');
+    expect(highDanger?.assumptions).toMatch(/under 25 feet/i);
+    expect(highDanger?.assumptions).toMatch(/45/);
     const gsax = DERIVED_FORMULAS.find((entry) => entry.key === 'goalie-gsax');
     expect(gsax?.formula).toContain(GOALIE_GSAX_SHOT_FORMULA);
     expect(gsax?.provenance).toEqual(['provider', 'derived']);

@@ -209,7 +209,7 @@ describe('ShotMapPreview', () => {
     expect(within(stats).getByText('1.2')).toBeTruthy();
     expect(within(stats).getByText('Avg shot distance')).toBeTruthy();
     expect(within(stats).getByText('22.0 ft')).toBeTruthy();
-    expect(within(stats).getByText('High-danger xG share (≤20 ft)')).toBeTruthy();
+    expect(within(stats).getByText('High-danger xG share (<25 ft, ±45°)')).toBeTruthy();
     expect(within(stats).getByText('75%')).toBeTruthy();
 
     const shotLab = screen.getByRole('link', { name: 'Open Shot Lab' });

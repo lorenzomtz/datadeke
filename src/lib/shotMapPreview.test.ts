@@ -137,6 +137,24 @@ describe('buildShotMapPreview', () => {
     expect(normalized.mappedAttempts).toBe(1);
     expect(normalized.skippedAttempts).toBe(1);
     expect(normalized.stats.expectedGoals.value).toBeCloseTo(0.25);
+    expect(normalized.stats.highDangerXgShare.value).toBeCloseTo(1);
+  });
+
+  it('uses the under-25-ft and 45-degree rule for high-danger xG share', () => {
+    const data = buildShotMapPreview(
+      snapshot({
+        shots: [
+          shot({ xCordAdjusted: 80, yCordAdjusted: 0, xg: 0.25, distanceFeet: 10 }),
+          shot({ xCordAdjusted: 70, yCordAdjusted: 19, xg: 0.25, distanceFeet: 20 }),
+          shot({ xCordAdjusted: 80, yCordAdjusted: 0, xg: 0.2, distanceFeet: 25 }),
+          shot({ xCordAdjusted: 70, yCordAdjusted: 20, xg: 0.2, distanceFeet: 15 }),
+          shot({ xCordAdjusted: 80, yCordAdjusted: 0, xg: 0.1, distanceFeet: 24.99 }),
+        ],
+      }),
+      'ANA',
+    ).value!;
+    expect(data.stats.expectedGoals.value).toBeCloseTo(1);
+    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.6);
   });
 
   it('returns unavailable when shot-level capability or mapped shots are missing', () => {

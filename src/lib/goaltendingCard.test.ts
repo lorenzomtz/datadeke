@@ -6,11 +6,13 @@ import type {
   ProviderSnapshot,
   Shot,
 } from '../types/data';
-import { GOALIE_GSAX_SHOT_FORMULA } from './derivedAnalytics';
+import {
+  GOALIE_GSAX_SHOT_FORMULA,
+  deriveGoalieXgAgainst,
+} from './derivedAnalytics';
 import {
   buildGoaltendingCard,
   createEmptyGoalieOfficialStats,
-  deriveGoalieXgAgainst,
   formatGoalieCount,
   formatGoalieGaa,
   formatGoalieSavePct,
@@ -59,9 +61,7 @@ function officialStats(overrides: Partial<GoalieOfficialStats> = {}): GoalieOffi
     savePercentage: 0.848416,
     goalsAgainst: 67,
     saves: 375,
-    shotsAgainst: 442,
     shutouts: 0,
-    timeOnIceSeconds: 60284,
     ...overrides,
   };
 }
@@ -140,9 +140,7 @@ describe('buildGoaltendingCard', () => {
           savePercentage: 0.874636,
           goalsAgainst: 43,
           saves: 300,
-          shotsAgainst: 343,
           shutouts: 0,
-          timeOnIceSeconds: 50234,
         }),
       ],
       [
@@ -153,9 +151,7 @@ describe('buildGoaltendingCard', () => {
           savePercentage: 0.87,
           goalsAgainst: 26,
           saves: 174,
-          shotsAgainst: 200,
           shutouts: 1,
-          timeOnIceSeconds: 28498,
         }),
       ],
     ]);
@@ -344,6 +340,21 @@ describe('buildGoaltendingCard', () => {
     }
   });
 
+  it('labels rows without official or provider games played as generic goalies', () => {
+    const result = buildGoaltendingCard(
+      snapshot({ goalies: [goalieRecord(1), goalieRecord(2)] }),
+      'ANA',
+      {
+        roster: [playerRef(1, 'No GP One'), playerRef(2, 'No GP Two')],
+        officialStatsByPlayer: new Map([
+          [1, officialStats({ gamesPlayed: null })],
+          [2, officialStats({ gamesPlayed: null })],
+        ]),
+      },
+    );
+    expect(result.value!.rows.map((row) => row.role)).toEqual(['Goalie', 'Goalie']);
+  });
+
   it('requires goalie capability and at least one active roster goalie', () => {
     const noCapability = buildGoaltendingCard(
       snapshot({
@@ -401,9 +412,7 @@ describe('goalie official stats and formatting', () => {
       savePercentage: 0.848416,
       goalsAgainst: 67,
       saves: 375,
-      shotsAgainst: 442,
       shutouts: 0,
-      timeOnIceSeconds: 60284,
     });
     expect(parseGoalieOfficialStats(null)).toEqual(createEmptyGoalieOfficialStats());
     expect(
@@ -432,20 +441,28 @@ describe('goalie official stats and formatting', () => {
   });
 
   it('selects xgAgainst first, falls back to xg, and reports invalid or missing fields', () => {
-    expect(
-      deriveGoalieXgAgainst(goalieRecord(1, { xgAgainst: 12.3, xg: 99 }), META),
-    ).toMatchObject({ value: 12.3, provenance: 'provider' });
-    expect(deriveGoalieXgAgainst(goalieRecord(1, { xg: 12.3 }), META)).toMatchObject({
+    const withBoth = snapshot({
+      goalies: [goalieRecord(1, { xgAgainst: 12.3, xg: 99 })],
+    });
+    expect(deriveGoalieXgAgainst(withBoth, 1)).toMatchObject({
       value: 12.3,
       provenance: 'provider',
     });
-    expect(
-      deriveGoalieXgAgainst(goalieRecord(1, { xgAgainst: Number.NaN, xg: 12.3 }), META),
-    ).toMatchObject({ value: null, provenance: 'unavailable' });
-    expect(deriveGoalieXgAgainst(null, META).value).toBeNull();
-    expect(
-      deriveGoalieXgAgainst(goalieRecord(1, { xg: undefined }), META).reason,
-    ).toMatch(/no xgAgainst or xg field/i);
+    const withXg = snapshot({ goalies: [goalieRecord(1, { xg: 12.3 })] });
+    expect(deriveGoalieXgAgainst(withXg, 1)).toMatchObject({
+      value: 12.3,
+      provenance: 'provider',
+    });
+    const invalid = snapshot({
+      goalies: [goalieRecord(1, { xgAgainst: Number.NaN, xg: 12.3 })],
+    });
+    expect(deriveGoalieXgAgainst(invalid, 1)).toMatchObject({
+      value: null,
+      provenance: 'unavailable',
+    });
+    expect(deriveGoalieXgAgainst(snapshot({ goalies: [] }), 1).value).toBeNull();
+    const missing = snapshot({ goalies: [goalieRecord(1, { xg: undefined })] });
+    expect(deriveGoalieXgAgainst(missing, 1).reason).toMatch(/no xgAgainst or xg field/i);
   });
 
   it('formats traditional stats, xGA faced, and signed GSAx semantics', () => {

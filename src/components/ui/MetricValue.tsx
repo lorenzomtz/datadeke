@@ -26,6 +26,8 @@ export function ProvenanceBadge({ provenance, className }: ProvenanceBadgeProps)
   );
 }
 
+export type MetricValueTone = 'default' | 'positive' | 'negative' | 'neutral';
+
 export interface MetricValueProps<T> {
   result: MetricResult<T>;
   format?: (value: T) => string;
@@ -33,6 +35,7 @@ export interface MetricValueProps<T> {
   showReason?: boolean;
   showMetadata?: boolean;
   size?: 'default' | 'display';
+  tone?: MetricValueTone;
   className?: string;
 }
 
@@ -43,6 +46,7 @@ export function MetricValue<T>({
   showReason = true,
   showMetadata = true,
   size = 'default',
+  tone = 'default',
   className,
 }: MetricValueProps<T>) {
   const valueText = result.value === null ? unavailableLabel : format(result.value);
@@ -56,6 +60,7 @@ export function MetricValue<T>({
     <span
       className={cx('dd-metric', size === 'display' && 'dd-metric--display', className)}
       data-provenance={result.provenance}
+      data-tone={result.value === null || tone === 'default' ? undefined : tone}
       data-provider-id={metadata.providerId}
       data-model-version={metadata.modelVersion}
       data-synced-at={metadata.syncedAt}

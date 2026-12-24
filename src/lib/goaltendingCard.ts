@@ -1,7 +1,6 @@
 import type {
   Player,
   PlayerRef,
-  ProviderPlayerRecord,
   ProviderSnapshot,
   ProviderValueMetadata,
 } from '../types/data';
@@ -9,8 +8,8 @@ import {
   GOALIE_GSAX_SHOT_FORMULA,
   derivedMetric,
   deriveGoalieGsax,
+  deriveGoalieXgAgainst,
   nonNegativeNumber,
-  providerMetric,
   snapshotMetadata,
   unavailableMetric,
   type MetricResult,
@@ -23,9 +22,7 @@ export interface GoalieOfficialStats {
   savePercentage: number | null;
   goalsAgainst: number | null;
   saves: number | null;
-  shotsAgainst: number | null;
   shutouts: number | null;
-  timeOnIceSeconds: number | null;
 }
 
 export function createEmptyGoalieOfficialStats(): GoalieOfficialStats {
@@ -35,9 +32,7 @@ export function createEmptyGoalieOfficialStats(): GoalieOfficialStats {
     savePercentage: null,
     goalsAgainst: null,
     saves: null,
-    shotsAgainst: null,
     shutouts: null,
-    timeOnIceSeconds: null,
   };
 }
 
@@ -53,13 +48,11 @@ export function parseGoalieOfficialStats(
     savePercentage: nonNegativeNumber(stats.savePercentage),
     goalsAgainst: nonNegativeNumber(stats.goalsAgainst),
     saves: nonNegativeNumber(stats.saves),
-    shotsAgainst: nonNegativeNumber(stats.shotsAgainst),
     shutouts: nonNegativeNumber(stats.shutouts),
-    timeOnIceSeconds: nonNegativeNumber(stats.timeOnIce),
   };
 }
 
-export type GoaltendingRole = 'Starter' | 'Backup';
+export type GoaltendingRole = 'Starter' | 'Backup' | 'Goalie';
 
 export interface GoaltendingRow {
   playerId: number;
@@ -84,37 +77,19 @@ export interface GoaltendingOptions {
   officialStatsByPlayer?: ReadonlyMap<number, GoalieOfficialStats> | null;
 }
 
-export function deriveGoalieXgAgainst(
-  record: ProviderPlayerRecord | null,
-  metadata: ProviderValueMetadata,
-): MetricResult<number> {
-  if (!record) {
-    return unavailableMetric(
-      'Goalie xGA faced unavailable: provider record is missing for this goalie.',
-      metadata,
-    );
-  }
-  for (const field of ['xgAgainst', 'xg'] as const) {
-    if (!Object.prototype.hasOwnProperty.call(record, field)) {
-      continue;
-    }
-    const raw = (record as Record<string, unknown>)[field];
-    if (raw === undefined || raw === null) {
-      continue;
-    }
-    const parsed = nonNegativeNumber(raw);
-    if (parsed === null) {
-      return unavailableMetric(
-        `Goalie xGA faced unavailable: provider field "${field}" is missing or not a finite non-negative number.`,
-        metadata,
-      );
-    }
-    return providerMetric(parsed, metadata);
-  }
-  return unavailableMetric(
-    'Goalie xGA faced unavailable: provider record has no xgAgainst or xg field.',
-    metadata,
+export function isActiveRosterGoalie(player: PlayerRef, teamAbbrev: string): boolean {
+  return (
+    player.positionGroup === 'goalie' &&
+    player.active !== false &&
+    player.teamAbbrev.trim().toUpperCase() === teamAbbrev.trim().toUpperCase()
   );
+}
+
+export function listActiveRosterGoalies(
+  roster: readonly PlayerRef[],
+  teamAbbrev: string,
+): PlayerRef[] {
+  return roster.filter((player) => isActiveRosterGoalie(player, teamAbbrev));
 }
 
 export function gsaxSourceLabel(result: MetricResult<number>): string {
@@ -171,12 +146,7 @@ export function buildGoaltendingCard(
     );
   }
 
-  const rosterGoalies = (options.roster ?? []).filter(
-    (player) =>
-      player.positionGroup === 'goalie' &&
-      player.active !== false &&
-      player.teamAbbrev.trim().toUpperCase() === normalized,
-  );
+  const rosterGoalies = listActiveRosterGoalies(options.roster ?? [], normalized);
   if (rosterGoalies.length === 0) {
     return unavailableMetric<GoaltendingCardData>(
       `No active roster goalies are available for ${normalized}.`,
@@ -184,14 +154,18 @@ export function buildGoaltendingCard(
     );
   }
 
-  const providerRecords = new Map<number, ProviderPlayerRecord>();
+  const providerGamesPlayed = new Map<number, number>();
   for (const record of snapshot.goalies) {
     if (
       record.teamAbbrev.trim().toUpperCase() === normalized &&
       Number.isInteger(record.playerId) &&
-      record.playerId > 0
+      record.playerId > 0 &&
+      !providerGamesPlayed.has(record.playerId)
     ) {
-      providerRecords.set(record.playerId, record);
+      const gamesPlayed = nonNegativeNumber(record.gamesPlayed);
+      if (gamesPlayed !== null) {
+        providerGamesPlayed.set(record.playerId, gamesPlayed);
+      }
     }
   }
 
@@ -200,13 +174,11 @@ export function buildGoaltendingCard(
       const official =
         options.officialStatsByPlayer?.get(player.playerId) ??
         createEmptyGoalieOfficialStats();
-      const providerRecord = providerRecords.get(player.playerId) ?? null;
       return {
         player,
         official,
-        providerRecord,
         gamesPlayed:
-          official.gamesPlayed ?? nonNegativeNumber(providerRecord?.gamesPlayed) ?? -1,
+          official.gamesPlayed ?? providerGamesPlayed.get(player.playerId) ?? -1,
       };
     })
     .sort(
@@ -221,9 +193,14 @@ export function buildGoaltendingCard(
     name: entry.player.name,
     headshotUrl: entry.player.headshotUrl,
     sweaterNumber: entry.player.sweaterNumber,
-    role: index === 0 ? 'Starter' : 'Backup',
+    role:
+      entry.gamesPlayed < 0
+        ? 'Goalie'
+        : index === 0
+          ? 'Starter'
+          : 'Backup',
     official: entry.official,
-    xgAgainst: deriveGoalieXgAgainst(entry.providerRecord, metadata),
+    xgAgainst: deriveGoalieXgAgainst(snapshot, entry.player.playerId),
     gsax: deriveGoalieGsax(snapshot, entry.player.playerId),
   }));
 

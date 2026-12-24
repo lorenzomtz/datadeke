@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
-import { GOALIE_GSAX_SHOT_FORMULA } from '../lib/derivedAnalytics';
+import {
+  GOALIE_GSAX_PUBLISHED_FIELDS,
+  GOALIE_GSAX_SHOT_FORMULA,
+} from '../lib/derivedAnalytics';
 import {
   buildGoaltendingCard,
-  createEmptyGoalieOfficialStats,
   formatGoalieCount,
   formatGoalieGaa,
   formatGoalieSavePct,
@@ -11,6 +13,7 @@ import {
   formatGsax,
   gsaxSourceLabel,
   gsaxTone,
+  listActiveRosterGoalies,
   parseGoalieOfficialStats,
   type GoalieOfficialStats,
   type GoaltendingCardData,
@@ -27,6 +30,7 @@ import {
   Card,
   MetricValue,
   SectionHeader,
+  StatGrid,
   StatePanel,
 } from './ui';
 
@@ -45,16 +49,6 @@ const INITIAL_ROSTER_STATE: RosterLoadState = {
   officialStatsByPlayer: new Map(),
   error: null,
 };
-
-function formatOfficialValue(
-  value: number | null,
-  format: (value: number) => string,
-): ReactNode {
-  if (value === null) {
-    return <span className="goaltending-goalie__unavailable">Unavailable</span>;
-  }
-  return format(value);
-}
 
 function GoaliePanel({ row }: { row: GoaltendingRow }) {
   const tone = gsaxTone(row.gsax.value);
@@ -118,18 +112,19 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
 
       <div className="goaltending-goalie__headline">
         <div className="goaltending-goalie__primary">
-          <span className="goaltending-goalie__stat-label">GSAx</span>
+          <span className="dd-stat-label">GSAx</span>
           <MetricValue
             result={row.gsax}
             format={formatGsax}
             showMetadata={false}
             size={row.gsax.value === null ? 'default' : 'display'}
-            className={`goaltending-goalie__gsax goaltending-goalie__gsax--${tone}`}
+            tone={tone}
+            className="goaltending-goalie__gsax"
           />
           <span className="goaltending-goalie__source">{gsaxSourceLabel(row.gsax)}</span>
         </div>
         <div className="goaltending-goalie__secondary">
-          <span className="goaltending-goalie__stat-label">xGA faced</span>
+          <span className="dd-stat-label">xGA faced</span>
           <MetricValue
             result={row.xgAgainst}
             format={formatGoalieXgAgainst}
@@ -139,17 +134,11 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
         </div>
       </div>
 
-      <dl
+      <StatGrid
         className="goaltending-goalie__stats"
-        aria-label={`Official NHL stats for ${row.name}`}
-      >
-        {officialStats.map((stat) => (
-          <div className="goaltending-goalie__stat" key={stat.key}>
-            <dt>{stat.label}</dt>
-            <dd>{formatOfficialValue(stat.value, stat.format)}</dd>
-          </div>
-        ))}
-      </dl>
+        label={`Official NHL stats for ${row.name}`}
+        items={officialStats}
+      />
     </Card>
   );
 }
@@ -171,9 +160,10 @@ function GoaltendingContent({
       <div className="goaltending__footer">
         <p className="goaltending__note">
           <strong>GSAx (goals saved above expected):</strong> positive is good; negative is below
-          expected. Provider-published values use the active model’s GSAx/GSAA field; DataDeke
-          derived values use {GOALIE_GSAX_SHOT_FORMULA}. Missing sources are shown as unavailable,
-          never zero or inferred from team totals.
+          expected. Provider-published values use the active model’s{' '}
+          {GOALIE_GSAX_PUBLISHED_FIELDS.join(', ')} fields; DataDeke derived values use{' '}
+          {GOALIE_GSAX_SHOT_FORMULA}. Missing sources are shown as unavailable, never zero or
+          inferred from team totals.
         </p>
         <p className="goaltending__sources">
           Traditional stats (GP, GAA, SV%, goals allowed, saves, shutouts): official NHL season
@@ -234,9 +224,7 @@ export default function GoaltendingCard() {
           });
           return;
         }
-        const activeGoalies = teamPayload.roster.filter(
-          (player) => player.positionGroup === 'goalie' && player.active !== false,
-        );
+        const activeGoalies = listActiveRosterGoalies(teamPayload.roster, teamAbbrev);
         const entries = await Promise.all(
           activeGoalies.map(async (goalie) => {
             try {
@@ -245,8 +233,14 @@ export default function GoaltendingCard() {
                 goalie.playerId,
                 parseGoalieOfficialStats(playerPayload?.player.seasonStats),
               ] as const;
-            } catch {
-              return [goalie.playerId, createEmptyGoalieOfficialStats()] as const;
+            } catch (error) {
+              if (controller.signal.aborted) {
+                throw error;
+              }
+              const detail = error instanceof Error ? error.message : String(error);
+              throw new Error(
+                `Official stats for ${goalie.name} could not be loaded: ${detail}`,
+              );
             }
           }),
         );

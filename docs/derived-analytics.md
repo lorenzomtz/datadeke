@@ -7,7 +7,8 @@ calibrate, or blend an xG model, and it never fills a missing value with zero, a
 another provider's numbers. It is wired into the Overview team snapshot (header, xG share donut,
 per-game xGF/xGA cards with rolling sparklines and league-average deltas, and finishing), the Overview
 expected-goals trend chart (Rolling 5 / Per game series and footer metrics), the Overview finishing
-leaders card (top-five skater G−xG, team total/context, and bar scales), the Team switcher's derived
+leaders card (top-five skater G−xG, team total/context, and bar scales), the Overview goaltending card
+(GSAx and xGA faced alongside official goalie stats), the Team switcher's derived
 xG-share badge (through `teamDirectory.computeXgShare()`), and the Model Hub formula reference. Other
 Page-level metric views consume the same module as they land.
 
@@ -52,8 +53,9 @@ omit fields when the active provider does not publish them, in which case the af
   `toiSeconds`, `attempts`, `shotsOnGoal`.
 - **Game record (`ProviderGameRecord`)**: `gameId`, `homeTeamAbbrev`, `awayTeamAbbrev`, `xgHome`,
   `xgAway`, `goalsHome`, `goalsAway`; `teamAbbrev` is an optional team hint not used for perspective.
-- **Skater/goalie record (`ProviderPlayerRecord`)**: `playerId`, `teamAbbrev`, `playerName`, `xg`, `goals`,
-  `gamesPlayed`, `toiSeconds`, `attempts`, `shotsOnGoal`, `gsax`, `goalsSavedAboveExpected`, `gsaa`.
+- **Skater/goalie record (`ProviderPlayerRecord`)**: `playerId`, `teamAbbrev`, `playerName`, `xg`,
+  `xgAgainst`, `goals`, `gamesPlayed`, `toiSeconds`, `attempts`, `shotsOnGoal`, `gsax`,
+  `goalsSavedAboveExpected`, `gsaa`.
 - **Shot record (`Shot`)**: `gameId`, `teamAbbrev`, `xg`, `playerId`, `period`, `distanceFeet`, `onGoal`,
   `goal`, `goalieId`, `goalieInNet`.
 

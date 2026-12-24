@@ -56,6 +56,7 @@ import {
   SegmentedControl,
   SelectField,
   Sparkline,
+  StatGrid,
   StatePanel,
   TeamLogo,
 } from '../components/ui';
@@ -130,7 +131,8 @@ import {
 ### Derived values and provenance
 
 - `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Never relies on colour alone.
-- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero.
+- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero. Optional `tone` maps positive, negative, or neutral value semantics to shared state tokens.
+- `StatGrid` — labelled definition-list grid for compact secondary stats; renders each item with the shared uppercase `dd-stat-label` style and shows an explicit `Unavailable` label when a value is null.
 
 ```tsx
 <MetricValue result={team.metrics.xgShare} format={(value) => `${Math.round(value * 100)}%`} />

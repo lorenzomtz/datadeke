@@ -39,6 +39,8 @@ export const GOALIE_GSAX_PUBLISHED_FIELDS = [
   'gsaa',
 ] as const;
 
+export const GOALIE_XGA_PUBLISHED_FIELDS = ['xgAgainst', 'xg'] as const;
+
 export const GOALIE_GSAX_SHOT_FORMULA =
   'xG allowed − goals allowed (shots with goalieInNet = true)';
 
@@ -1122,11 +1124,13 @@ export function deriveSkaterAnalytics(
 
 /* Goalie GSAx ------------------------------------------------------------- */
 
-function publishedGsaxField(
+function publishedNumberField(
   record: ProviderPlayerRecord,
+  fields: readonly string[],
   metadata: ProviderValueMetadata,
+  options: { label: string; allowNegative: boolean },
 ): MetricResult<number> | null {
-  for (const field of GOALIE_GSAX_PUBLISHED_FIELDS) {
+  for (const field of fields) {
     if (!Object.prototype.hasOwnProperty.call(record, field)) {
       continue;
     }
@@ -1134,13 +1138,68 @@ function publishedGsaxField(
     if (raw === undefined || raw === null) {
       continue;
     }
-    const parsed = checkFinite(raw, `Provider field "${field}"`);
-    if (!parsed.ok) {
-      return unavailableMetric(`Goalie GSAx unavailable: ${parsed.reason}`, metadata);
+    if (options.allowNegative) {
+      const parsed = checkFinite(raw, `Provider field "${field}"`);
+      if (!parsed.ok) {
+        return unavailableMetric(`${options.label} unavailable: ${parsed.reason}`, metadata);
+      }
+      return providerMetric(parsed.value, metadata);
     }
-    return providerMetric(parsed.value, metadata);
+    const parsed = nonNegativeNumber(raw);
+    if (parsed === null) {
+      return unavailableMetric(
+        `${options.label} unavailable: provider field "${field}" is missing or not a finite non-negative number.`,
+        metadata,
+      );
+    }
+    return providerMetric(parsed, metadata);
   }
   return null;
+}
+
+function publishedGsaxField(
+  record: ProviderPlayerRecord,
+  metadata: ProviderValueMetadata,
+): MetricResult<number> | null {
+  return publishedNumberField(record, GOALIE_GSAX_PUBLISHED_FIELDS, metadata, {
+    label: 'Goalie GSAx',
+    allowNegative: true,
+  });
+}
+
+export function deriveGoalieXgAgainst(
+  snapshot: ProviderSnapshot,
+  playerId: number,
+): MetricResult<number> {
+  const metadata = snapshotMetadata(snapshot);
+  if (!snapshot.capabilities.goalie) {
+    return unavailableMetric(
+      `Provider ${snapshot.providerId} does not publish goalie records (goalie capability unavailable).`,
+      metadata,
+    );
+  }
+
+  const record = snapshot.goalies.find((goalie) => goalie.playerId === playerId) ?? null;
+  if (!record) {
+    return unavailableMetric(
+      `Provider ${snapshot.providerId} does not include a goalie record for player ${playerId}.`,
+      metadata,
+    );
+  }
+
+  const published = publishedNumberField(
+    record,
+    GOALIE_XGA_PUBLISHED_FIELDS,
+    metadata,
+    { label: 'Goalie xGA faced', allowNegative: false },
+  );
+  if (published) {
+    return published;
+  }
+  return unavailableMetric(
+    'Goalie xGA faced unavailable: provider record has no xgAgainst or xg field.',
+    metadata,
+  );
 }
 
 export function deriveGoalieGsax(

@@ -84,6 +84,26 @@ describe('MetricValue', () => {
     expect(screen.getByText('3.10')).toBeTruthy();
   });
 
+  it('supports semantic tone and ignores tone for unavailable values', () => {
+    const { container, rerender } = render(
+      <MetricValue result={result<number>({ value: 2.44 })} tone="positive" showMetadata={false} />,
+    );
+    expect(container.querySelector('.dd-metric')?.getAttribute('data-tone')).toBe('positive');
+    rerender(
+      <MetricValue
+        result={result<number>({
+          value: null,
+          provenance: 'unavailable',
+          reason: 'Missing value',
+        })}
+        tone="positive"
+        showMetadata={false}
+      />,
+    );
+    expect(container.querySelector('.dd-metric')?.getAttribute('data-tone')).toBeNull();
+    expect(screen.getByText('Unavailable')).toBeTruthy();
+  });
+
   it('renders provider provenance and can suppress the reason disclosure', () => {
     render(
       <MetricValue

@@ -1,10 +1,18 @@
-import type { LeagueIndex, PlayerIndex, ProviderMeta, ProviderSnapshot, TeamPayload } from '../types/data';
+import type {
+  LeagueIndex,
+  PlayerIndex,
+  PlayerPayload,
+  ProviderMeta,
+  ProviderSnapshot,
+  TeamPayload,
+} from '../types/data';
 
 export interface LeagueDataSource {
   loadLeague(signal?: AbortSignal): Promise<LeagueIndex>;
   loadProvider(meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot>;
   loadPlayerIndex?(signal?: AbortSignal): Promise<PlayerIndex>;
   loadTeam?(teamAbbrev: string, signal?: AbortSignal): Promise<TeamPayload>;
+  loadPlayer?(playerId: number, signal?: AbortSignal): Promise<PlayerPayload>;
 }
 
 export interface FetchLeagueDataSourceOptions {
@@ -88,6 +96,22 @@ function isTeamPayload(value: unknown): value is TeamPayload {
   );
 }
 
+function isPlayerPayload(value: unknown): value is PlayerPayload {
+  return (
+    isObject(value) &&
+    value.schemaVersion === 1 &&
+    typeof value.season === 'string' &&
+    typeof value.generatedAt === 'string' &&
+    typeof value.snapshotDate === 'string' &&
+    isObject(value.player) &&
+    typeof value.player.id === 'number' &&
+    typeof value.player.name === 'string' &&
+    typeof value.player.teamAbbrev === 'string' &&
+    isObject(value.team) &&
+    isObject(value.providers)
+  );
+}
+
 async function fetchJson(
   fetchImpl: typeof fetch,
   url: string,
@@ -164,6 +188,22 @@ export function createFetchLeagueDataSource({
       );
       if (!isTeamPayload(payload)) {
         throw new Error(`The ${normalized} team snapshot payload is malformed.`);
+      }
+      return payload;
+    },
+
+    async loadPlayer(playerId, signal) {
+      if (!Number.isInteger(playerId) || playerId <= 0) {
+        throw new Error('A positive integer player id is required to load a player snapshot.');
+      }
+      const payload = await fetchJson(
+        fetchImpl,
+        `${root}/players/${playerId}.json`,
+        `the player ${playerId} snapshot`,
+        signal,
+      );
+      if (!isPlayerPayload(payload)) {
+        throw new Error(`The player snapshot for ${playerId} is malformed.`);
       }
       return payload;
     },

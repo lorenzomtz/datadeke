@@ -36,6 +36,7 @@ import {
 import type {
   LeagueIndex,
   PlayerIndex,
+  PlayerPayload,
   ProviderId,
   ProviderMeta,
   ProviderSnapshot,
@@ -73,6 +74,10 @@ export interface TeamContextValue {
     teamAbbrev: string,
     signal?: AbortSignal,
   ) => Promise<TeamPayload | null>;
+  loadPlayerPayload: (
+    playerId: number,
+    signal?: AbortSignal,
+  ) => Promise<PlayerPayload | null>;
   selectedPlayerId: number | null;
   setSelectedPlayerId: Dispatch<SetStateAction<number | null>>;
   teamChangeVersion: number;
@@ -379,6 +384,16 @@ export function TeamProvider({
     [source],
   );
 
+  const loadPlayerPayload = useCallback(
+    async (playerId: number, signal?: AbortSignal): Promise<PlayerPayload | null> => {
+      if (!source.loadPlayer) {
+        return null;
+      }
+      return source.loadPlayer(playerId, signal);
+    },
+    [source],
+  );
+
   const selectModel = useCallback(
     (modelId: string) => {
       if (!league) {
@@ -490,6 +505,7 @@ export function TeamProvider({
       loadProviderSnapshot,
       loadPlayerIndex,
       loadTeamPayload,
+      loadPlayerPayload,
       selectedPlayerId,
       setSelectedPlayerId,
       teamChangeVersion,
@@ -515,6 +531,7 @@ export function TeamProvider({
       loadProviderSnapshot,
       loadPlayerIndex,
       loadTeamPayload,
+      loadPlayerPayload,
       selectedPlayerId,
       teamChangeVersion,
       modelChangeVersion,

@@ -386,6 +386,28 @@ describe('buildRecentForm', () => {
     expect(data.divisionRank).toBeNull();
   });
 
+  it('returns unavailable when a selected completed game lacks an official result or score', () => {
+    const broken = officialGame(105, '2026-12-22', 'ANA', 'VGK', 3, 1);
+    const games = recentGames().map((game) =>
+      game.id === 105
+        ? {
+            ...broken,
+            homeTeam: { ...broken.homeTeam, score: null },
+            awayTeam: { ...broken.awayTeam, score: null },
+            perspective: {
+              ...broken.perspective!,
+              teamScore: null,
+              opponentScore: null,
+              result: null,
+            },
+          }
+        : game,
+    );
+    const result = buildRecentForm(snapshot(), 'ANA', teamPayload(games));
+    expect(result.value).toBeNull();
+    expect(result.reason).toMatch(/missing an official result or final score/i);
+  });
+
   it('returns unavailable when official games or team schedule payload is missing', () => {
     const noPayload = buildRecentForm(snapshot(), 'ANA', null);
     expect(noPayload.value).toBeNull();

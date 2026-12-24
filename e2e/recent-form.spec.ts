@@ -85,6 +85,23 @@ test('Recent form xG values update when the active model changes', async ({ page
   expect(errors).toEqual([]);
 });
 
+test('Recent form remains usable while switching models at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = collectPageErrors(page);
+  await page.goto('/?team=ANA&model=moneypuck#/overview');
+
+  await expect(page.getByRole('heading', { name: 'Recent form' })).toBeVisible();
+  await expectNoDocumentOverflow(page);
+
+  await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
+  await page.getByRole('menuitemradio', { name: /Puck Nightly/ }).click();
+  await expect(page).toHaveURL(/\?team=ANA&model=pucknightly#\/overview/);
+  await expect(page.getByText('xGF 4.13')).toBeVisible();
+  await expect(page.getByText('xGA 2.34')).toBeVisible();
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
 test('Recent form follows the selected team', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/?team=EDM&model=moneypuck#/overview');

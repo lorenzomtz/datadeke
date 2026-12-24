@@ -12,6 +12,7 @@ import {
   type TeamOverview,
 } from '../lib/teamOverview';
 import { formatTeamPoints, formatTeamRecord } from '../lib/teamDirectory';
+import ActiveModelCredit from './ActiveModelCredit';
 import {
   Badge,
   Button,
@@ -543,17 +544,18 @@ export default function OverviewSnapshot() {
           <div className="overview-team-header__side">
             <Chip dot>League snapshot · {directory?.snapshotDate ?? league.snapshotDate}</Chip>
             {headerModel ? (
-              <p className="overview-team-header__model">
-                Active model: <strong>{headerModel.name}</strong> ·{' '}
-                <ModelCredit
-                  attribution={headerModel.attribution}
-                  modelVersion={headerModel.modelVersion}
-                  syncedAt={headerModel.syncedAt}
-                  status={headerStatus}
-                />
-              </p>
+              <ActiveModelCredit
+                className="overview-team-header__model"
+                name={headerModel.name}
+                attribution={headerModel.attribution}
+                modelVersion={headerModel.modelVersion}
+                syncedAt={headerModel.syncedAt}
+                status={headerStatus}
+              />
             ) : (
-              <p className="overview-team-header__model">No active public model selected.</p>
+              <p className="dd-active-model overview-team-header__model">
+                No active public model selected.
+              </p>
             )}
           </div>
         </header>

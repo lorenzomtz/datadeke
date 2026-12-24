@@ -269,47 +269,16 @@ describe('buildTeamTrends', () => {
     expect(missingRight.reason).toMatch(/game 3/i);
   });
 
-  it('falls back to provider game dates when official games are not delivered, but never invents results', () => {
-    const { snapshot } = trendFixture();
-    const datedGames = snapshot.games.map((game, index) => ({
-      ...game,
-      gameDate: `2026-10-0${index + 1}`,
-      perspective: undefined,
-      lastPeriodType: undefined,
-      homeTeam: {
-        id: 1,
-        abbrev: game.homeTeamAbbrev ?? '',
-        commonName: null,
-        placeName: null,
-        score: game.goalsHome ?? null,
-        logo: null,
-        darkLogo: null,
-      },
-      awayTeam: {
-        id: 2,
-        abbrev: game.awayTeamAbbrev ?? '',
-        commonName: null,
-        placeName: null,
-        score: game.goalsAway ?? null,
-        logo: null,
-        darkLogo: null,
-      },
-    }));
-    const result = buildTeamTrends(
-      { ...snapshot, games: datedGames },
-      'ANA',
-      null,
-    );
-    expect(result.value).not.toBeNull();
-    expect(result.value!.points[0]).toMatchObject({
-      date: '2026-10-01',
-      opponentAbbrev: 'BOS',
-      result: 'W',
-      teamScore: 2,
-      opponentScore: 1,
-    });
-    expect(result.value!.points[3].result).toBe('L');
-    expect(result.value!.points[0].opponentName).toBe('BOS');
+  it('returns unavailable when official team game results are missing for plotted games', () => {
+    const { snapshot, payload } = trendFixture();
+    const missing = buildTeamTrends(snapshot, 'ANA', null);
+    expect(missing.value).toBeNull();
+    expect(missing.provenance).toBe('unavailable');
+    expect(missing.reason).toMatch(/game 1.*official team game results/i);
+
+    const partial = buildTeamTrends(snapshot, 'ANA', teamPayload('ANA', payload.games.slice(0, 2)));
+    expect(partial.value).toBeNull();
+    expect(partial.reason).toMatch(/game 3.*official team game results/i);
   });
 });
 
@@ -331,9 +300,9 @@ describe('trend chart geometry and formatting', () => {
     expect(trendPointX(points[points.length - 1].date, geometry)).toBeLessThan(geometry.plotRight);
     expect(trendPointY(4, geometry)).toBeGreaterThan(geometry.plotTop);
     expect(
-      nearestTrendPointIndex(points, 'rolling', trendPointX(points[2].date, geometry), geometry),
+      nearestTrendPointIndex(points, trendPointX(points[2].date, geometry), geometry),
     ).toBe(2);
-    expect(nearestTrendPointIndex(points, 'rolling', 0, geometry)).toBe(0);
+    expect(nearestTrendPointIndex(points, 0, geometry)).toBe(0);
   });
 
   it('selects rolling or per-game values and formats dates, results, and modes', () => {

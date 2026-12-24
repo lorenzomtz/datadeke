@@ -340,6 +340,19 @@
   border-radius: var(--dd-radius-xs);
 }
 
+.dd-active-model {
+  margin: 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dd-active-model strong {
+  color: var(--dd-ink);
+}
+
 .dd-metric__reason {
   flex-basis: 100%;
   color: var(--dd-muted);

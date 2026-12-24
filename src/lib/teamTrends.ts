@@ -1,3 +1,5 @@
+import { bisector } from 'd3-array';
+import { scaleLinear, scaleUtc, type ScaleLinear, type ScaleTime } from 'd3-scale';
 import type {
   ProviderSnapshot,
   ProviderValueMetadata,
@@ -65,6 +67,8 @@ export interface TrendChartGeometry {
   plotBottom: number;
   xDomain: [number, number];
   yDomain: [number, number];
+  xScale: ScaleTime<number, number>;
+  yScale: ScaleLinear<number, number>;
 }
 
 function cloneMetadata(metadata: ProviderValueMetadata): ProviderValueMetadata {
@@ -141,7 +145,7 @@ function isDateString(value: unknown): value is string {
 export function buildTeamTrends(
   snapshot: ProviderSnapshot,
   teamAbbrev: string,
-  officialTeam: TeamPayload | null,
+  teamPayload: TeamPayload | null,
 ): MetricResult<TeamTrends> {
   const normalized = teamAbbrev.trim().toUpperCase();
   const gameLog = deriveTeamGameLog(snapshot, normalized);
@@ -154,9 +158,8 @@ export function buildTeamTrends(
   }
 
   const rows = gameLog.value;
-  const rawGameById = new Map(snapshot.games.map((game) => [game.gameId, game] as const));
   const officialGameById = new Map<number, TeamGame>();
-  for (const game of officialTeam?.games ?? []) {
+  for (const game of teamPayload?.games ?? []) {
     if (game.state === 'OFF') {
       officialGameById.set(game.id, game);
     }
@@ -180,9 +183,13 @@ export function buildTeamTrends(
     }
 
     const official = officialGameById.get(row.gameId);
-    const raw = rawGameById.get(row.gameId) as Record<string, unknown> | undefined;
-    const providerDate = raw && isDateString(raw.gameDate) ? raw.gameDate : null;
-    const date = official?.gameDate ?? providerDate;
+    if (!official) {
+      return unavailableTrends(
+        `Expected-goals trend unavailable: game ${row.gameId} is missing from the official team game results.`,
+        metadata,
+      );
+    }
+    const date = official.gameDate;
     if (!isDateString(date)) {
       return unavailableTrends(
         `Expected-goals trend unavailable: game ${row.gameId} is missing an official game date.`,
@@ -190,12 +197,18 @@ export function buildTeamTrends(
       );
     }
 
-    const perspective = official?.perspective;
-    const isHome = perspective?.isHome ?? row.isHome;
-    const opponentAbbrev = perspective?.opponentAbbrev ?? row.opponentAbbrev ?? 'OPP';
+    const perspective = official.perspective;
+    const isHome = perspective?.isHome ?? official.homeTeam.abbrev === normalized;
+    const opponentAbbrev =
+      perspective?.opponentAbbrev ??
+      (isHome ? official.awayTeam.abbrev : official.homeTeam.abbrev);
     const opponentName = resolveOpponentName(official, isHome, opponentAbbrev);
-    const teamScore = perspective?.teamScore ?? row.goalsFor.value ?? null;
-    const opponentScore = perspective?.opponentScore ?? row.goalsAgainst.value ?? null;
+    const teamScore =
+      perspective?.teamScore ??
+      (isHome ? official.homeTeam.score : official.awayTeam.score);
+    const opponentScore =
+      perspective?.opponentScore ??
+      (isHome ? official.awayTeam.score : official.homeTeam.score);
 
     rawPoints.push({
       gameId: row.gameId,
@@ -297,6 +310,10 @@ export function buildTrendChartGeometry(
   ]);
   const maxValue = values.length > 0 ? Math.max(...values, 0) : 0;
   const yDomain: [number, number] = [0, maxValue > 0 ? maxValue * 1.16 : 1];
+  const xScale = scaleUtc()
+    .domain([new Date(xDomain[0]), new Date(xDomain[1])])
+    .range([plotLeft, plotRight]);
+  const yScale = scaleLinear().domain(yDomain).range([plotBottom, plotTop]);
 
   return {
     width: chartWidth,
@@ -308,38 +325,41 @@ export function buildTrendChartGeometry(
     plotBottom,
     xDomain,
     yDomain,
+    xScale,
+    yScale,
   };
 }
 
 export function trendPointX(date: string, geometry: TrendChartGeometry): number {
-  const timestamp = Date.parse(`${date}T00:00:00Z`);
-  const [domainStart, domainEnd] = geometry.xDomain;
-  const ratio = (timestamp - domainStart) / (domainEnd - domainStart);
-  return geometry.plotLeft + ratio * (geometry.plotRight - geometry.plotLeft);
+  return geometry.xScale(new Date(`${date}T00:00:00Z`));
 }
 
 export function trendPointY(value: number, geometry: TrendChartGeometry): number {
-  const [domainStart, domainEnd] = geometry.yDomain;
-  const ratio = (value - domainStart) / (domainEnd - domainStart);
-  return geometry.plotBottom - ratio * (geometry.plotBottom - geometry.plotTop);
+  return geometry.yScale(value);
 }
 
 export function nearestTrendPointIndex(
   points: readonly TeamTrendPoint[],
-  _mode: TrendMode,
   pointerX: number,
   geometry: TrendChartGeometry,
 ): number {
-  let nearestIndex = 0;
-  let nearestDistance = Number.POSITIVE_INFINITY;
-  points.forEach((point, index) => {
-    const distance = Math.abs(trendPointX(point.date, geometry) - pointerX);
-    if (distance < nearestDistance) {
-      nearestDistance = distance;
-      nearestIndex = index;
-    }
-  });
-  return nearestIndex;
+  if (points.length === 0) {
+    return 0;
+  }
+  const xOf = (point: TeamTrendPoint) => trendPointX(point.date, geometry);
+  const bisect = bisector<TeamTrendPoint, number>(xOf).left;
+  const insertion = bisect(points, pointerX);
+  const candidates = [
+    Math.max(0, insertion - 1),
+    Math.min(points.length - 1, insertion),
+  ];
+  return candidates.reduce(
+    (best, index) =>
+      Math.abs(xOf(points[index]) - pointerX) < Math.abs(xOf(points[best]) - pointerX)
+        ? index
+        : best,
+    candidates[0],
+  );
 }
 
 export function formatTrendDate(value: string): string {

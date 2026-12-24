@@ -374,11 +374,7 @@ export function TeamProvider({
       if (!source.loadTeam) {
         return null;
       }
-      const normalized = teamAbbrev.trim().toUpperCase();
-      if (!normalized) {
-        throw new Error('A team abbreviation is required to load a team snapshot.');
-      }
-      return source.loadTeam(normalized, signal);
+      return source.loadTeam(teamAbbrev.trim().toUpperCase(), signal);
     },
     [source],
   );

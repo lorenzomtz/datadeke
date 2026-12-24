@@ -93,8 +93,8 @@ function fixtures() {
       }),
       shot({
         playerId: 102,
-        xCord: -70,
-        yCord: 5,
+        xCord: 70,
+        yCord: -5,
         xCordAdjusted: undefined,
         yCordAdjusted: undefined,
         xg: 0.2,
@@ -186,14 +186,21 @@ describe('ShotMapPreview', () => {
       name: 'Offensive-zone shot xG density rink for Anaheim Ducks',
     });
     expect(rink).toBeTruthy();
+    expect(rink.querySelector('.shot-map__boards')?.getAttribute('d')).toContain(
+      'A28,28,0,0,1,100,-14.5',
+    );
     expect(rink.querySelector('.shot-map__blue-line')).not.toBeNull();
-    expect(rink.querySelector('.shot-map__crease')).not.toBeNull();
+    expect(rink.querySelector('.shot-map__crease')?.getAttribute('d')).toBe(
+      'M89,-4L84.5,-4A6,6,0,0,0,84.5,4L89,4Z',
+    );
     expect(rink.querySelector('.shot-map__net')).not.toBeNull();
+    expect(rink.querySelectorAll('.shot-map__trapezoid')).toHaveLength(2);
     const bins = rink.querySelectorAll('.shot-map__bin');
     expect(bins.length).toBeGreaterThan(0);
 
     expect(screen.getByText('Low xG')).toBeTruthy();
     expect(screen.getByText('High xG')).toBeTruthy();
+    expect(screen.getByText(/0–.* xG per bin/)).toBeTruthy();
     const stats = screen.getByLabelText('Shot-map summary statistics');
     expect(within(stats).getByText('Attempts')).toBeTruthy();
     expect(within(stats).getByText('5')).toBeTruthy();
@@ -210,12 +217,29 @@ describe('ShotMapPreview', () => {
     expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/model shot-map-model-1 · synced 2026-12-24/).length).toBeGreaterThan(0);
 
-    const firstBin = bins[0] as SVGPathElement;
-    fireEvent.pointerEnter(firstBin);
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot-map xG bins for Anaheim Ducks',
+    });
+    expect(surface.getAttribute('tabindex')).toBe('0');
+    fireEvent.focus(surface);
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip.textContent).toMatch(/Shot bin/);
     expect(tooltip.textContent).toContain('Leading shooter');
     expect(tooltip.textContent).toContain('xG sum');
+    fireEvent.keyDown(surface, { key: 'ArrowLeft' });
+    await screen.findByRole('tooltip');
+    fireEvent.keyDown(surface, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('shows unavailable without a Shot Lab CTA when a shot-level model has no mapped shots', async () => {
+    const base = fixtures();
+    renderPreview(dataSource({ snapshot: { ...base.snapshot, shots: [] } }));
+
+    expect(
+      await screen.findByText('No shot attempt records are available for ANA.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Open Shot Lab' })).toBeNull();
   });
 
   it('shows a capability notice with a shot-level model switch when aggregate-only', async () => {

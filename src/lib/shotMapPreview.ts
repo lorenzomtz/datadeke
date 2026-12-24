@@ -1,5 +1,5 @@
 import { quantile } from 'd3-array';
-import { hexbin } from 'd3-hexbin';
+import { hexbin, type HexbinBin } from 'd3-hexbin';
 import { scaleLinear } from 'd3-scale';
 import type {
   PlayerRef,
@@ -10,6 +10,8 @@ import type {
 import {
   HIGH_DANGER_DISTANCE_FEET,
   derivedMetric,
+  isFiniteNumber,
+  nonNegativeNumber,
   snapshotMetadata,
   unavailableMetric,
   type MetricResult,
@@ -36,7 +38,7 @@ export interface ShotMapBin {
   goals: number;
   xg: number;
   intensity: number;
-  leadingShooter: ShotMapLeadingShooter | null;
+  leadingShooter: ShotMapLeadingShooter;
 }
 
 export interface ShotMapStats {
@@ -73,27 +75,19 @@ interface MappedShot {
   playerId: number | null;
 }
 
-function finiteNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function nonNegative(value: unknown): number | null {
-  const parsed = finiteNumber(value);
-  return parsed !== null && parsed >= 0 ? parsed : null;
-}
-
 function mapShotCoordinates(shot: Shot): { x: number; y: number } | null {
-  const adjustedX = finiteNumber(shot.xCordAdjusted);
-  const adjustedY = finiteNumber(shot.yCordAdjusted);
+  const adjustedX = isFiniteNumber(shot.xCordAdjusted) ? shot.xCordAdjusted : null;
+  const adjustedY = isFiniteNumber(shot.yCordAdjusted) ? shot.yCordAdjusted : null;
   if (adjustedX !== null && adjustedY !== null) {
     return { x: adjustedX, y: adjustedY };
   }
-  const rawX = finiteNumber(shot.xCord);
-  const rawY = finiteNumber(shot.yCord);
+  const rawX = isFiniteNumber(shot.xCord) ? shot.xCord : null;
+  const rawY = isFiniteNumber(shot.yCord) ? shot.yCord : null;
   if (rawX === null || rawY === null) {
     return null;
   }
-  return rawX < 0 ? { x: -rawX, y: -rawY } : { x: rawX, y: rawY };
+  // MoneyPuck adjusted coordinates and Puck Nightly raw coordinates both attack right.
+  return rawX < 0 ? null : { x: rawX, y: rawY };
 }
 
 function isOffensiveZone(point: { x: number; y: number }): boolean {
@@ -112,6 +106,167 @@ function playerName(
     return 'Unknown shooter';
   }
   return playersById.get(playerId)?.name ?? `Player ${playerId}`;
+}
+
+function collectMappedShots(teamShots: readonly Shot[]): MappedShot[] {
+  const mapped: MappedShot[] = [];
+  for (const shot of teamShots) {
+    const xg = nonNegativeNumber(shot.xg);
+    const coords = mapShotCoordinates(shot);
+    if (xg === null || !coords || !isOffensiveZone(coords)) {
+      continue;
+    }
+    mapped.push({
+      x: coords.x,
+      y: coords.y,
+      xg,
+      goal: shot.goal === true,
+      distanceFeet: nonNegativeNumber(shot.distanceFeet),
+      playerId: Number.isInteger(shot.playerId) ? (shot.playerId as number) : null,
+    });
+  }
+  return mapped;
+}
+
+function createHexbinGenerator() {
+  return hexbin<MappedShot>()
+    .x((shot) => shot.x)
+    .y((shot) => shot.y)
+    .radius(SHOT_MAP_HEX_RADIUS)
+    .extent([
+      [0, -SHOT_MAP_HALF_WIDTH],
+      [SHOT_MAP_MAX_X, SHOT_MAP_HALF_WIDTH],
+    ]);
+}
+
+function aggregateBin(
+  bin: HexbinBin<MappedShot>,
+  index: number,
+  playersById: ReadonlyMap<number, PlayerRef>,
+): Omit<ShotMapBin, 'intensity'> {
+  const attempts = bin.length;
+  const goals = bin.filter((shot) => shot.goal).length;
+  const xg = bin.reduce((total, shot) => total + shot.xg, 0);
+  const shooters = new Map<
+    number | null,
+    { playerId: number | null; attempts: number; xg: number }
+  >();
+  for (const shot of bin) {
+    const current = shooters.get(shot.playerId) ?? {
+      playerId: shot.playerId,
+      attempts: 0,
+      xg: 0,
+    };
+    current.attempts += 1;
+    current.xg += shot.xg;
+    shooters.set(shot.playerId, current);
+  }
+  const leading = [...shooters.values()].sort(
+    (left, right) =>
+      right.xg - left.xg ||
+      right.attempts - left.attempts ||
+      (left.playerId ?? Number.MAX_SAFE_INTEGER) -
+        (right.playerId ?? Number.MAX_SAFE_INTEGER),
+  )[0];
+  return {
+    id: `${index}-${bin.x.toFixed(2)}-${bin.y.toFixed(2)}`,
+    x: bin.x,
+    y: bin.y,
+    attempts,
+    goals,
+    xg,
+    leadingShooter: {
+      playerId: leading.playerId,
+      name: playerName(playersById, leading.playerId),
+      attempts: leading.attempts,
+      xg: leading.xg,
+    },
+  };
+}
+
+function buildBins(
+  mappedShots: MappedShot[],
+  playersById: ReadonlyMap<number, PlayerRef>,
+): { bins: ShotMapBin[]; hexPath: string; maxBinXg: number; colorCeiling: number } {
+  const hexbinGenerator = createHexbinGenerator();
+  const rawBins = hexbinGenerator(mappedShots);
+  const minBinAttempts =
+    mappedShots.length >= SHOT_MAP_LOW_COUNT_THRESHOLD ? 2 : 1;
+  const thinnedBins = rawBins.filter((bin) => bin.length >= minBinAttempts);
+  const displayBins = thinnedBins.length > 0 ? thinnedBins : rawBins;
+  const uncoloredBins = displayBins.map((bin, index) =>
+    aggregateBin(bin, index, playersById),
+  );
+  const maxBinXg = Math.max(...uncoloredBins.map((bin) => bin.xg), 0);
+  const positiveBinXg = uncoloredBins.map((bin) => bin.xg).filter((xg) => xg > 0);
+  const quantileCeiling = quantile(positiveBinXg, 0.9) ?? maxBinXg;
+  const colorCeiling = Math.max(quantileCeiling, 0.0001);
+  const intensityScale = scaleLinear()
+    .domain([0, colorCeiling])
+    .range([0, 1])
+    .clamp(true);
+  const bins = uncoloredBins
+    .map((bin) => ({
+      ...bin,
+      intensity: Number(intensityScale(bin.xg).toFixed(3)),
+    }))
+    .sort((left, right) => left.xg - right.xg || left.id.localeCompare(right.id));
+
+  return {
+    bins,
+    hexPath: hexbinGenerator.hexagon(),
+    maxBinXg,
+    colorCeiling,
+  };
+}
+
+function buildStats(
+  mappedShots: readonly MappedShot[],
+  metadata: ProviderValueMetadata,
+): ShotMapStats {
+  const mappedGoals = mappedShots.filter((shot) => shot.goal).length;
+  const expectedGoals = mappedShots.reduce((total, shot) => total + shot.xg, 0);
+  const distances = mappedShots.map((shot) => shot.distanceFeet);
+  const missingDistance = distances.some((distance) => distance === null);
+  const distanceValues = distances.filter((distance): distance is number => distance !== null);
+  const averageShotDistanceFeet = missingDistance
+    ? unavailableMetric<number>(
+        'Average shot distance unavailable: one or more shot attempts are missing distanceFeet.',
+        metadata,
+      )
+    : derivedMetric(
+        distanceValues.reduce((total, distance) => total + distance, 0) / distanceValues.length,
+        metadata,
+      );
+
+  const highDangerXgShare = missingDistance
+    ? unavailableMetric<number>(
+        'High-danger xG share unavailable: one or more shot attempts are missing distanceFeet.',
+        metadata,
+      )
+    : expectedGoals <= 0
+      ? unavailableMetric<number>(
+          'High-danger xG share unavailable: mapped xG total is zero.',
+          metadata,
+        )
+      : derivedMetric(
+          mappedShots
+            .filter(
+              (shot) =>
+                (shot.distanceFeet ?? Number.POSITIVE_INFINITY) <=
+                HIGH_DANGER_DISTANCE_FEET,
+            )
+            .reduce((total, shot) => total + shot.xg, 0) / expectedGoals,
+          metadata,
+        );
+
+  return {
+    attempts: derivedMetric(mappedShots.length, metadata),
+    mappedGoals: derivedMetric(mappedGoals, metadata),
+    expectedGoals: derivedMetric(expectedGoals, metadata),
+    averageShotDistanceFeet,
+    highDangerXgShare,
+  };
 }
 
 export function buildShotMapPreview(
@@ -141,23 +296,7 @@ export function buildShotMapPreview(
   const playersById = new Map(
     (options.players ?? []).map((player) => [player.playerId, player] as const),
   );
-  const mappedShots: MappedShot[] = [];
-  for (const shot of teamShots) {
-    const xg = nonNegative(shot.xg);
-    const coords = mapShotCoordinates(shot);
-    if (xg === null || !coords || !isOffensiveZone(coords)) {
-      continue;
-    }
-    mappedShots.push({
-      x: coords.x,
-      y: coords.y,
-      xg,
-      goal: shot.goal === true,
-      distanceFeet: nonNegative(shot.distanceFeet),
-      playerId: Number.isInteger(shot.playerId) ? (shot.playerId as number) : null,
-    });
-  }
-
+  const mappedShots = collectMappedShots(teamShots);
   if (mappedShots.length === 0) {
     return unavailableMetric<ShotMapPreviewData>(
       `No shot attempt records for ${normalized} have valid offensive zone coordinates and xG values.`,
@@ -165,121 +304,7 @@ export function buildShotMapPreview(
     );
   }
 
-  const hexbinGenerator = hexbin<MappedShot>()
-    .x((shot) => shot.x)
-    .y((shot) => shot.y)
-    .radius(SHOT_MAP_HEX_RADIUS)
-    .extent([
-      [0, -SHOT_MAP_HALF_WIDTH],
-      [SHOT_MAP_MAX_X, SHOT_MAP_HALF_WIDTH],
-    ]);
-  const rawBins = hexbinGenerator(mappedShots);
-  const minBinAttempts =
-    mappedShots.length >= SHOT_MAP_LOW_COUNT_THRESHOLD ? 2 : 1;
-  const thinnedBins = rawBins.filter((bin) => bin.length >= minBinAttempts);
-  const displayBins = thinnedBins.length > 0 ? thinnedBins : rawBins;
-  const hexPath = hexbinGenerator.hexagon();
-
-  const uncoloredBins = displayBins.map((bin, index) => {
-    const attempts = bin.length;
-    const goals = bin.filter((shot) => shot.goal).length;
-    const xg = bin.reduce((total, shot) => total + shot.xg, 0);
-    const shooters = new Map<
-      number | null,
-      { playerId: number | null; attempts: number; xg: number }
-    >();
-    for (const shot of bin) {
-      const current = shooters.get(shot.playerId) ?? {
-        playerId: shot.playerId,
-        attempts: 0,
-        xg: 0,
-      };
-      current.attempts += 1;
-      current.xg += shot.xg;
-      shooters.set(shot.playerId, current);
-    }
-    const leading = [...shooters.values()].sort(
-      (left, right) =>
-        right.xg - left.xg ||
-        right.attempts - left.attempts ||
-        (left.playerId ?? Number.MAX_SAFE_INTEGER) -
-          (right.playerId ?? Number.MAX_SAFE_INTEGER),
-    )[0];
-    const leadingShooter: ShotMapLeadingShooter | null = leading
-      ? {
-          playerId: leading.playerId,
-          name: playerName(playersById, leading.playerId),
-          attempts: leading.attempts,
-          xg: leading.xg,
-        }
-      : null;
-    return {
-      id: `${index}-${bin.x.toFixed(2)}-${bin.y.toFixed(2)}`,
-      x: bin.x,
-      y: bin.y,
-      attempts,
-      goals,
-      xg,
-      leadingShooter,
-    };
-  });
-
-  const maxBinXg = Math.max(...uncoloredBins.map((bin) => bin.xg), 0);
-  const positiveBinXg = uncoloredBins.map((bin) => bin.xg).filter((xg) => xg > 0);
-  const quantileCeiling = quantile(positiveBinXg, 0.9) ?? maxBinXg;
-  const colorCeiling = Math.max(quantileCeiling, 0.0001);
-  const intensityScale = scaleLinear()
-    .domain([0, colorCeiling])
-    .range([0, 1])
-    .clamp(true);
-  const bins: ShotMapBin[] = uncoloredBins
-    .map((bin) => ({
-      ...bin,
-      intensity: Number(intensityScale(bin.xg).toFixed(3)),
-    }))
-    .sort((left, right) => left.xg - right.xg || left.id.localeCompare(right.id));
-
-  const mappedGoals = mappedShots.filter((shot) => shot.goal).length;
-  const expectedGoals = mappedShots.reduce((total, shot) => total + shot.xg, 0);
-  const distances = mappedShots.map((shot) => shot.distanceFeet);
-  const missingDistance = distances.some((distance) => distance === null);
-  const distanceValues = distances.filter((distance): distance is number => distance !== null);
-  const averageShotDistanceFeet = missingDistance
-    ? unavailableMetric<number>(
-        'Average shot distance unavailable: one or more shot attempts are missing distanceFeet.',
-        metadata,
-      )
-    : distances.length === 0
-      ? unavailableMetric<number>(
-          'Average shot distance unavailable: no shot attempt distances are available.',
-          metadata,
-        )
-      : derivedMetric(
-          distanceValues.reduce((total, distance) => total + distance, 0) / distanceValues.length,
-          metadata,
-        );
-
-  const highDangerXgShare = missingDistance
-    ? unavailableMetric<number>(
-        'High-danger xG share unavailable: one or more shot attempts are missing distanceFeet.',
-        metadata,
-      )
-    : expectedGoals <= 0
-      ? unavailableMetric<number>(
-          'High-danger xG share unavailable: mapped xG total is zero.',
-          metadata,
-        )
-      : derivedMetric(
-          mappedShots
-            .filter(
-              (shot) =>
-                (shot.distanceFeet ?? Number.POSITIVE_INFINITY) <=
-                HIGH_DANGER_DISTANCE_FEET,
-            )
-            .reduce((total, shot) => total + shot.xg, 0) / expectedGoals,
-          metadata,
-        );
-
+  const { bins, hexPath, maxBinXg, colorCeiling } = buildBins(mappedShots, playersById);
   const result: ShotMapPreviewData = {
     metadata,
     teamAbbrev: normalized,
@@ -290,13 +315,7 @@ export function buildShotMapPreview(
     hexPath,
     maxBinXg,
     colorCeiling,
-    stats: {
-      attempts: derivedMetric(mappedShots.length, metadata),
-      mappedGoals: derivedMetric(mappedGoals, metadata),
-      expectedGoals: derivedMetric(expectedGoals, metadata),
-      averageShotDistanceFeet,
-      highDangerXgShare,
-    },
+    stats: buildStats(mappedShots, metadata),
   };
 
   return derivedMetric(result, metadata);

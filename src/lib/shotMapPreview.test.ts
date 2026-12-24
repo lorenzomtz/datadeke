@@ -89,7 +89,7 @@ describe('buildShotMapPreview', () => {
       shot({ playerId: 101, xCordAdjusted: 80.5, yCordAdjusted: 0.5, xg: 0.3, goal: false, distanceFeet: 15 }),
       shot({ playerId: 102, xCordAdjusted: 80, yCordAdjusted: 0, xg: 0.2, goal: false, distanceFeet: 25 }),
       shot({ playerId: 102, xCordAdjusted: 40, yCordAdjusted: -10, xg: 0.1, goal: false, distanceFeet: 40 }),
-      // Raw coordinates flip onto the offensive side when adjusted coordinates are absent.
+      // Puck Nightly raw coordinates are already normalized attacking right; negative x is outside the offensive zone.
       shot({ playerId: 102, xCord: -70, yCord: 5, xCordAdjusted: undefined, yCordAdjusted: undefined, xg: 0.2, distanceFeet: 20 }),
       // Outside the offensive zone, missing xG, and other teams are excluded from mapped bins.
       shot({ playerId: 102, xCordAdjusted: 15, yCordAdjusted: 0, xg: 0.9 }),
@@ -102,8 +102,8 @@ describe('buildShotMapPreview', () => {
     expect(result.metadata).toEqual(META);
     const data = result.value!;
     expect(data.totalAttempts).toBe(7);
-    expect(data.mappedAttempts).toBe(5);
-    expect(data.skippedAttempts).toBe(2);
+    expect(data.mappedAttempts).toBe(4);
+    expect(data.skippedAttempts).toBe(3);
     expect(data.bins.length).toBeGreaterThan(0);
     expect(data.hexPath).toContain('m0,-3');
 
@@ -117,11 +117,26 @@ describe('buildShotMapPreview', () => {
     expect(data.maxBinXg).toBeGreaterThanOrEqual(slotBin!.xg);
     expect(data.colorCeiling).toBeGreaterThan(0);
 
-    expect(data.stats.attempts).toMatchObject({ value: 5, provenance: 'derived' });
+    expect(data.stats.attempts).toMatchObject({ value: 4, provenance: 'derived' });
     expect(data.stats.mappedGoals).toMatchObject({ value: 1, provenance: 'derived' });
-    expect(data.stats.expectedGoals.value).toBeCloseTo(1.2);
-    expect(data.stats.averageShotDistanceFeet.value).toBeCloseTo(22);
-    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.9 / 1.2);
+    expect(data.stats.expectedGoals.value).toBeCloseTo(1);
+    expect(data.stats.averageShotDistanceFeet.value).toBeCloseTo(22.5);
+    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.7);
+  });
+
+  it('maps normalized Puck Nightly raw coordinates without mirroring own-zone shots', () => {
+    const normalized = buildShotMapPreview(
+      snapshot({
+        shots: [
+          shot({ xCord: 70, yCord: -5, xCordAdjusted: undefined, yCordAdjusted: undefined, xg: 0.25 }),
+          shot({ xCord: -70, yCord: -5, xCordAdjusted: undefined, yCordAdjusted: undefined, xg: 0.5 }),
+        ],
+      }),
+      'ANA',
+    ).value!;
+    expect(normalized.mappedAttempts).toBe(1);
+    expect(normalized.skippedAttempts).toBe(1);
+    expect(normalized.stats.expectedGoals.value).toBeCloseTo(0.25);
   });
 
   it('returns unavailable when shot-level capability or mapped shots are missing', () => {

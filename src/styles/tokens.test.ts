@@ -98,6 +98,15 @@ describe('design tokens', () => {
       expect(red, `${colour} should be warm`).toBeGreaterThan(green);
       expect(green, `${colour} should be yellow/orange/red`).toBeGreaterThan(blue);
     }
+
+    expect(
+      contrastRatio(tokens['--dd-slate'], tokens['--dd-bg']),
+      'heatmap cell outline on canvas',
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrastRatio(tokens['--dd-slate'], tokens['--dd-surface']),
+      'heatmap cell outline on surface',
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it('meets WCAG AA contrast for essential text tokens', () => {

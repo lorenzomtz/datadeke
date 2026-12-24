@@ -19,8 +19,10 @@ export {
   MetricValue,
   ProvenanceBadge,
   type MetricValueProps,
+  type MetricValueTone,
   type ProvenanceBadgeProps,
 } from './MetricValue';
+export { StatGrid, type StatGridItem, type StatGridProps } from './StatGrid';
 export { ModelCredit, type ModelCreditProps } from './ModelCredit';
 export { Sparkline, type SparklineProps, type SparklineTone } from './Sparkline';
 export {

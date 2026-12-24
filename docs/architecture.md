@@ -114,7 +114,8 @@ edge-case behavior are documented in [Derived Analytics and Provenance](derived-
   `expected`, `complete`, covered teams, and missing teams when an expected list is supplied).
 - Goalie GSAx uses provider-published `gsax` / `goalsSavedAboveExpected` / `gsaa` fields when present,
   or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true`; missing goalie
-  context is unavailable, never zero.
+  context is unavailable, never zero. xGA faced reads the active provider goalie record's `xgAgainst`
+  field, falling back to `xg`, and is never inferred from team totals.
 - High-danger attempts use DataDeke's documented distance rule: shot attempts with `distanceFeet ≤ 20`
   (inclusive). Average distance and high-danger counts return unavailable if any shot in scope lacks a
   valid distance.

@@ -232,6 +232,7 @@ export interface ProviderPlayerRecord extends ProviderValueMetadata {
   teamAbbrev: string;
   playerName?: string;
   xg?: number;
+  xgAgainst?: number;
   goals?: number;
   gamesPlayed?: number;
   toiSeconds?: number;

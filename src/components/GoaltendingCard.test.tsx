@@ -227,6 +227,7 @@ function dataSource(options: {
   meta?: ProviderMeta;
   puckMeta?: ProviderMeta;
   teamError?: Error;
+  playerErrorId?: number;
 } = {}): LeagueDataSource {
   const mpMeta = options.meta ?? providerMeta('moneypuck');
   const pnMeta =
@@ -301,6 +302,9 @@ function dataSource(options: {
       return defaultTeam;
     },
     loadPlayer: async (playerId) => {
+      if (options.playerErrorId === playerId) {
+        throw new Error('Player stats endpoint unavailable');
+      }
       const payload = players.get(playerId);
       if (!payload) {
         throw new Error(`Player ${playerId} unavailable`);
@@ -367,15 +371,15 @@ describe('GoaltendingCard', () => {
     expect(within(husso).getByText('Backup')).toBeTruthy();
     expect(within(husso).getByText('#33 · 16 GP')).toBeTruthy();
     expect(within(husso).getByText('+0.30')).toBeTruthy();
-    expect(
-      husso.querySelector('.goaltending-goalie__gsax--positive'),
-    ).not.toBeNull();
     expect(within(husso).getByText('39.7')).toBeTruthy();
 
     expect(
       screen.getByText(/Showing the top 2 of 3 active roster goalies by games played/i),
     ).toBeTruthy();
     expect(screen.getByText(/positive is good; negative is below expected/i)).toBeTruthy();
+    expect(
+      screen.getByText(/gsax, goalsSavedAboveExpected, gsaa fields; DataDeke derived values use/i),
+    ).toBeTruthy();
     expect(screen.getByText(/Traditional stats \(GP, GAA, SV%/i)).toBeTruthy();
     expect(
       screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length,
@@ -472,6 +476,18 @@ describe('GoaltendingCard', () => {
 
     expect(await screen.findByText('Goalie roster unavailable')).toBeTruthy();
     expect(screen.getByText('Roster endpoint unavailable')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry goalie roster' })).toBeTruthy();
+  });
+
+  it('shows an error state with retry when official goalie stats fail to load', async () => {
+    renderCard(dataSource({ playerErrorId: 1 }));
+
+    expect(await screen.findByText('Goalie roster unavailable')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Official stats for Lukas Dostal could not be loaded: Player stats endpoint unavailable',
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retry goalie roster' })).toBeTruthy();
   });
 });

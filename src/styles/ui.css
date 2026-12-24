@@ -410,6 +410,59 @@
   overflow-wrap: anywhere;
 }
 
+.dd-metric[data-tone='positive'] .dd-metric__value {
+  color: var(--dd-success-fg);
+}
+
+.dd-metric[data-tone='negative'] .dd-metric__value {
+  color: var(--dd-danger-fg);
+}
+
+.dd-metric[data-tone='neutral'] .dd-metric__value {
+  color: var(--dd-ink);
+}
+
+/* Stat grids ------------------------------------------------------------- */
+
+.dd-stat-label {
+  margin: 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  font-weight: 600;
+  letter-spacing: var(--dd-tracking-label);
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.dd-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: var(--dd-space-2) var(--dd-space-3);
+  margin: 0;
+}
+
+.dd-stat-grid__item {
+  min-width: 0;
+}
+
+.dd-stat-grid dd {
+  margin: var(--dd-space-1) 0 0;
+  color: var(--dd-ink);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.dd-stat-grid__unavailable {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-sans);
+  font-size: var(--dd-text-xs);
+  font-weight: 500;
+}
+
 /* Sparklines ------------------------------------------------------------- */
 
 .dd-sparkline {

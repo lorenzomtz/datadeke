@@ -19,6 +19,7 @@ import {
   SegmentedControl,
   SelectField,
   Sparkline,
+  StatGrid,
   StatePanel,
   TeamLogo,
 } from './index';
@@ -67,6 +68,24 @@ describe('layout primitives', () => {
     const link = screen.getByRole('link', { name: 'Open player card' });
     expect(link.className).toContain('dd-row-link');
     expect(link.getAttribute('href')).toBe('#/players');
+  });
+
+  it('renders a labelled stat grid with formatters and unavailable labels', () => {
+    render(
+      <StatGrid
+        label="Official NHL stats"
+        items={[
+          { key: 'gaa', label: 'GAA', value: 4.001, format: (value) => value.toFixed(2) },
+          { key: 'saves', label: 'Saves', value: null },
+        ]}
+      />,
+    );
+    const grid = screen.getByLabelText('Official NHL stats');
+    expect(within(grid).getByText('GAA')).toBeTruthy();
+    expect(within(grid).getByText('4.00')).toBeTruthy();
+    expect(within(grid).getByText('Saves')).toBeTruthy();
+    expect(within(grid).getByText('Unavailable')).toBeTruthy();
+    expect(grid.querySelector('.dd-stat-label')).not.toBeNull();
   });
 
   it('renders buttons in disabled state and with variant classes', () => {

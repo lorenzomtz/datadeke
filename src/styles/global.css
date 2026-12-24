@@ -1976,28 +1976,6 @@ ul {
   min-width: 0;
 }
 
-.goaltending-goalie__stat-label {
-  color: var(--dd-muted);
-  font-family: var(--dd-font-mono);
-  font-size: var(--dd-text-xs);
-  font-weight: 600;
-  letter-spacing: var(--dd-tracking-label);
-  line-height: 1.35;
-  text-transform: uppercase;
-}
-
-.goaltending .goaltending-goalie__gsax--positive .dd-metric__value {
-  color: var(--dd-success-fg);
-}
-
-.goaltending .goaltending-goalie__gsax--negative .dd-metric__value {
-  color: var(--dd-danger-fg);
-}
-
-.goaltending .goaltending-goalie__gsax--neutral .dd-metric__value {
-  color: var(--dd-ink);
-}
-
 .goaltending-goalie__xga .dd-metric__value {
   font-family: var(--dd-font-mono);
   font-size: var(--dd-text-lg);
@@ -2011,44 +1989,8 @@ ul {
 }
 
 .goaltending-goalie__stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: var(--dd-space-2) var(--dd-space-3);
-  margin: 0;
   padding-top: var(--dd-space-3);
   border-top: 1px solid var(--dd-line);
-}
-
-.goaltending-goalie__stat {
-  min-width: 0;
-}
-
-.goaltending-goalie__stat dt {
-  margin: 0;
-  color: var(--dd-muted);
-  font-family: var(--dd-font-mono);
-  font-size: var(--dd-text-xs);
-  font-weight: 600;
-  letter-spacing: var(--dd-tracking-label);
-  line-height: 1.35;
-  text-transform: uppercase;
-}
-
-.goaltending-goalie__stat dd {
-  margin: var(--dd-space-1) 0 0;
-  color: var(--dd-ink);
-  font-family: var(--dd-font-mono);
-  font-size: var(--dd-text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-
-.goaltending-goalie__unavailable {
-  color: var(--dd-muted);
-  font-family: var(--dd-font-sans);
-  font-size: var(--dd-text-xs);
-  font-weight: 500;
 }
 
 .goaltending__footer {

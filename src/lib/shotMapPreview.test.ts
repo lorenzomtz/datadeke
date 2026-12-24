@@ -185,6 +185,45 @@ describe('buildShotMapPreview', () => {
     expect(data.stats.highDangerXgShare.value).toBeNull();
   });
 
+  it('builds an offensive-zone preview for all 32 teams with adjusted and raw coordinates', () => {
+    const teamAbbrevs = [
+      'ANA', 'BOS', 'BUF', 'CAR', 'CBJ', 'CGY', 'CHI', 'COL',
+      'DAL', 'DET', 'EDM', 'FLA', 'LAK', 'MIN', 'MTL', 'NJD',
+      'NSH', 'NYI', 'NYR', 'OTT', 'PHI', 'PIT', 'SEA', 'SJS',
+      'STL', 'TBL', 'TOR', 'UTA', 'VAN', 'VGK', 'WPG', 'WSH',
+    ];
+    const shots = teamAbbrevs.flatMap((teamAbbrev) => [
+      shot({ teamAbbrev, xCordAdjusted: 70, yCordAdjusted: 5, xg: 0.2, distanceFeet: 12 }),
+      shot({
+        teamAbbrev,
+        xCord: 60,
+        yCord: -5,
+        xCordAdjusted: undefined,
+        yCordAdjusted: undefined,
+        xg: 0.1,
+        distanceFeet: 25,
+      }),
+      shot({
+        teamAbbrev,
+        xCord: -30,
+        yCord: 0,
+        xCordAdjusted: undefined,
+        yCordAdjusted: undefined,
+        xg: 0.5,
+        distanceFeet: 90,
+      }),
+    ]);
+
+    for (const teamAbbrev of teamAbbrevs) {
+      const result = buildShotMapPreview(snapshot({ shots }), teamAbbrev, { players });
+      expect(result.value, teamAbbrev).not.toBeNull();
+      expect(result.value!.mappedAttempts, teamAbbrev).toBe(2);
+      expect(result.value!.skippedAttempts, teamAbbrev).toBe(1);
+      expect(result.value!.bins.length, teamAbbrev).toBeGreaterThan(0);
+      expect(result.value!.stats.expectedGoals.value, teamAbbrev).toBeCloseTo(0.3);
+    }
+  });
+
   it('thins low-count bins for large samples while retaining their mapped stats', () => {
     const manyShots = Array.from({ length: 1000 }, (_, index) =>
       shot({

@@ -1,1 +1,242 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8484857,"name":"Carter George","firstName":"Carter","lastName":"George","initials":"CG","teamAbbrev":"LAK","sweaterNumber":70,"positionCode":"G","positionGroup":"goalie","shootsCatches":"L","birthDate":"2006-05-20","birthCity":"Thunder Bay","birthCountry":"CAN","heightInInches":73,"weightInPounds":196,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/LAK/8484857.png","active":true,"seasonStats":{"playerId":8484857,"teamAbbrev":"LAK","season":"20262027","gameType":2,"gamesPlayed":1,"gamesStarted":1,"wins":0,"losses":1,"overtimeLosses":0,"goalsAgainstAverage":3.06383,"savePercentage":0.896552,"shotsAgainst":29,"saves":26,"goalsAgainst":3,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":3525}},"team":{"id":26,"abbrev":"LAK","name":"Los Angeles Kings","commonName":"Kings","colors":{"primary":"#111111","secondary":"#A2AAAD","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/LAK_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/LAK_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8484857,"teamAbbrev":"LAK","xg":4.08,"goals":3,"toiSeconds":3525,"attempts":51,"shotsOnGoal":29,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":4.08,"goals":3,"toiSeconds":3167,"attempts":51,"shotsOnGoal":29},"4on5":{"xg":0,"goals":0,"toiSeconds":120,"attempts":0,"shotsOnGoal":0},"5on4":{"xg":0,"goals":0,"toiSeconds":238,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8484857,"teamAbbrev":"LAK","xg":3.18,"xgAgainst":3.18,"goals":3,"shotsOnGoal":29,"gamesPlayed":1,"gsax":0.18,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Carter George","position":"G","saves":26,"savePct":0.8966,"wins":0,"gameLog":[{"gameId":2026020579,"gameDate":"2026-12-20","teamAbbrev":"LAK","opponentTeamAbbrev":"BUF","home":false,"started":true,"decision":"L","toiSeconds":3525,"shotsAgainst":29,"saves":26,"goalsAgainst":3,"savePct":0.8966,"unblockedShotsFaced":42,"xgAgainst":3.18,"gsax":0.18}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8484857,
+    "name": "Carter George",
+    "firstName": "Carter",
+    "lastName": "George",
+    "initials": "CG",
+    "teamAbbrev": "LAK",
+    "sweaterNumber": 70,
+    "positionCode": "G",
+    "positionGroup": "goalie",
+    "shootsCatches": "L",
+    "birthDate": "2006-05-20",
+    "birthCity": "Thunder Bay",
+    "birthCountry": "CAN",
+    "heightInInches": 73,
+    "weightInPounds": 196,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/LAK/8484857.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8484857,
+      "teamAbbrev": "LAK",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 1,
+      "gamesStarted": 1,
+      "wins": 0,
+      "losses": 1,
+      "overtimeLosses": 0,
+      "goalsAgainstAverage": 3.06383,
+      "savePercentage": 0.896552,
+      "shotsAgainst": 29,
+      "saves": 26,
+      "goalsAgainst": 3,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 3525
+    }
+  },
+  "team": {
+    "id": 26,
+    "abbrev": "LAK",
+    "name": "Los Angeles Kings",
+    "commonName": "Kings",
+    "colors": {
+      "primary": "#111111",
+      "secondary": "#A2AAAD",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/LAK_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/LAK_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8484857,
+        "teamAbbrev": "LAK",
+        "xg": 4.08,
+        "goals": 3,
+        "toiSeconds": 3525,
+        "attempts": 51,
+        "shotsOnGoal": 29,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 4.08,
+            "goals": 3,
+            "toiSeconds": 3167,
+            "attempts": 51,
+            "shotsOnGoal": 29
+          },
+          "4on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 120,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 238,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8484857,
+        "playerName": "Carter George",
+        "teamAbbrev": "LAK",
+        "xg": 3.8133,
+        "xgAgainst": 3.8133,
+        "goals": 3,
+        "toiSeconds": 3525,
+        "gamesPlayed": 1,
+        "attempts": 29,
+        "shotsOnGoal": 29,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": 0.8133,
+        "goalsSavedAboveAverage": 0.1366,
+        "saves": 26,
+        "savePct": 89.6552,
+        "goalsAgainstAverage": 3.0638,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8484857,
+        "teamAbbrev": "LAK",
+        "xg": 3.18,
+        "xgAgainst": 3.18,
+        "goals": 3,
+        "shotsOnGoal": 29,
+        "gamesPlayed": 1,
+        "gsax": 0.18,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Carter George",
+        "position": "G",
+        "saves": 26,
+        "savePct": 0.8966,
+        "wins": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020579,
+            "gameDate": "2026-12-20",
+            "teamAbbrev": "LAK",
+            "opponentTeamAbbrev": "BUF",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3525,
+            "shotsAgainst": 29,
+            "saves": 26,
+            "goalsAgainst": 3,
+            "savePct": 0.8966,
+            "unblockedShotsFaced": 42,
+            "xgAgainst": 3.18,
+            "gsax": 0.18
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

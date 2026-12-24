@@ -1,1 +1,43 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8483711,"name":"Domenic DiVincentiis","firstName":"Domenic","lastName":"DiVincentiis","initials":"DD","teamAbbrev":"WPG","sweaterNumber":50,"positionCode":"G","positionGroup":"goalie","shootsCatches":"L","birthDate":"2004-03-04","birthCity":"Toronto","birthCountry":"CAN","heightInInches":74,"weightInPounds":191,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/WPG/8483711.png","active":true,"seasonStats":null},"team":{"id":52,"abbrev":"WPG","name":"Winnipeg Jets","commonName":"Jets","colors":{"primary":"#041E42","secondary":"#004C97","accent":"#A2AAAD"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/WPG_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/WPG_dark.svg"}},"providers":{}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8483711,
+    "name": "Domenic DiVincentiis",
+    "firstName": "Domenic",
+    "lastName": "DiVincentiis",
+    "initials": "DD",
+    "teamAbbrev": "WPG",
+    "sweaterNumber": 50,
+    "positionCode": "G",
+    "positionGroup": "goalie",
+    "shootsCatches": "L",
+    "birthDate": "2004-03-04",
+    "birthCity": "Toronto",
+    "birthCountry": "CAN",
+    "heightInInches": 74,
+    "weightInPounds": 191,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/WPG/8483711.png",
+    "active": true,
+    "seasonStats": null
+  },
+  "team": {
+    "id": 52,
+    "abbrev": "WPG",
+    "name": "Winnipeg Jets",
+    "commonName": "Jets",
+    "colors": {
+      "primary": "#041E42",
+      "secondary": "#004C97",
+      "accent": "#A2AAAD"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/WPG_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/WPG_dark.svg"
+    }
+  },
+  "providers": {}
+}

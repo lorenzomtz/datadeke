@@ -1,1 +1,364 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8481827,"name":"Ben McCartney","firstName":"Ben","lastName":"McCartney","initials":"BM","teamAbbrev":"UTA","sweaterNumber":null,"positionCode":"L","positionGroup":"forward","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/UTA/8481827.png","active":true,"seasonStats":{"playerId":8481827,"teamAbbrev":"UTA","season":"20262027","gameType":2,"gamesPlayed":3,"goals":0,"assists":0,"points":0,"plusMinus":0,"penaltyMinutes":0,"powerPlayGoals":0,"shorthandedGoals":0,"gameWinningGoals":0,"overtimeGoals":0,"shots":0,"shootingPctg":0,"avgTimeOnIcePerGame":423.3333,"avgShiftsPerGame":9.6667,"faceoffWinPctg":0}},"team":{"id":68,"abbrev":"UTA","name":"Utah Mammoth","commonName":"Mammoth","colors":{"primary":"#010101","secondary":"#71C6C8","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/UTA_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/UTA_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":{"playerId":8481827,"teamAbbrev":"UTA","xg":0.02,"goals":0,"toiSeconds":1270,"attempts":1,"shotsOnGoal":0,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":0.02,"goals":0,"toiSeconds":1270,"attempts":1,"shotsOnGoal":0},"4on5":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on4":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"goalie":null,"shots":[{"shotId":30884,"gameId":2026020370,"teamAbbrev":"UTA","opponentTeamAbbrev":"ANA","period":1,"timeSeconds":520,"xg":0.01787,"distanceFeet":37,"shotDistance":37.3363094052,"onGoal":false,"goal":false,"outcome":"miss","shotType":"SLAP","situation":"5on5","strength":"5v5","emptyNet":false,"goalieInNet":true,"xCord":76,"yCord":35,"xCordAdjusted":76,"yCordAdjusted":35,"arenaAdjustedXCord":76,"arenaAdjustedYCord":35,"playerId":8481827,"goalieId":8478024,"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}}]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":{"playerId":8481827,"teamAbbrev":"UTA","xg":0.02,"goals":0,"gamesPlayed":3,"tableType":"Skater season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Ben McCartney","position":"L","toiPerGameSeconds":423,"toiSeconds":1269,"assists":0,"points":0,"shotsOnGoal":0,"goalsAboveExpected":-0.02,"powerPlayGoals":0,"hits":5,"blocks":1,"penaltyMinutes":0,"plusMinus":0,"gameLog":[{"gameId":2026020307,"gameDate":"2026-11-12","teamAbbrev":"UTA","opponentTeamAbbrev":"STL","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":0,"attempts":0,"xg":0,"plusMinus":0,"penaltyMinutes":0,"hits":1,"blocks":0,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":7,"toiSeconds":292,"faceoffPct":0},{"gameId":2026020323,"gameDate":"2026-11-14","teamAbbrev":"UTA","opponentTeamAbbrev":"SJS","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":0,"attempts":0,"xg":0,"plusMinus":0,"penaltyMinutes":0,"hits":3,"blocks":1,"giveaways":1,"takeaways":0,"powerPlayGoals":0,"shifts":12,"toiSeconds":451,"faceoffPct":0},{"gameId":2026020370,"gameDate":"2026-11-21","teamAbbrev":"UTA","opponentTeamAbbrev":"ANA","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":0,"attempts":1,"xg":0.016,"plusMinus":0,"penaltyMinutes":0,"hits":1,"blocks":0,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":10,"toiSeconds":527,"faceoffPct":0}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"goalie":null,"shots":[{"shotId":175,"gameId":2026020370,"teamAbbrev":"UTA","opponentTeamAbbrev":"ANA","playerId":8481827,"timeSeconds":520,"xg":0.0159,"distanceFeet":37.3,"xCord":76,"yCord":35,"period":1,"onGoal":false,"goal":false,"outcome":"miss","shotType":"slap","strength":"5v5","situation":"5on5","emptyNet":false,"goalieInNet":true,"tableType":"Shot-level expected goals (unblocked shots)","strengthState":"all","scoreState":"all","venue":"both","goalieId":8478024,"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}}]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8481827,
+    "name": "Ben McCartney",
+    "firstName": "Ben",
+    "lastName": "McCartney",
+    "initials": "BM",
+    "teamAbbrev": "UTA",
+    "sweaterNumber": null,
+    "positionCode": "L",
+    "positionGroup": "forward",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/UTA/8481827.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8481827,
+      "teamAbbrev": "UTA",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 3,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": 0,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 0,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 423.3333,
+      "avgShiftsPerGame": 9.6667,
+      "faceoffWinPctg": 0
+    }
+  },
+  "team": {
+    "id": 68,
+    "abbrev": "UTA",
+    "name": "Utah Mammoth",
+    "commonName": "Mammoth",
+    "colors": {
+      "primary": "#010101",
+      "secondary": "#71C6C8",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/UTA_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/UTA_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": {
+        "playerId": 8481827,
+        "teamAbbrev": "UTA",
+        "xg": 0.02,
+        "goals": 0,
+        "toiSeconds": 1270,
+        "attempts": 1,
+        "shotsOnGoal": 0,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 0.02,
+            "goals": 0,
+            "toiSeconds": 1270,
+            "attempts": 1,
+            "shotsOnGoal": 0
+          },
+          "4on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 30884,
+          "gameId": 2026020370,
+          "teamAbbrev": "UTA",
+          "opponentTeamAbbrev": "ANA",
+          "period": 1,
+          "timeSeconds": 520,
+          "xg": 0.01787,
+          "distanceFeet": 37,
+          "shotDistance": 37.3363094052,
+          "onGoal": false,
+          "goal": false,
+          "outcome": "miss",
+          "shotType": "SLAP",
+          "situation": "5on5",
+          "strength": "5v5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "xCord": 76,
+          "yCord": 35,
+          "xCordAdjusted": 76,
+          "yCordAdjusted": 35,
+          "arenaAdjustedXCord": 76,
+          "arenaAdjustedYCord": 35,
+          "playerId": 8481827,
+          "goalieId": 8478024,
+          "providerId": "moneypuck",
+          "modelVersion": "moneypuck-xg-2026-2027",
+          "syncedAt": "2026-12-24T18:41:12.226Z",
+          "attribution": {
+            "text": "xG data: MoneyPuck.com",
+            "url": "https://moneypuck.com/"
+          }
+        }
+      ]
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": {
+        "playerId": 8481827,
+        "playerName": "Ben McCartney",
+        "teamAbbrev": "UTA",
+        "xg": 0.0169,
+        "goals": 0,
+        "toiSeconds": 1270,
+        "gamesPlayed": 3,
+        "tableType": "Skaters (individual)",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "L",
+        "attempts": 1,
+        "shotsOnGoal": 0,
+        "assists": 0,
+        "points": 0,
+        "goalsAboveExpected": -0.0169,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": {
+        "playerId": 8481827,
+        "teamAbbrev": "UTA",
+        "xg": 0.02,
+        "goals": 0,
+        "gamesPlayed": 3,
+        "tableType": "Skater season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Ben McCartney",
+        "position": "L",
+        "toiPerGameSeconds": 423,
+        "toiSeconds": 1269,
+        "assists": 0,
+        "points": 0,
+        "shotsOnGoal": 0,
+        "goalsAboveExpected": -0.02,
+        "powerPlayGoals": 0,
+        "hits": 5,
+        "blocks": 1,
+        "penaltyMinutes": 0,
+        "plusMinus": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020307,
+            "gameDate": "2026-11-12",
+            "teamAbbrev": "UTA",
+            "opponentTeamAbbrev": "STL",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 0,
+            "attempts": 0,
+            "xg": 0,
+            "plusMinus": 0,
+            "penaltyMinutes": 0,
+            "hits": 1,
+            "blocks": 0,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 7,
+            "toiSeconds": 292,
+            "faceoffPct": 0
+          },
+          {
+            "gameId": 2026020323,
+            "gameDate": "2026-11-14",
+            "teamAbbrev": "UTA",
+            "opponentTeamAbbrev": "SJS",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 0,
+            "attempts": 0,
+            "xg": 0,
+            "plusMinus": 0,
+            "penaltyMinutes": 0,
+            "hits": 3,
+            "blocks": 1,
+            "giveaways": 1,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 12,
+            "toiSeconds": 451,
+            "faceoffPct": 0
+          },
+          {
+            "gameId": 2026020370,
+            "gameDate": "2026-11-21",
+            "teamAbbrev": "UTA",
+            "opponentTeamAbbrev": "ANA",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 0,
+            "attempts": 1,
+            "xg": 0.016,
+            "plusMinus": 0,
+            "penaltyMinutes": 0,
+            "hits": 1,
+            "blocks": 0,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 10,
+            "toiSeconds": 527,
+            "faceoffPct": 0
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 175,
+          "gameId": 2026020370,
+          "teamAbbrev": "UTA",
+          "opponentTeamAbbrev": "ANA",
+          "playerId": 8481827,
+          "timeSeconds": 520,
+          "xg": 0.0159,
+          "distanceFeet": 37.3,
+          "xCord": 76,
+          "yCord": 35,
+          "period": 1,
+          "onGoal": false,
+          "goal": false,
+          "outcome": "miss",
+          "shotType": "slap",
+          "strength": "5v5",
+          "situation": "5on5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "tableType": "Shot-level expected goals (unblocked shots)",
+          "strengthState": "all",
+          "scoreState": "all",
+          "venue": "both",
+          "goalieId": 8478024,
+          "providerId": "pucknightly",
+          "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+          "syncedAt": "2026-12-24T18:41:23.191Z",
+          "attribution": {
+            "text": "Source: Puck Nightly (pucknightly.com)",
+            "url": "https://pucknightly.com/"
+          }
+        }
+      ]
+    }
+  }
+}

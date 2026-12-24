@@ -46,7 +46,9 @@ describe('App shell and routing', () => {
     ).toBe('Anaheim Ducks');
     expect(document.querySelector('[data-slot="team-switcher"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="model-selector"]')).not.toBeNull();
-    await waitFor(() => expect(screen.getByText('Snapshot · 2026-12-23')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(`Snapshot · ${leagueJson.snapshotDate}`)).toBeTruthy(),
+    );
     expect(document.title).toBe('Overview · DataDeke');
 
     const teamButton = await screen.findByRole('button', {
@@ -197,7 +199,9 @@ describe('App shell and routing', () => {
       const bar = screen.getByRole('region', { name: 'Selected team context' });
       expect(within(bar).getByText('Anaheim Ducks')).not.toBeNull();
       expect(within(bar).getByText(/18-18-3 · 39 pts/)).not.toBeNull();
-      expect(within(bar).getByText(/League snapshot 2026-12-23/)).not.toBeNull();
+      expect(
+        within(bar).getByText(new RegExp(`League snapshot ${leagueJson.snapshotDate}`)),
+      ).not.toBeNull();
     }
 
     for (const hash of ['#/standings', '#/models']) {

@@ -1,1 +1,43 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8477406,"name":"Mattias Janmark","firstName":"Mattias","lastName":"Janmark","initials":"MJ","teamAbbrev":"EDM","sweaterNumber":13,"positionCode":"C","positionGroup":"forward","shootsCatches":"L","birthDate":"1992-12-08","birthCity":"Danderyd","birthCountry":"SWE","heightInInches":73,"weightInPounds":205,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/EDM/8477406.png","active":true,"seasonStats":null},"team":{"id":22,"abbrev":"EDM","name":"Edmonton Oilers","commonName":"Oilers","colors":{"primary":"#FF4C00","secondary":"#041E42","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/EDM_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg"}},"providers":{}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8477406,
+    "name": "Mattias Janmark",
+    "firstName": "Mattias",
+    "lastName": "Janmark",
+    "initials": "MJ",
+    "teamAbbrev": "EDM",
+    "sweaterNumber": 13,
+    "positionCode": "C",
+    "positionGroup": "forward",
+    "shootsCatches": "L",
+    "birthDate": "1992-12-08",
+    "birthCity": "Danderyd",
+    "birthCountry": "SWE",
+    "heightInInches": 73,
+    "weightInPounds": 205,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/EDM/8477406.png",
+    "active": true,
+    "seasonStats": null
+  },
+  "team": {
+    "id": 22,
+    "abbrev": "EDM",
+    "name": "Edmonton Oilers",
+    "commonName": "Oilers",
+    "colors": {
+      "primary": "#FF4C00",
+      "secondary": "#041E42",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg"
+    }
+  },
+  "providers": {}
+}

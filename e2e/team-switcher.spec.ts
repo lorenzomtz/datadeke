@@ -22,7 +22,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByRole('group', { name: 'Eastern · Atlantic' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Western · Pacific' })).toBeVisible();
     const panel = page.locator('.team-switcher__panel');
-    await expect(panel.getByText('League snapshot 2026-12-23')).toBeVisible();
+    await expect(panel.getByText('League snapshot 2026-12-24')).toBeVisible();
     await expect(panel.getByText(/xG share derived from xG data: MoneyPuck\.com/)).toBeVisible();
     await expect(
       page.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share 51%/ }),
@@ -69,7 +69,7 @@ test('selects a team by search, updates team context, and persists across routes
   const overviewBar = page.getByRole('region', { name: 'Selected team context' });
   await expect(overviewBar).toContainText('Edmonton Oilers');
   await expect(overviewBar).toContainText('27-8-4 · 58 pts');
-  await expect(overviewBar).toContainText('League snapshot 2026-12-23');
+  await expect(overviewBar).toContainText('League snapshot 2026-12-24');
   await expectNoDocumentOverflow(page);
 
   await page.reload();

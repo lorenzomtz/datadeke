@@ -1,1 +1,408 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8482674,"name":"Tyler Boucher","firstName":"Tyler","lastName":"Boucher","initials":"TB","teamAbbrev":"OTT","sweaterNumber":null,"positionCode":"R","positionGroup":"forward","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/OTT/8482674.png","active":true,"seasonStats":{"playerId":8482674,"teamAbbrev":"OTT","season":"20262027","gameType":2,"gamesPlayed":2,"goals":1,"assists":0,"points":1,"plusMinus":0,"penaltyMinutes":0,"powerPlayGoals":0,"shorthandedGoals":0,"gameWinningGoals":1,"overtimeGoals":0,"shots":2,"shootingPctg":0.5,"avgTimeOnIcePerGame":380.5,"avgShiftsPerGame":9,"faceoffWinPctg":0}},"team":{"id":9,"abbrev":"OTT","name":"Ottawa Senators","commonName":"Senators","colors":{"primary":"#C52032","secondary":"#000000","accent":"#C69214"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/OTT_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/OTT_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":{"playerId":8482674,"teamAbbrev":"OTT","xg":0.15,"goals":1,"toiSeconds":761,"attempts":2,"shotsOnGoal":2,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":0.15,"goals":1,"toiSeconds":761,"attempts":2,"shotsOnGoal":2},"4on5":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on4":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"goalie":null,"shots":[{"shotId":28136,"gameId":2026020341,"teamAbbrev":"OTT","opponentTeamAbbrev":"WPG","period":2,"timeSeconds":1444,"xg":0.12724,"distanceFeet":22,"shotDistance":21.6333076528,"onGoal":true,"goal":true,"outcome":"goal","shotType":"WRIST","situation":"5on5","strength":"5v5","emptyNet":false,"goalieInNet":true,"xCord":-71,"yCord":-12,"xCordAdjusted":71,"yCordAdjusted":12,"arenaAdjustedXCord":-71,"arenaAdjustedYCord":-12,"playerId":8482674,"goalieId":8479973,"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},{"shotId":29067,"gameId":2026020348,"teamAbbrev":"OTT","opponentTeamAbbrev":"PHI","period":2,"timeSeconds":1464,"xg":0.02298,"distanceFeet":38,"shotDistance":38.4187454246,"onGoal":true,"goal":false,"outcome":"shot-on-goal","shotType":"WRIST","situation":"5on5","strength":"5v5","emptyNet":false,"goalieInNet":true,"xCord":-59,"yCord":24,"xCordAdjusted":59,"yCordAdjusted":-24,"arenaAdjustedXCord":-59,"arenaAdjustedYCord":24,"playerId":8482674,"goalieId":8479361,"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}}]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":{"playerId":8482674,"teamAbbrev":"OTT","xg":0.13,"goals":1,"gamesPlayed":2,"tableType":"Skater season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Tyler Boucher","position":"R","toiPerGameSeconds":380,"toiSeconds":760,"assists":0,"points":1,"shotsOnGoal":2,"goalsAboveExpected":0.87,"powerPlayGoals":0,"hits":3,"blocks":2,"penaltyMinutes":0,"plusMinus":0,"gameLog":[{"gameId":2026020341,"gameDate":"2026-11-17","teamAbbrev":"OTT","opponentTeamAbbrev":"WPG","home":false,"goals":1,"assists":0,"points":1,"shotsOnGoal":1,"attempts":1,"xg":0.097,"plusMinus":1,"penaltyMinutes":0,"hits":1,"blocks":2,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":8,"toiSeconds":373,"faceoffPct":0},{"gameId":2026020348,"gameDate":"2026-11-19","teamAbbrev":"OTT","opponentTeamAbbrev":"PHI","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":1,"attempts":1,"xg":0.034,"plusMinus":-1,"penaltyMinutes":0,"hits":2,"blocks":0,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":10,"toiSeconds":388,"faceoffPct":0}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"goalie":null,"shots":[{"shotId":478,"gameId":2026020341,"teamAbbrev":"OTT","opponentTeamAbbrev":"WPG","playerId":8482674,"timeSeconds":1444,"xg":0.0968,"distanceFeet":21.6,"xCord":71,"yCord":12,"period":2,"onGoal":true,"goal":true,"outcome":"goal","shotType":"wrist","strength":"5v5","situation":"5on5","emptyNet":false,"goalieInNet":true,"tableType":"Shot-level expected goals (unblocked shots)","strengthState":"all","scoreState":"all","venue":"both","goalieId":8479973,"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},{"shotId":556,"gameId":2026020348,"teamAbbrev":"OTT","opponentTeamAbbrev":"PHI","playerId":8482674,"timeSeconds":1464,"xg":0.0339,"distanceFeet":38.4,"xCord":59,"yCord":-24,"period":2,"onGoal":true,"goal":false,"outcome":"shot-on-goal","shotType":"wrist","strength":"5v5","situation":"5on5","emptyNet":false,"goalieInNet":true,"tableType":"Shot-level expected goals (unblocked shots)","strengthState":"all","scoreState":"all","venue":"both","goalieId":8479361,"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}}]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8482674,
+    "name": "Tyler Boucher",
+    "firstName": "Tyler",
+    "lastName": "Boucher",
+    "initials": "TB",
+    "teamAbbrev": "OTT",
+    "sweaterNumber": null,
+    "positionCode": "R",
+    "positionGroup": "forward",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/OTT/8482674.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8482674,
+      "teamAbbrev": "OTT",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 2,
+      "goals": 1,
+      "assists": 0,
+      "points": 1,
+      "plusMinus": 0,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 1,
+      "overtimeGoals": 0,
+      "shots": 2,
+      "shootingPctg": 0.5,
+      "avgTimeOnIcePerGame": 380.5,
+      "avgShiftsPerGame": 9,
+      "faceoffWinPctg": 0
+    }
+  },
+  "team": {
+    "id": 9,
+    "abbrev": "OTT",
+    "name": "Ottawa Senators",
+    "commonName": "Senators",
+    "colors": {
+      "primary": "#C52032",
+      "secondary": "#000000",
+      "accent": "#C69214"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/OTT_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/OTT_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": {
+        "playerId": 8482674,
+        "teamAbbrev": "OTT",
+        "xg": 0.15,
+        "goals": 1,
+        "toiSeconds": 761,
+        "attempts": 2,
+        "shotsOnGoal": 2,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 0.15,
+            "goals": 1,
+            "toiSeconds": 761,
+            "attempts": 2,
+            "shotsOnGoal": 2
+          },
+          "4on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 28136,
+          "gameId": 2026020341,
+          "teamAbbrev": "OTT",
+          "opponentTeamAbbrev": "WPG",
+          "period": 2,
+          "timeSeconds": 1444,
+          "xg": 0.12724,
+          "distanceFeet": 22,
+          "shotDistance": 21.6333076528,
+          "onGoal": true,
+          "goal": true,
+          "outcome": "goal",
+          "shotType": "WRIST",
+          "situation": "5on5",
+          "strength": "5v5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "xCord": -71,
+          "yCord": -12,
+          "xCordAdjusted": 71,
+          "yCordAdjusted": 12,
+          "arenaAdjustedXCord": -71,
+          "arenaAdjustedYCord": -12,
+          "playerId": 8482674,
+          "goalieId": 8479973,
+          "providerId": "moneypuck",
+          "modelVersion": "moneypuck-xg-2026-2027",
+          "syncedAt": "2026-12-24T18:41:12.226Z",
+          "attribution": {
+            "text": "xG data: MoneyPuck.com",
+            "url": "https://moneypuck.com/"
+          }
+        },
+        {
+          "shotId": 29067,
+          "gameId": 2026020348,
+          "teamAbbrev": "OTT",
+          "opponentTeamAbbrev": "PHI",
+          "period": 2,
+          "timeSeconds": 1464,
+          "xg": 0.02298,
+          "distanceFeet": 38,
+          "shotDistance": 38.4187454246,
+          "onGoal": true,
+          "goal": false,
+          "outcome": "shot-on-goal",
+          "shotType": "WRIST",
+          "situation": "5on5",
+          "strength": "5v5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "xCord": -59,
+          "yCord": 24,
+          "xCordAdjusted": 59,
+          "yCordAdjusted": -24,
+          "arenaAdjustedXCord": -59,
+          "arenaAdjustedYCord": 24,
+          "playerId": 8482674,
+          "goalieId": 8479361,
+          "providerId": "moneypuck",
+          "modelVersion": "moneypuck-xg-2026-2027",
+          "syncedAt": "2026-12-24T18:41:12.226Z",
+          "attribution": {
+            "text": "xG data: MoneyPuck.com",
+            "url": "https://moneypuck.com/"
+          }
+        }
+      ]
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": {
+        "playerId": 8482674,
+        "playerName": "Tyler Boucher",
+        "teamAbbrev": "OTT",
+        "xg": 0.1862,
+        "goals": 1,
+        "toiSeconds": 761,
+        "gamesPlayed": 2,
+        "tableType": "Skaters (individual)",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "R",
+        "attempts": 2,
+        "shotsOnGoal": 2,
+        "assists": 0,
+        "points": 1,
+        "goalsAboveExpected": 0.8138,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": {
+        "playerId": 8482674,
+        "teamAbbrev": "OTT",
+        "xg": 0.13,
+        "goals": 1,
+        "gamesPlayed": 2,
+        "tableType": "Skater season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Tyler Boucher",
+        "position": "R",
+        "toiPerGameSeconds": 380,
+        "toiSeconds": 760,
+        "assists": 0,
+        "points": 1,
+        "shotsOnGoal": 2,
+        "goalsAboveExpected": 0.87,
+        "powerPlayGoals": 0,
+        "hits": 3,
+        "blocks": 2,
+        "penaltyMinutes": 0,
+        "plusMinus": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020341,
+            "gameDate": "2026-11-17",
+            "teamAbbrev": "OTT",
+            "opponentTeamAbbrev": "WPG",
+            "home": false,
+            "goals": 1,
+            "assists": 0,
+            "points": 1,
+            "shotsOnGoal": 1,
+            "attempts": 1,
+            "xg": 0.097,
+            "plusMinus": 1,
+            "penaltyMinutes": 0,
+            "hits": 1,
+            "blocks": 2,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 8,
+            "toiSeconds": 373,
+            "faceoffPct": 0
+          },
+          {
+            "gameId": 2026020348,
+            "gameDate": "2026-11-19",
+            "teamAbbrev": "OTT",
+            "opponentTeamAbbrev": "PHI",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 1,
+            "attempts": 1,
+            "xg": 0.034,
+            "plusMinus": -1,
+            "penaltyMinutes": 0,
+            "hits": 2,
+            "blocks": 0,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 10,
+            "toiSeconds": 388,
+            "faceoffPct": 0
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 478,
+          "gameId": 2026020341,
+          "teamAbbrev": "OTT",
+          "opponentTeamAbbrev": "WPG",
+          "playerId": 8482674,
+          "timeSeconds": 1444,
+          "xg": 0.0968,
+          "distanceFeet": 21.6,
+          "xCord": 71,
+          "yCord": 12,
+          "period": 2,
+          "onGoal": true,
+          "goal": true,
+          "outcome": "goal",
+          "shotType": "wrist",
+          "strength": "5v5",
+          "situation": "5on5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "tableType": "Shot-level expected goals (unblocked shots)",
+          "strengthState": "all",
+          "scoreState": "all",
+          "venue": "both",
+          "goalieId": 8479973,
+          "providerId": "pucknightly",
+          "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+          "syncedAt": "2026-12-24T18:41:23.191Z",
+          "attribution": {
+            "text": "Source: Puck Nightly (pucknightly.com)",
+            "url": "https://pucknightly.com/"
+          }
+        },
+        {
+          "shotId": 556,
+          "gameId": 2026020348,
+          "teamAbbrev": "OTT",
+          "opponentTeamAbbrev": "PHI",
+          "playerId": 8482674,
+          "timeSeconds": 1464,
+          "xg": 0.0339,
+          "distanceFeet": 38.4,
+          "xCord": 59,
+          "yCord": -24,
+          "period": 2,
+          "onGoal": true,
+          "goal": false,
+          "outcome": "shot-on-goal",
+          "shotType": "wrist",
+          "strength": "5v5",
+          "situation": "5on5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "tableType": "Shot-level expected goals (unblocked shots)",
+          "strengthState": "all",
+          "scoreState": "all",
+          "venue": "both",
+          "goalieId": 8479361,
+          "providerId": "pucknightly",
+          "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+          "syncedAt": "2026-12-24T18:41:23.191Z",
+          "attribution": {
+            "text": "Source: Puck Nightly (pucknightly.com)",
+            "url": "https://pucknightly.com/"
+          }
+        }
+      ]
+    }
+  }
+}

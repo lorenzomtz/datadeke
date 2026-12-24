@@ -1,1 +1,249 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8480879,"name":"Jacob Bernard-Docker","firstName":"Jacob","lastName":"Bernard-Docker","initials":"JB","teamAbbrev":"DET","sweaterNumber":null,"positionCode":"D","positionGroup":"defense","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/DET/8480879.png","active":true,"seasonStats":{"playerId":8480879,"teamAbbrev":"DET","season":"20262027","gameType":2,"gamesPlayed":1,"goals":0,"assists":0,"points":0,"plusMinus":1,"penaltyMinutes":0,"powerPlayGoals":0,"shorthandedGoals":0,"gameWinningGoals":0,"overtimeGoals":0,"shots":0,"shootingPctg":0,"avgTimeOnIcePerGame":785,"avgShiftsPerGame":18,"faceoffWinPctg":0}},"team":{"id":17,"abbrev":"DET","name":"Detroit Red Wings","commonName":"Red Wings","colors":{"primary":"#CE1126","secondary":"#FFFFFF","accent":"#000000"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/DET_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/DET_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":{"playerId":8480879,"teamAbbrev":"DET","xg":0,"goals":0,"toiSeconds":785,"attempts":2,"shotsOnGoal":0,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":0,"goals":0,"toiSeconds":775,"attempts":2,"shotsOnGoal":0},"4on5":{"xg":0,"goals":0,"toiSeconds":10,"attempts":0,"shotsOnGoal":0},"5on4":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"goalie":null,"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":{"playerId":8480879,"teamAbbrev":"DET","xg":0,"goals":0,"gamesPlayed":1,"tableType":"Skater season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Jacob Bernard-Docker","position":"D","toiPerGameSeconds":785,"toiSeconds":785,"assists":0,"points":0,"shotsOnGoal":0,"goalsAboveExpected":0,"powerPlayGoals":0,"hits":0,"blocks":1,"penaltyMinutes":0,"plusMinus":1,"gameLog":[{"gameId":2026020344,"gameDate":"2026-11-18","teamAbbrev":"DET","opponentTeamAbbrev":"BOS","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":0,"attempts":0,"xg":0,"plusMinus":1,"penaltyMinutes":0,"hits":0,"blocks":1,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":18,"toiSeconds":785,"faceoffPct":0}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"goalie":null,"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8480879,
+    "name": "Jacob Bernard-Docker",
+    "firstName": "Jacob",
+    "lastName": "Bernard-Docker",
+    "initials": "JB",
+    "teamAbbrev": "DET",
+    "sweaterNumber": null,
+    "positionCode": "D",
+    "positionGroup": "defense",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/DET/8480879.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8480879,
+      "teamAbbrev": "DET",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 1,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": 1,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 0,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 785,
+      "avgShiftsPerGame": 18,
+      "faceoffWinPctg": 0
+    }
+  },
+  "team": {
+    "id": 17,
+    "abbrev": "DET",
+    "name": "Detroit Red Wings",
+    "commonName": "Red Wings",
+    "colors": {
+      "primary": "#CE1126",
+      "secondary": "#FFFFFF",
+      "accent": "#000000"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/DET_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/DET_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": {
+        "playerId": 8480879,
+        "teamAbbrev": "DET",
+        "xg": 0,
+        "goals": 0,
+        "toiSeconds": 785,
+        "attempts": 2,
+        "shotsOnGoal": 0,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 775,
+            "attempts": 2,
+            "shotsOnGoal": 0
+          },
+          "4on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 10,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": {
+        "playerId": 8480879,
+        "playerName": "Jacob Bernard-Docker",
+        "teamAbbrev": "DET",
+        "xg": 0,
+        "goals": 0,
+        "toiSeconds": 785,
+        "gamesPlayed": 1,
+        "tableType": "Skaters (individual)",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "D",
+        "attempts": 2,
+        "shotsOnGoal": 0,
+        "assists": 0,
+        "points": 0,
+        "goalsAboveExpected": 0,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": {
+        "playerId": 8480879,
+        "teamAbbrev": "DET",
+        "xg": 0,
+        "goals": 0,
+        "gamesPlayed": 1,
+        "tableType": "Skater season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Jacob Bernard-Docker",
+        "position": "D",
+        "toiPerGameSeconds": 785,
+        "toiSeconds": 785,
+        "assists": 0,
+        "points": 0,
+        "shotsOnGoal": 0,
+        "goalsAboveExpected": 0,
+        "powerPlayGoals": 0,
+        "hits": 0,
+        "blocks": 1,
+        "penaltyMinutes": 0,
+        "plusMinus": 1,
+        "gameLog": [
+          {
+            "gameId": 2026020344,
+            "gameDate": "2026-11-18",
+            "teamAbbrev": "DET",
+            "opponentTeamAbbrev": "BOS",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 0,
+            "attempts": 0,
+            "xg": 0,
+            "plusMinus": 1,
+            "penaltyMinutes": 0,
+            "hits": 0,
+            "blocks": 1,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 18,
+            "toiSeconds": 785,
+            "faceoffPct": 0
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    }
+  }
+}

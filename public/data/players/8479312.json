@@ -1,1 +1,310 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8479312,"name":"Alex Lyon","firstName":"Alex","lastName":"Lyon","initials":"AL","teamAbbrev":"BUF","sweaterNumber":34,"positionCode":"G","positionGroup":"goalie","shootsCatches":"L","birthDate":"1992-12-09","birthCity":"Baudette","birthCountry":"USA","heightInInches":73,"weightInPounds":199,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/BUF/8479312.png","active":true,"seasonStats":{"playerId":8479312,"teamAbbrev":"BUF","season":"20262027","gameType":2,"gamesPlayed":5,"gamesStarted":4,"wins":0,"losses":3,"overtimeLosses":1,"goalsAgainstAverage":3.099631,"savePercentage":0.897059,"shotsAgainst":136,"saves":122,"goalsAgainst":14,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":16260}},"team":{"id":7,"abbrev":"BUF","name":"Buffalo Sabres","commonName":"Sabres","colors":{"primary":"#003087","secondary":"#FFB81C","accent":"#C8102E"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/BUF_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/BUF_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8479312,"teamAbbrev":"BUF","xg":12.5,"goals":14,"toiSeconds":16260,"attempts":243,"shotsOnGoal":136,"situations":{"other":{"xg":0.93,"goals":2,"toiSeconds":501,"attempts":10,"shotsOnGoal":7},"5on5":{"xg":8.23,"goals":9,"toiSeconds":13223,"attempts":181,"shotsOnGoal":105},"4on5":{"xg":2.99,"goals":2,"toiSeconds":1282,"attempts":48,"shotsOnGoal":22},"5on4":{"xg":0.34,"goals":1,"toiSeconds":1254,"attempts":4,"shotsOnGoal":2}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8479312,"teamAbbrev":"BUF","xg":13.3,"xgAgainst":13.3,"goals":14,"shotsOnGoal":136,"gamesPlayed":5,"gsax":-0.7,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Alex Lyon","position":"G","saves":122,"savePct":0.8971,"wins":0,"gameLog":[{"gameId":2026020305,"gameDate":"2026-11-12","teamAbbrev":"BUF","opponentTeamAbbrev":"CHI","home":false,"started":true,"decision":"O","toiSeconds":3761,"shotsAgainst":25,"saves":22,"goalsAgainst":3,"savePct":0.88,"unblockedShotsFaced":31,"xgAgainst":2.495,"gsax":-0.505},{"gameId":2026020322,"gameDate":"2026-11-14","teamAbbrev":"BUF","opponentTeamAbbrev":"DAL","home":false,"started":true,"decision":"L","toiSeconds":3499,"shotsAgainst":30,"saves":28,"goalsAgainst":2,"savePct":0.9333,"unblockedShotsFaced":40,"xgAgainst":3.42,"gsax":1.42},{"gameId":2026020337,"gameDate":"2026-11-17","teamAbbrev":"BUF","opponentTeamAbbrev":"PHI","home":false,"started":true,"decision":"L","toiSeconds":3467,"shotsAgainst":33,"saves":29,"goalsAgainst":4,"savePct":0.8788,"unblockedShotsFaced":44,"xgAgainst":3.35,"gsax":-0.65},{"gameId":2026020361,"gameDate":"2026-11-21","teamAbbrev":"BUF","opponentTeamAbbrev":"FLA","home":false,"started":true,"decision":"L","toiSeconds":3457,"shotsAgainst":30,"saves":26,"goalsAgainst":4,"savePct":0.8667,"unblockedShotsFaced":48,"xgAgainst":2.971,"gsax":-1.029},{"gameId":2026020413,"gameDate":"2026-11-27","teamAbbrev":"BUF","opponentTeamAbbrev":"PIT","home":true,"started":false,"decision":null,"toiSeconds":2076,"shotsAgainst":18,"saves":17,"goalsAgainst":1,"savePct":0.9444,"unblockedShotsFaced":20,"xgAgainst":1.067,"gsax":0.067}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8479312,
+    "name": "Alex Lyon",
+    "firstName": "Alex",
+    "lastName": "Lyon",
+    "initials": "AL",
+    "teamAbbrev": "BUF",
+    "sweaterNumber": 34,
+    "positionCode": "G",
+    "positionGroup": "goalie",
+    "shootsCatches": "L",
+    "birthDate": "1992-12-09",
+    "birthCity": "Baudette",
+    "birthCountry": "USA",
+    "heightInInches": 73,
+    "weightInPounds": 199,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/BUF/8479312.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8479312,
+      "teamAbbrev": "BUF",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 5,
+      "gamesStarted": 4,
+      "wins": 0,
+      "losses": 3,
+      "overtimeLosses": 1,
+      "goalsAgainstAverage": 3.099631,
+      "savePercentage": 0.897059,
+      "shotsAgainst": 136,
+      "saves": 122,
+      "goalsAgainst": 14,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 16260
+    }
+  },
+  "team": {
+    "id": 7,
+    "abbrev": "BUF",
+    "name": "Buffalo Sabres",
+    "commonName": "Sabres",
+    "colors": {
+      "primary": "#003087",
+      "secondary": "#FFB81C",
+      "accent": "#C8102E"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/BUF_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/BUF_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8479312,
+        "teamAbbrev": "BUF",
+        "xg": 12.5,
+        "goals": 14,
+        "toiSeconds": 16260,
+        "attempts": 243,
+        "shotsOnGoal": 136,
+        "situations": {
+          "other": {
+            "xg": 0.93,
+            "goals": 2,
+            "toiSeconds": 501,
+            "attempts": 10,
+            "shotsOnGoal": 7
+          },
+          "5on5": {
+            "xg": 8.23,
+            "goals": 9,
+            "toiSeconds": 13223,
+            "attempts": 181,
+            "shotsOnGoal": 105
+          },
+          "4on5": {
+            "xg": 2.99,
+            "goals": 2,
+            "toiSeconds": 1282,
+            "attempts": 48,
+            "shotsOnGoal": 22
+          },
+          "5on4": {
+            "xg": 0.34,
+            "goals": 1,
+            "toiSeconds": 1254,
+            "attempts": 4,
+            "shotsOnGoal": 2
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8479312,
+        "playerName": "Alex Lyon",
+        "teamAbbrev": "BUF",
+        "xg": 12.0711,
+        "xgAgainst": 12.0711,
+        "goals": 14,
+        "toiSeconds": 16260,
+        "gamesPlayed": 5,
+        "attempts": 136,
+        "shotsOnGoal": 136,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": -1.9289,
+        "goalsSavedAboveAverage": 0.7098,
+        "saves": 122,
+        "savePct": 89.7059,
+        "goalsAgainstAverage": 3.0996,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8479312,
+        "teamAbbrev": "BUF",
+        "xg": 13.3,
+        "xgAgainst": 13.3,
+        "goals": 14,
+        "shotsOnGoal": 136,
+        "gamesPlayed": 5,
+        "gsax": -0.7,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Alex Lyon",
+        "position": "G",
+        "saves": 122,
+        "savePct": 0.8971,
+        "wins": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020305,
+            "gameDate": "2026-11-12",
+            "teamAbbrev": "BUF",
+            "opponentTeamAbbrev": "CHI",
+            "home": false,
+            "started": true,
+            "decision": "O",
+            "toiSeconds": 3761,
+            "shotsAgainst": 25,
+            "saves": 22,
+            "goalsAgainst": 3,
+            "savePct": 0.88,
+            "unblockedShotsFaced": 31,
+            "xgAgainst": 2.495,
+            "gsax": -0.505
+          },
+          {
+            "gameId": 2026020322,
+            "gameDate": "2026-11-14",
+            "teamAbbrev": "BUF",
+            "opponentTeamAbbrev": "DAL",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3499,
+            "shotsAgainst": 30,
+            "saves": 28,
+            "goalsAgainst": 2,
+            "savePct": 0.9333,
+            "unblockedShotsFaced": 40,
+            "xgAgainst": 3.42,
+            "gsax": 1.42
+          },
+          {
+            "gameId": 2026020337,
+            "gameDate": "2026-11-17",
+            "teamAbbrev": "BUF",
+            "opponentTeamAbbrev": "PHI",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3467,
+            "shotsAgainst": 33,
+            "saves": 29,
+            "goalsAgainst": 4,
+            "savePct": 0.8788,
+            "unblockedShotsFaced": 44,
+            "xgAgainst": 3.35,
+            "gsax": -0.65
+          },
+          {
+            "gameId": 2026020361,
+            "gameDate": "2026-11-21",
+            "teamAbbrev": "BUF",
+            "opponentTeamAbbrev": "FLA",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3457,
+            "shotsAgainst": 30,
+            "saves": 26,
+            "goalsAgainst": 4,
+            "savePct": 0.8667,
+            "unblockedShotsFaced": 48,
+            "xgAgainst": 2.971,
+            "gsax": -1.029
+          },
+          {
+            "gameId": 2026020413,
+            "gameDate": "2026-11-27",
+            "teamAbbrev": "BUF",
+            "opponentTeamAbbrev": "PIT",
+            "home": true,
+            "started": false,
+            "decision": null,
+            "toiSeconds": 2076,
+            "shotsAgainst": 18,
+            "saves": 17,
+            "goalsAgainst": 1,
+            "savePct": 0.9444,
+            "unblockedShotsFaced": 20,
+            "xgAgainst": 1.067,
+            "gsax": 0.067
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

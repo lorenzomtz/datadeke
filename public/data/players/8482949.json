@@ -1,1 +1,242 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8482949,"name":"Arsenii Sergeev","firstName":"Arsenii","lastName":"Sergeev","initials":"AS","teamAbbrev":"CGY","sweaterNumber":null,"positionCode":null,"positionGroup":"goalie","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/CGY/8482949.png","active":true,"seasonStats":{"playerId":8482949,"teamAbbrev":"CGY","season":"20262027","gameType":2,"gamesPlayed":1,"gamesStarted":1,"wins":0,"losses":1,"overtimeLosses":0,"goalsAgainstAverage":5,"savePercentage":0.852941,"shotsAgainst":34,"saves":29,"goalsAgainst":5,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":3600}},"team":{"id":20,"abbrev":"CGY","name":"Calgary Flames","commonName":"Flames","colors":{"primary":"#C8102E","secondary":"#F1BE48","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/CGY_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/CGY_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8482949,"teamAbbrev":"CGY","xg":4.14,"goals":5,"toiSeconds":3600,"attempts":58,"shotsOnGoal":34,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":3.09,"goals":4,"toiSeconds":3258,"attempts":48,"shotsOnGoal":27},"4on5":{"xg":1.05,"goals":1,"toiSeconds":342,"attempts":10,"shotsOnGoal":7},"5on4":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8482949,"teamAbbrev":"CGY","xg":3.8,"xgAgainst":3.8,"goals":5,"shotsOnGoal":34,"gamesPlayed":1,"gsax":-1.2,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Arsenii Sergeev","position":"G","saves":29,"savePct":0.8529,"wins":0,"gameLog":[{"gameId":2026020226,"gameDate":"2026-10-31","teamAbbrev":"CGY","opponentTeamAbbrev":"COL","home":false,"started":true,"decision":"L","toiSeconds":3600,"shotsAgainst":34,"saves":29,"goalsAgainst":5,"savePct":0.8529,"unblockedShotsFaced":45,"xgAgainst":3.801,"gsax":-1.199}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8482949,
+    "name": "Arsenii Sergeev",
+    "firstName": "Arsenii",
+    "lastName": "Sergeev",
+    "initials": "AS",
+    "teamAbbrev": "CGY",
+    "sweaterNumber": null,
+    "positionCode": null,
+    "positionGroup": "goalie",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/CGY/8482949.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8482949,
+      "teamAbbrev": "CGY",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 1,
+      "gamesStarted": 1,
+      "wins": 0,
+      "losses": 1,
+      "overtimeLosses": 0,
+      "goalsAgainstAverage": 5,
+      "savePercentage": 0.852941,
+      "shotsAgainst": 34,
+      "saves": 29,
+      "goalsAgainst": 5,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 3600
+    }
+  },
+  "team": {
+    "id": 20,
+    "abbrev": "CGY",
+    "name": "Calgary Flames",
+    "commonName": "Flames",
+    "colors": {
+      "primary": "#C8102E",
+      "secondary": "#F1BE48",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/CGY_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/CGY_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8482949,
+        "teamAbbrev": "CGY",
+        "xg": 4.14,
+        "goals": 5,
+        "toiSeconds": 3600,
+        "attempts": 58,
+        "shotsOnGoal": 34,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 3.09,
+            "goals": 4,
+            "toiSeconds": 3258,
+            "attempts": 48,
+            "shotsOnGoal": 27
+          },
+          "4on5": {
+            "xg": 1.05,
+            "goals": 1,
+            "toiSeconds": 342,
+            "attempts": 10,
+            "shotsOnGoal": 7
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8482949,
+        "playerName": "Arsenii Sergeev",
+        "teamAbbrev": "CGY",
+        "xg": 4.1438,
+        "xgAgainst": 4.1438,
+        "goals": 5,
+        "toiSeconds": 3600,
+        "gamesPlayed": 1,
+        "attempts": 34,
+        "shotsOnGoal": 34,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": -0.8562,
+        "goalsSavedAboveAverage": -1.3226,
+        "saves": 29,
+        "savePct": 85.2941,
+        "goalsAgainstAverage": 5,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8482949,
+        "teamAbbrev": "CGY",
+        "xg": 3.8,
+        "xgAgainst": 3.8,
+        "goals": 5,
+        "shotsOnGoal": 34,
+        "gamesPlayed": 1,
+        "gsax": -1.2,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Arsenii Sergeev",
+        "position": "G",
+        "saves": 29,
+        "savePct": 0.8529,
+        "wins": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020226,
+            "gameDate": "2026-10-31",
+            "teamAbbrev": "CGY",
+            "opponentTeamAbbrev": "COL",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3600,
+            "shotsAgainst": 34,
+            "saves": 29,
+            "goalsAgainst": 5,
+            "savePct": 0.8529,
+            "unblockedShotsFaced": 45,
+            "xgAgainst": 3.801,
+            "gsax": -1.199
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

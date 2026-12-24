@@ -1,1 +1,259 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8477035,"name":"Matt Tomkins","firstName":"Matt","lastName":"Tomkins","initials":"MT","teamAbbrev":"EDM","sweaterNumber":null,"positionCode":null,"positionGroup":"goalie","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/EDM/8477035.png","active":true,"seasonStats":{"playerId":8477035,"teamAbbrev":"EDM","season":"20262027","gameType":2,"gamesPlayed":2,"gamesStarted":2,"wins":1,"losses":1,"overtimeLosses":0,"goalsAgainstAverage":3.091456,"savePercentage":0.88,"shotsAgainst":50,"saves":44,"goalsAgainst":6,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":6987}},"team":{"id":22,"abbrev":"EDM","name":"Edmonton Oilers","commonName":"Oilers","colors":{"primary":"#FF4C00","secondary":"#041E42","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/EDM_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8477035,"teamAbbrev":"EDM","xg":6.01,"goals":6,"toiSeconds":6987,"attempts":104,"shotsOnGoal":50,"situations":{"other":{"xg":0.95,"goals":1,"toiSeconds":359,"attempts":12,"shotsOnGoal":4},"5on5":{"xg":3.3,"goals":3,"toiSeconds":4995,"attempts":76,"shotsOnGoal":34},"4on5":{"xg":1.77,"goals":2,"toiSeconds":993,"attempts":16,"shotsOnGoal":12},"5on4":{"xg":0,"goals":0,"toiSeconds":640,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8477035,"teamAbbrev":"EDM","xg":5.76,"xgAgainst":5.76,"goals":6,"shotsOnGoal":50,"gamesPlayed":2,"gsax":-0.24,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Matt Tomkins","position":"G","saves":44,"savePct":0.88,"wins":1,"gameLog":[{"gameId":2026020230,"gameDate":"2026-11-01","teamAbbrev":"EDM","opponentTeamAbbrev":"NYR","home":false,"started":true,"decision":"W","toiSeconds":3553,"shotsAgainst":28,"saves":27,"goalsAgainst":1,"savePct":0.9643,"unblockedShotsFaced":41,"xgAgainst":2.507,"gsax":1.507},{"gameId":2026020260,"gameDate":"2026-11-05","teamAbbrev":"EDM","opponentTeamAbbrev":"ANA","home":true,"started":true,"decision":"L","toiSeconds":3434,"shotsAgainst":22,"saves":17,"goalsAgainst":5,"savePct":0.7727,"unblockedShotsFaced":37,"xgAgainst":3.257,"gsax":-1.743}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8477035,
+    "name": "Matt Tomkins",
+    "firstName": "Matt",
+    "lastName": "Tomkins",
+    "initials": "MT",
+    "teamAbbrev": "EDM",
+    "sweaterNumber": null,
+    "positionCode": null,
+    "positionGroup": "goalie",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/EDM/8477035.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8477035,
+      "teamAbbrev": "EDM",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 2,
+      "gamesStarted": 2,
+      "wins": 1,
+      "losses": 1,
+      "overtimeLosses": 0,
+      "goalsAgainstAverage": 3.091456,
+      "savePercentage": 0.88,
+      "shotsAgainst": 50,
+      "saves": 44,
+      "goalsAgainst": 6,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 6987
+    }
+  },
+  "team": {
+    "id": 22,
+    "abbrev": "EDM",
+    "name": "Edmonton Oilers",
+    "commonName": "Oilers",
+    "colors": {
+      "primary": "#FF4C00",
+      "secondary": "#041E42",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8477035,
+        "teamAbbrev": "EDM",
+        "xg": 6.01,
+        "goals": 6,
+        "toiSeconds": 6987,
+        "attempts": 104,
+        "shotsOnGoal": 50,
+        "situations": {
+          "other": {
+            "xg": 0.95,
+            "goals": 1,
+            "toiSeconds": 359,
+            "attempts": 12,
+            "shotsOnGoal": 4
+          },
+          "5on5": {
+            "xg": 3.3,
+            "goals": 3,
+            "toiSeconds": 4995,
+            "attempts": 76,
+            "shotsOnGoal": 34
+          },
+          "4on5": {
+            "xg": 1.77,
+            "goals": 2,
+            "toiSeconds": 993,
+            "attempts": 16,
+            "shotsOnGoal": 12
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 640,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8477035,
+        "playerName": "Matt Tomkins",
+        "teamAbbrev": "EDM",
+        "xg": 5.8091,
+        "xgAgainst": 5.8091,
+        "goals": 6,
+        "toiSeconds": 6987,
+        "gamesPlayed": 2,
+        "attempts": 50,
+        "shotsOnGoal": 50,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": -0.1909,
+        "goalsSavedAboveAverage": -0.592,
+        "saves": 44,
+        "savePct": 88,
+        "goalsAgainstAverage": 3.0915,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8477035,
+        "teamAbbrev": "EDM",
+        "xg": 5.76,
+        "xgAgainst": 5.76,
+        "goals": 6,
+        "shotsOnGoal": 50,
+        "gamesPlayed": 2,
+        "gsax": -0.24,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Matt Tomkins",
+        "position": "G",
+        "saves": 44,
+        "savePct": 0.88,
+        "wins": 1,
+        "gameLog": [
+          {
+            "gameId": 2026020230,
+            "gameDate": "2026-11-01",
+            "teamAbbrev": "EDM",
+            "opponentTeamAbbrev": "NYR",
+            "home": false,
+            "started": true,
+            "decision": "W",
+            "toiSeconds": 3553,
+            "shotsAgainst": 28,
+            "saves": 27,
+            "goalsAgainst": 1,
+            "savePct": 0.9643,
+            "unblockedShotsFaced": 41,
+            "xgAgainst": 2.507,
+            "gsax": 1.507
+          },
+          {
+            "gameId": 2026020260,
+            "gameDate": "2026-11-05",
+            "teamAbbrev": "EDM",
+            "opponentTeamAbbrev": "ANA",
+            "home": true,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3434,
+            "shotsAgainst": 22,
+            "saves": 17,
+            "goalsAgainst": 5,
+            "savePct": 0.7727,
+            "unblockedShotsFaced": 37,
+            "xgAgainst": 3.257,
+            "gsax": -1.743
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

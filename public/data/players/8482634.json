@@ -1,1 +1,341 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8482634,"name":"Alex Steeves","firstName":"Alex","lastName":"Steeves","initials":"AS","teamAbbrev":"BOS","sweaterNumber":null,"positionCode":"C","positionGroup":"forward","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/BOS/8482634.png","active":true,"seasonStats":{"playerId":8482634,"teamAbbrev":"BOS","season":"20262027","gameType":2,"gamesPlayed":2,"goals":0,"assists":0,"points":0,"plusMinus":0,"penaltyMinutes":2,"powerPlayGoals":0,"shorthandedGoals":0,"gameWinningGoals":0,"overtimeGoals":0,"shots":1,"shootingPctg":0,"avgTimeOnIcePerGame":648,"avgShiftsPerGame":14.5,"faceoffWinPctg":0}},"team":{"id":6,"abbrev":"BOS","name":"Boston Bruins","commonName":"Bruins","colors":{"primary":"#FFB81C","secondary":"#000000","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/BOS_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/BOS_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":{"playerId":8482634,"teamAbbrev":"BOS","xg":0.11,"goals":0,"toiSeconds":1296,"attempts":2,"shotsOnGoal":1,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":0.11,"goals":0,"toiSeconds":1211,"attempts":2,"shotsOnGoal":1},"4on5":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on4":{"xg":0,"goals":0,"toiSeconds":85,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"goalie":null,"shots":[{"shotId":44594,"gameId":2026020536,"teamAbbrev":"BOS","opponentTeamAbbrev":"FLA","period":2,"timeSeconds":1797,"xg":0.10741,"distanceFeet":12,"shotDistance":12,"onGoal":true,"goal":false,"outcome":"shot-on-goal","shotType":"TIP","situation":"5on5","strength":"5v5","emptyNet":false,"goalieInNet":true,"xCord":-77,"yCord":0,"xCordAdjusted":77,"yCordAdjusted":0,"arenaAdjustedXCord":-77,"arenaAdjustedYCord":0,"playerId":8482634,"goalieId":8474593,"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}}]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":{"playerId":8482634,"teamAbbrev":"BOS","xg":0.07,"goals":0,"gamesPlayed":2,"tableType":"Skater season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Alex Steeves","position":"C","toiPerGameSeconds":648,"toiSeconds":1296,"assists":0,"points":0,"shotsOnGoal":1,"goalsAboveExpected":-0.07,"powerPlayGoals":0,"hits":3,"blocks":0,"penaltyMinutes":2,"plusMinus":0,"gameLog":[{"gameId":2026020502,"gameDate":"2026-12-10","teamAbbrev":"BOS","opponentTeamAbbrev":"TBL","home":false,"goals":0,"assists":0,"points":0,"shotsOnGoal":0,"attempts":0,"xg":0,"plusMinus":0,"penaltyMinutes":2,"hits":3,"blocks":0,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":16,"toiSeconds":740,"faceoffPct":0},{"gameId":2026020536,"gameDate":"2026-12-15","teamAbbrev":"BOS","opponentTeamAbbrev":"FLA","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":1,"attempts":1,"xg":0.074,"plusMinus":0,"penaltyMinutes":0,"hits":0,"blocks":0,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":13,"toiSeconds":556,"faceoffPct":0}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"goalie":null,"shots":[{"shotId":625,"gameId":2026020536,"teamAbbrev":"BOS","opponentTeamAbbrev":"FLA","playerId":8482634,"timeSeconds":1797,"xg":0.0736,"distanceFeet":12,"xCord":77,"yCord":0,"period":2,"onGoal":true,"goal":false,"outcome":"shot-on-goal","shotType":"tip-in","strength":"5v5","situation":"5on5","emptyNet":false,"goalieInNet":true,"tableType":"Shot-level expected goals (unblocked shots)","strengthState":"all","scoreState":"all","venue":"both","goalieId":8474593,"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}}]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8482634,
+    "name": "Alex Steeves",
+    "firstName": "Alex",
+    "lastName": "Steeves",
+    "initials": "AS",
+    "teamAbbrev": "BOS",
+    "sweaterNumber": null,
+    "positionCode": "C",
+    "positionGroup": "forward",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/BOS/8482634.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8482634,
+      "teamAbbrev": "BOS",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 2,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": 0,
+      "penaltyMinutes": 2,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 1,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 648,
+      "avgShiftsPerGame": 14.5,
+      "faceoffWinPctg": 0
+    }
+  },
+  "team": {
+    "id": 6,
+    "abbrev": "BOS",
+    "name": "Boston Bruins",
+    "commonName": "Bruins",
+    "colors": {
+      "primary": "#FFB81C",
+      "secondary": "#000000",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/BOS_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/BOS_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": {
+        "playerId": 8482634,
+        "teamAbbrev": "BOS",
+        "xg": 0.11,
+        "goals": 0,
+        "toiSeconds": 1296,
+        "attempts": 2,
+        "shotsOnGoal": 1,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 0.11,
+            "goals": 0,
+            "toiSeconds": 1211,
+            "attempts": 2,
+            "shotsOnGoal": 1
+          },
+          "4on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 85,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 44594,
+          "gameId": 2026020536,
+          "teamAbbrev": "BOS",
+          "opponentTeamAbbrev": "FLA",
+          "period": 2,
+          "timeSeconds": 1797,
+          "xg": 0.10741,
+          "distanceFeet": 12,
+          "shotDistance": 12,
+          "onGoal": true,
+          "goal": false,
+          "outcome": "shot-on-goal",
+          "shotType": "TIP",
+          "situation": "5on5",
+          "strength": "5v5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "xCord": -77,
+          "yCord": 0,
+          "xCordAdjusted": 77,
+          "yCordAdjusted": 0,
+          "arenaAdjustedXCord": -77,
+          "arenaAdjustedYCord": 0,
+          "playerId": 8482634,
+          "goalieId": 8474593,
+          "providerId": "moneypuck",
+          "modelVersion": "moneypuck-xg-2026-2027",
+          "syncedAt": "2026-12-24T18:41:12.226Z",
+          "attribution": {
+            "text": "xG data: MoneyPuck.com",
+            "url": "https://moneypuck.com/"
+          }
+        }
+      ]
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": {
+        "playerId": 8482634,
+        "playerName": "Alex Steeves",
+        "teamAbbrev": "BOS",
+        "xg": 0.0681,
+        "goals": 0,
+        "toiSeconds": 1296,
+        "gamesPlayed": 2,
+        "tableType": "Skaters (individual)",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "C",
+        "attempts": 2,
+        "shotsOnGoal": 1,
+        "assists": 0,
+        "points": 0,
+        "goalsAboveExpected": -0.0681,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": {
+        "playerId": 8482634,
+        "teamAbbrev": "BOS",
+        "xg": 0.07,
+        "goals": 0,
+        "gamesPlayed": 2,
+        "tableType": "Skater season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Alex Steeves",
+        "position": "C",
+        "toiPerGameSeconds": 648,
+        "toiSeconds": 1296,
+        "assists": 0,
+        "points": 0,
+        "shotsOnGoal": 1,
+        "goalsAboveExpected": -0.07,
+        "powerPlayGoals": 0,
+        "hits": 3,
+        "blocks": 0,
+        "penaltyMinutes": 2,
+        "plusMinus": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020502,
+            "gameDate": "2026-12-10",
+            "teamAbbrev": "BOS",
+            "opponentTeamAbbrev": "TBL",
+            "home": false,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 0,
+            "attempts": 0,
+            "xg": 0,
+            "plusMinus": 0,
+            "penaltyMinutes": 2,
+            "hits": 3,
+            "blocks": 0,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 16,
+            "toiSeconds": 740,
+            "faceoffPct": 0
+          },
+          {
+            "gameId": 2026020536,
+            "gameDate": "2026-12-15",
+            "teamAbbrev": "BOS",
+            "opponentTeamAbbrev": "FLA",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 1,
+            "attempts": 1,
+            "xg": 0.074,
+            "plusMinus": 0,
+            "penaltyMinutes": 0,
+            "hits": 0,
+            "blocks": 0,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 13,
+            "toiSeconds": 556,
+            "faceoffPct": 0
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 625,
+          "gameId": 2026020536,
+          "teamAbbrev": "BOS",
+          "opponentTeamAbbrev": "FLA",
+          "playerId": 8482634,
+          "timeSeconds": 1797,
+          "xg": 0.0736,
+          "distanceFeet": 12,
+          "xCord": 77,
+          "yCord": 0,
+          "period": 2,
+          "onGoal": true,
+          "goal": false,
+          "outcome": "shot-on-goal",
+          "shotType": "tip-in",
+          "strength": "5v5",
+          "situation": "5on5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "tableType": "Shot-level expected goals (unblocked shots)",
+          "strengthState": "all",
+          "scoreState": "all",
+          "venue": "both",
+          "goalieId": 8474593,
+          "providerId": "pucknightly",
+          "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+          "syncedAt": "2026-12-24T18:41:23.191Z",
+          "attribution": {
+            "text": "Source: Puck Nightly (pucknightly.com)",
+            "url": "https://pucknightly.com/"
+          }
+        }
+      ]
+    }
+  }
+}

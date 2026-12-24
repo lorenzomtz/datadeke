@@ -1,1 +1,276 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8475717,"name":"Calvin Pickard","firstName":"Calvin","lastName":"Pickard","initials":"CP","teamAbbrev":"MIN","sweaterNumber":null,"positionCode":null,"positionGroup":"goalie","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/MIN/8475717.png","active":true,"seasonStats":{"playerId":8475717,"teamAbbrev":"MIN","season":"20262027","gameType":2,"gamesPlayed":3,"gamesStarted":3,"wins":1,"losses":1,"overtimeLosses":1,"goalsAgainstAverage":3.60131,"savePercentage":0.855263,"shotsAgainst":76,"saves":65,"goalsAgainst":11,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":10996}},"team":{"id":30,"abbrev":"MIN","name":"Minnesota Wild","commonName":"Wild","colors":{"primary":"#154734","secondary":"#DDCBA4","accent":"#A6192E"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/MIN_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/MIN_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8475717,"teamAbbrev":"MIN","xg":8.76,"goals":11,"toiSeconds":10996,"attempts":186,"shotsOnGoal":76,"situations":{"other":{"xg":0.73,"goals":2,"toiSeconds":490,"attempts":11,"shotsOnGoal":7},"5on5":{"xg":5.8,"goals":7,"toiSeconds":8860,"attempts":144,"shotsOnGoal":55},"4on5":{"xg":1.96,"goals":2,"toiSeconds":750,"attempts":28,"shotsOnGoal":12},"5on4":{"xg":0.26,"goals":0,"toiSeconds":896,"attempts":3,"shotsOnGoal":2}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8475717,"teamAbbrev":"MIN","xg":8.39,"xgAgainst":8.39,"goals":11,"shotsOnGoal":76,"gamesPlayed":3,"gsax":-2.61,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Calvin Pickard","position":"G","saves":65,"savePct":0.8553,"wins":1,"gameLog":[{"gameId":2026020099,"gameDate":"2026-10-13","teamAbbrev":"MIN","opponentTeamAbbrev":"WPG","home":false,"started":true,"decision":"L","toiSeconds":3600,"shotsAgainst":25,"saves":20,"goalsAgainst":5,"savePct":0.8,"unblockedShotsFaced":39,"xgAgainst":2.592,"gsax":-2.408},{"gameId":2026020184,"gameDate":"2026-10-25","teamAbbrev":"MIN","opponentTeamAbbrev":"VAN","home":false,"started":true,"decision":"W","toiSeconds":3600,"shotsAgainst":17,"saves":15,"goalsAgainst":2,"savePct":0.8824,"unblockedShotsFaced":31,"xgAgainst":1.712,"gsax":-0.288},{"gameId":2026020273,"gameDate":"2026-11-07","teamAbbrev":"MIN","opponentTeamAbbrev":"TBL","home":true,"started":true,"decision":"O","toiSeconds":3796,"shotsAgainst":34,"saves":30,"goalsAgainst":4,"savePct":0.8824,"unblockedShotsFaced":59,"xgAgainst":4.088,"gsax":0.088}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8475717,
+    "name": "Calvin Pickard",
+    "firstName": "Calvin",
+    "lastName": "Pickard",
+    "initials": "CP",
+    "teamAbbrev": "MIN",
+    "sweaterNumber": null,
+    "positionCode": null,
+    "positionGroup": "goalie",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/MIN/8475717.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8475717,
+      "teamAbbrev": "MIN",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 3,
+      "gamesStarted": 3,
+      "wins": 1,
+      "losses": 1,
+      "overtimeLosses": 1,
+      "goalsAgainstAverage": 3.60131,
+      "savePercentage": 0.855263,
+      "shotsAgainst": 76,
+      "saves": 65,
+      "goalsAgainst": 11,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 10996
+    }
+  },
+  "team": {
+    "id": 30,
+    "abbrev": "MIN",
+    "name": "Minnesota Wild",
+    "commonName": "Wild",
+    "colors": {
+      "primary": "#154734",
+      "secondary": "#DDCBA4",
+      "accent": "#A6192E"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/MIN_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/MIN_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8475717,
+        "teamAbbrev": "MIN",
+        "xg": 8.76,
+        "goals": 11,
+        "toiSeconds": 10996,
+        "attempts": 186,
+        "shotsOnGoal": 76,
+        "situations": {
+          "other": {
+            "xg": 0.73,
+            "goals": 2,
+            "toiSeconds": 490,
+            "attempts": 11,
+            "shotsOnGoal": 7
+          },
+          "5on5": {
+            "xg": 5.8,
+            "goals": 7,
+            "toiSeconds": 8860,
+            "attempts": 144,
+            "shotsOnGoal": 55
+          },
+          "4on5": {
+            "xg": 1.96,
+            "goals": 2,
+            "toiSeconds": 750,
+            "attempts": 28,
+            "shotsOnGoal": 12
+          },
+          "5on4": {
+            "xg": 0.26,
+            "goals": 0,
+            "toiSeconds": 896,
+            "attempts": 3,
+            "shotsOnGoal": 2
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8475717,
+        "playerName": "Calvin Pickard",
+        "teamAbbrev": "MIN",
+        "xg": 8.3433,
+        "xgAgainst": 8.3433,
+        "goals": 11,
+        "toiSeconds": 10996,
+        "gamesPlayed": 3,
+        "attempts": 76,
+        "shotsOnGoal": 76,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": -2.6567,
+        "goalsSavedAboveAverage": -2.7798,
+        "saves": 65,
+        "savePct": 85.5263,
+        "goalsAgainstAverage": 3.6013,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8475717,
+        "teamAbbrev": "MIN",
+        "xg": 8.39,
+        "xgAgainst": 8.39,
+        "goals": 11,
+        "shotsOnGoal": 76,
+        "gamesPlayed": 3,
+        "gsax": -2.61,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Calvin Pickard",
+        "position": "G",
+        "saves": 65,
+        "savePct": 0.8553,
+        "wins": 1,
+        "gameLog": [
+          {
+            "gameId": 2026020099,
+            "gameDate": "2026-10-13",
+            "teamAbbrev": "MIN",
+            "opponentTeamAbbrev": "WPG",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3600,
+            "shotsAgainst": 25,
+            "saves": 20,
+            "goalsAgainst": 5,
+            "savePct": 0.8,
+            "unblockedShotsFaced": 39,
+            "xgAgainst": 2.592,
+            "gsax": -2.408
+          },
+          {
+            "gameId": 2026020184,
+            "gameDate": "2026-10-25",
+            "teamAbbrev": "MIN",
+            "opponentTeamAbbrev": "VAN",
+            "home": false,
+            "started": true,
+            "decision": "W",
+            "toiSeconds": 3600,
+            "shotsAgainst": 17,
+            "saves": 15,
+            "goalsAgainst": 2,
+            "savePct": 0.8824,
+            "unblockedShotsFaced": 31,
+            "xgAgainst": 1.712,
+            "gsax": -0.288
+          },
+          {
+            "gameId": 2026020273,
+            "gameDate": "2026-11-07",
+            "teamAbbrev": "MIN",
+            "opponentTeamAbbrev": "TBL",
+            "home": true,
+            "started": true,
+            "decision": "O",
+            "toiSeconds": 3796,
+            "shotsAgainst": 34,
+            "saves": 30,
+            "goalsAgainst": 4,
+            "savePct": 0.8824,
+            "unblockedShotsFaced": 59,
+            "xgAgainst": 4.088,
+            "gsax": 0.088
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

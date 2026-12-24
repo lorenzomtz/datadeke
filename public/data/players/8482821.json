@@ -1,1 +1,310 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8482821,"name":"Arvid Soderblom","firstName":"Arvid","lastName":"Soderblom","initials":"AS","teamAbbrev":"CHI","sweaterNumber":null,"positionCode":null,"positionGroup":"goalie","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/CHI/8482821.png","active":true,"seasonStats":{"playerId":8482821,"teamAbbrev":"CHI","season":"20262027","gameType":2,"gamesPlayed":5,"gamesStarted":4,"wins":0,"losses":3,"overtimeLosses":1,"goalsAgainstAverage":4.670415,"savePercentage":0.842105,"shotsAgainst":133,"saves":112,"goalsAgainst":21,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":16187}},"team":{"id":16,"abbrev":"CHI","name":"Chicago Blackhawks","commonName":"Blackhawks","colors":{"primary":"#CF0A2C","secondary":"#000000","accent":"#FFD100"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/CHI_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/CHI_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8482821,"teamAbbrev":"CHI","xg":14.88,"goals":21,"toiSeconds":16187,"attempts":237,"shotsOnGoal":133,"situations":{"other":{"xg":1.48,"goals":2,"toiSeconds":426,"attempts":15,"shotsOnGoal":8},"5on5":{"xg":10.83,"goals":15,"toiSeconds":13689,"attempts":191,"shotsOnGoal":105},"4on5":{"xg":2.27,"goals":4,"toiSeconds":1091,"attempts":26,"shotsOnGoal":17},"5on4":{"xg":0.29,"goals":0,"toiSeconds":981,"attempts":5,"shotsOnGoal":3}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8482821,"teamAbbrev":"CHI","xg":15.71,"xgAgainst":15.71,"goals":21,"shotsOnGoal":133,"gamesPlayed":5,"gsax":-5.29,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Arvid Soderblom","position":"G","saves":112,"savePct":0.8421,"wins":0,"gameLog":[{"gameId":2026020013,"gameDate":"2026-10-01","teamAbbrev":"CHI","opponentTeamAbbrev":"UTA","home":false,"started":true,"decision":"L","toiSeconds":3600,"shotsAgainst":32,"saves":26,"goalsAgainst":6,"savePct":0.8125,"unblockedShotsFaced":54,"xgAgainst":3.947,"gsax":-2.053},{"gameId":2026020062,"gameDate":"2026-10-08","teamAbbrev":"CHI","opponentTeamAbbrev":"NYI","home":false,"started":true,"decision":"L","toiSeconds":3471,"shotsAgainst":18,"saves":15,"goalsAgainst":3,"savePct":0.8333,"unblockedShotsFaced":26,"xgAgainst":2.501,"gsax":-0.499},{"gameId":2026020217,"gameDate":"2026-10-31","teamAbbrev":"CHI","opponentTeamAbbrev":"BOS","home":false,"started":true,"decision":"O","toiSeconds":3752,"shotsAgainst":32,"saves":27,"goalsAgainst":5,"savePct":0.8438,"unblockedShotsFaced":50,"xgAgainst":4.176,"gsax":-0.824},{"gameId":2026020253,"gameDate":"2026-11-05","teamAbbrev":"CHI","opponentTeamAbbrev":"TBL","home":false,"started":true,"decision":"L","toiSeconds":3600,"shotsAgainst":35,"saves":31,"goalsAgainst":4,"savePct":0.8857,"unblockedShotsFaced":42,"xgAgainst":2.994,"gsax":-1.006},{"gameId":2026020271,"gameDate":"2026-11-07","teamAbbrev":"CHI","opponentTeamAbbrev":"CAR","home":false,"started":false,"decision":null,"toiSeconds":1764,"shotsAgainst":16,"saves":13,"goalsAgainst":3,"savePct":0.8125,"unblockedShotsFaced":21,"xgAgainst":2.095,"gsax":-0.905}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8482821,
+    "name": "Arvid Soderblom",
+    "firstName": "Arvid",
+    "lastName": "Soderblom",
+    "initials": "AS",
+    "teamAbbrev": "CHI",
+    "sweaterNumber": null,
+    "positionCode": null,
+    "positionGroup": "goalie",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/CHI/8482821.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8482821,
+      "teamAbbrev": "CHI",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 5,
+      "gamesStarted": 4,
+      "wins": 0,
+      "losses": 3,
+      "overtimeLosses": 1,
+      "goalsAgainstAverage": 4.670415,
+      "savePercentage": 0.842105,
+      "shotsAgainst": 133,
+      "saves": 112,
+      "goalsAgainst": 21,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 16187
+    }
+  },
+  "team": {
+    "id": 16,
+    "abbrev": "CHI",
+    "name": "Chicago Blackhawks",
+    "commonName": "Blackhawks",
+    "colors": {
+      "primary": "#CF0A2C",
+      "secondary": "#000000",
+      "accent": "#FFD100"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/CHI_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/CHI_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8482821,
+        "teamAbbrev": "CHI",
+        "xg": 14.88,
+        "goals": 21,
+        "toiSeconds": 16187,
+        "attempts": 237,
+        "shotsOnGoal": 133,
+        "situations": {
+          "other": {
+            "xg": 1.48,
+            "goals": 2,
+            "toiSeconds": 426,
+            "attempts": 15,
+            "shotsOnGoal": 8
+          },
+          "5on5": {
+            "xg": 10.83,
+            "goals": 15,
+            "toiSeconds": 13689,
+            "attempts": 191,
+            "shotsOnGoal": 105
+          },
+          "4on5": {
+            "xg": 2.27,
+            "goals": 4,
+            "toiSeconds": 1091,
+            "attempts": 26,
+            "shotsOnGoal": 17
+          },
+          "5on4": {
+            "xg": 0.29,
+            "goals": 0,
+            "toiSeconds": 981,
+            "attempts": 5,
+            "shotsOnGoal": 3
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8482821,
+        "playerName": "Arvid Soderblom",
+        "teamAbbrev": "CHI",
+        "xg": 14.4036,
+        "xgAgainst": 14.4036,
+        "goals": 21,
+        "toiSeconds": 16187,
+        "gamesPlayed": 5,
+        "attempts": 133,
+        "shotsOnGoal": 133,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": -6.5964,
+        "goalsSavedAboveAverage": -6.6147,
+        "saves": 112,
+        "savePct": 84.2105,
+        "goalsAgainstAverage": 4.6704,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8482821,
+        "teamAbbrev": "CHI",
+        "xg": 15.71,
+        "xgAgainst": 15.71,
+        "goals": 21,
+        "shotsOnGoal": 133,
+        "gamesPlayed": 5,
+        "gsax": -5.29,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Arvid Soderblom",
+        "position": "G",
+        "saves": 112,
+        "savePct": 0.8421,
+        "wins": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020013,
+            "gameDate": "2026-10-01",
+            "teamAbbrev": "CHI",
+            "opponentTeamAbbrev": "UTA",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3600,
+            "shotsAgainst": 32,
+            "saves": 26,
+            "goalsAgainst": 6,
+            "savePct": 0.8125,
+            "unblockedShotsFaced": 54,
+            "xgAgainst": 3.947,
+            "gsax": -2.053
+          },
+          {
+            "gameId": 2026020062,
+            "gameDate": "2026-10-08",
+            "teamAbbrev": "CHI",
+            "opponentTeamAbbrev": "NYI",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3471,
+            "shotsAgainst": 18,
+            "saves": 15,
+            "goalsAgainst": 3,
+            "savePct": 0.8333,
+            "unblockedShotsFaced": 26,
+            "xgAgainst": 2.501,
+            "gsax": -0.499
+          },
+          {
+            "gameId": 2026020217,
+            "gameDate": "2026-10-31",
+            "teamAbbrev": "CHI",
+            "opponentTeamAbbrev": "BOS",
+            "home": false,
+            "started": true,
+            "decision": "O",
+            "toiSeconds": 3752,
+            "shotsAgainst": 32,
+            "saves": 27,
+            "goalsAgainst": 5,
+            "savePct": 0.8438,
+            "unblockedShotsFaced": 50,
+            "xgAgainst": 4.176,
+            "gsax": -0.824
+          },
+          {
+            "gameId": 2026020253,
+            "gameDate": "2026-11-05",
+            "teamAbbrev": "CHI",
+            "opponentTeamAbbrev": "TBL",
+            "home": false,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3600,
+            "shotsAgainst": 35,
+            "saves": 31,
+            "goalsAgainst": 4,
+            "savePct": 0.8857,
+            "unblockedShotsFaced": 42,
+            "xgAgainst": 2.994,
+            "gsax": -1.006
+          },
+          {
+            "gameId": 2026020271,
+            "gameDate": "2026-11-07",
+            "teamAbbrev": "CHI",
+            "opponentTeamAbbrev": "CAR",
+            "home": false,
+            "started": false,
+            "decision": null,
+            "toiSeconds": 1764,
+            "shotsAgainst": 16,
+            "saves": 13,
+            "goalsAgainst": 3,
+            "savePct": 0.8125,
+            "unblockedShotsFaced": 21,
+            "xgAgainst": 2.095,
+            "gsax": -0.905
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

@@ -11,8 +11,8 @@ const DELIVERY_FILES = Object.freeze({
   providers: 'providers/{providerId}.json',
 });
 
-function compactJson(value) {
-  return `${JSON.stringify(value)}\n`;
+function prettyJson(value) {
+  return `${JSON.stringify(value, null, 2)}\n`;
 }
 
 function snapshotHeader(snapshot) {
@@ -236,7 +236,7 @@ export async function writeLeagueSnapshot(snapshot, { outputDir }) {
     for (const [relativePath, contents] of files) {
       const fullPath = path.join(stagingDir, relativePath);
       await mkdir(path.dirname(fullPath), { recursive: true });
-      await writeFile(fullPath, compactJson(contents), 'utf8');
+      await writeFile(fullPath, prettyJson(contents), 'utf8');
     }
 
     let hasBackup = false;

@@ -1,1 +1,43 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8479981,"name":"Jonah Gadjovich","firstName":"Jonah","lastName":"Gadjovich","initials":"JG","teamAbbrev":"FLA","sweaterNumber":12,"positionCode":"L","positionGroup":"forward","shootsCatches":"L","birthDate":"1998-10-12","birthCity":"Whitby","birthCountry":"CAN","heightInInches":75,"weightInPounds":211,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/FLA/8479981.png","active":true,"seasonStats":null},"team":{"id":13,"abbrev":"FLA","name":"Florida Panthers","commonName":"Panthers","colors":{"primary":"#C8102E","secondary":"#041E42","accent":"#B9975B"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/FLA_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/FLA_dark.svg"}},"providers":{}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8479981,
+    "name": "Jonah Gadjovich",
+    "firstName": "Jonah",
+    "lastName": "Gadjovich",
+    "initials": "JG",
+    "teamAbbrev": "FLA",
+    "sweaterNumber": 12,
+    "positionCode": "L",
+    "positionGroup": "forward",
+    "shootsCatches": "L",
+    "birthDate": "1998-10-12",
+    "birthCity": "Whitby",
+    "birthCountry": "CAN",
+    "heightInInches": 75,
+    "weightInPounds": 211,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/FLA/8479981.png",
+    "active": true,
+    "seasonStats": null
+  },
+  "team": {
+    "id": 13,
+    "abbrev": "FLA",
+    "name": "Florida Panthers",
+    "commonName": "Panthers",
+    "colors": {
+      "primary": "#C8102E",
+      "secondary": "#041E42",
+      "accent": "#B9975B"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/FLA_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/FLA_dark.svg"
+    }
+  },
+  "providers": {}
+}

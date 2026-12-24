@@ -82,6 +82,9 @@ describe('syncLeagueData', () => {
     expect(await readdir(cacheDir)).toHaveLength(97);
     expect(fixtureFetch.requests).toHaveLength(97);
 
+    const leagueRaw = await readFile(path.join(outputDir, 'league.json'), 'utf8');
+    expect(leagueRaw.startsWith('{\n  "schemaVersion": 1,')).toBe(true);
+    expect(leagueRaw.endsWith('\n')).toBe(true);
     const manifest = await readJson(path.join(outputDir, 'manifest.json'));
     expect(manifest).toMatchObject({
       schemaVersion: 1,

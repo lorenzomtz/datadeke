@@ -1,1 +1,43 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8486136,"name":"Joshua Kotai","firstName":"Joshua","lastName":"Kotai","initials":"JK","teamAbbrev":"NYI","sweaterNumber":60,"positionCode":"G","positionGroup":"goalie","shootsCatches":"R","birthDate":"2003-03-13","birthCity":"Abbotsford","birthCountry":"CAN","heightInInches":74,"weightInPounds":204,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/NYI/8486136.png","active":true,"seasonStats":null},"team":{"id":2,"abbrev":"NYI","name":"New York Islanders","commonName":"Islanders","colors":{"primary":"#00539B","secondary":"#F47D30","accent":"#FFFFFF"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/NYI_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/NYI_dark.svg"}},"providers":{}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8486136,
+    "name": "Joshua Kotai",
+    "firstName": "Joshua",
+    "lastName": "Kotai",
+    "initials": "JK",
+    "teamAbbrev": "NYI",
+    "sweaterNumber": 60,
+    "positionCode": "G",
+    "positionGroup": "goalie",
+    "shootsCatches": "R",
+    "birthDate": "2003-03-13",
+    "birthCity": "Abbotsford",
+    "birthCountry": "CAN",
+    "heightInInches": 74,
+    "weightInPounds": 204,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/NYI/8486136.png",
+    "active": true,
+    "seasonStats": null
+  },
+  "team": {
+    "id": 2,
+    "abbrev": "NYI",
+    "name": "New York Islanders",
+    "commonName": "Islanders",
+    "colors": {
+      "primary": "#00539B",
+      "secondary": "#F47D30",
+      "accent": "#FFFFFF"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/NYI_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/NYI_dark.svg"
+    }
+  },
+  "providers": {}
+}

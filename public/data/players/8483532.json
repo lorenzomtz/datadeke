@@ -1,1 +1,327 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8483532,"name":"Clay Stevenson","firstName":"Clay","lastName":"Stevenson","initials":"CS","teamAbbrev":"WPG","sweaterNumber":null,"positionCode":null,"positionGroup":"goalie","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/WPG/8483532.png","active":true,"seasonStats":{"playerId":8483532,"teamAbbrev":"WPG","season":"20262027","gameType":2,"gamesPlayed":5,"gamesStarted":4,"wins":1,"losses":3,"overtimeLosses":0,"goalsAgainstAverage":3.609249,"savePercentage":0.869919,"shotsAgainst":123,"saves":107,"goalsAgainst":16,"shutouts":0,"goals":0,"assists":0,"points":0,"penaltyMinutes":0,"timeOnIce":15959}},"team":{"id":52,"abbrev":"WPG","name":"Winnipeg Jets","commonName":"Jets","colors":{"primary":"#041E42","secondary":"#004C97","accent":"#A2AAAD"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/WPG_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/WPG_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":null,"goalie":{"playerId":8483532,"teamAbbrev":"WSH","xg":15.49,"goals":17,"toiSeconds":19559,"attempts":293,"shotsOnGoal":139,"situations":{"other":{"xg":0.69,"goals":0,"toiSeconds":407,"attempts":13,"shotsOnGoal":4},"5on5":{"xg":11.38,"goals":11,"toiSeconds":16665,"attempts":242,"shotsOnGoal":115},"4on5":{"xg":3.06,"goals":6,"toiSeconds":1224,"attempts":35,"shotsOnGoal":17},"5on4":{"xg":0.36,"goals":0,"toiSeconds":1263,"attempts":3,"shotsOnGoal":3}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"shots":[]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":null,"goalie":{"playerId":8483532,"teamAbbrev":"WSH","xg":15.94,"xgAgainst":15.94,"goals":17,"shotsOnGoal":138,"gamesPlayed":6,"gsax":-1.06,"tableType":"Goalie season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Clay Stevenson","position":"G","saves":121,"savePct":0.8768,"wins":2,"gameLog":[{"gameId":2026020042,"gameDate":"2026-10-05","teamAbbrev":"WPG","opponentTeamAbbrev":"PIT","home":false,"started":true,"decision":"W","toiSeconds":3600,"shotsAgainst":31,"saves":29,"goalsAgainst":2,"savePct":0.9355,"unblockedShotsFaced":47,"xgAgainst":3.055,"gsax":1.055},{"gameId":2026020069,"gameDate":"2026-10-09","teamAbbrev":"WPG","opponentTeamAbbrev":"ANA","home":true,"started":true,"decision":"L","toiSeconds":3368,"shotsAgainst":16,"saves":12,"goalsAgainst":4,"savePct":0.75,"unblockedShotsFaced":28,"xgAgainst":2.277,"gsax":-1.723},{"gameId":2026020122,"gameDate":"2026-10-17","teamAbbrev":"WPG","opponentTeamAbbrev":"CAR","home":true,"started":true,"decision":"L","toiSeconds":3540,"shotsAgainst":37,"saves":34,"goalsAgainst":3,"savePct":0.9189,"unblockedShotsFaced":52,"xgAgainst":3.248,"gsax":0.248},{"gameId":2026020194,"gameDate":"2026-10-27","teamAbbrev":"WPG","opponentTeamAbbrev":"FLA","home":true,"started":true,"decision":"L","toiSeconds":3600,"shotsAgainst":24,"saves":19,"goalsAgainst":5,"savePct":0.7917,"unblockedShotsFaced":40,"xgAgainst":3.363,"gsax":-1.637},{"gameId":2026020227,"gameDate":"2026-11-01","teamAbbrev":"WPG","opponentTeamAbbrev":"CAR","home":false,"started":false,"decision":null,"toiSeconds":1851,"shotsAgainst":15,"saves":13,"goalsAgainst":2,"savePct":0.8667,"unblockedShotsFaced":23,"xgAgainst":1.95,"gsax":-0.05},{"gameId":2026020422,"gameDate":"2026-11-28","teamAbbrev":"WSH","opponentTeamAbbrev":"STL","home":false,"started":true,"decision":"W","toiSeconds":3600,"shotsAgainst":15,"saves":14,"goalsAgainst":1,"savePct":0.9333,"unblockedShotsFaced":31,"xgAgainst":2.046,"gsax":1.046}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"shots":[]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8483532,
+    "name": "Clay Stevenson",
+    "firstName": "Clay",
+    "lastName": "Stevenson",
+    "initials": "CS",
+    "teamAbbrev": "WPG",
+    "sweaterNumber": null,
+    "positionCode": null,
+    "positionGroup": "goalie",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/WPG/8483532.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8483532,
+      "teamAbbrev": "WPG",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 5,
+      "gamesStarted": 4,
+      "wins": 1,
+      "losses": 3,
+      "overtimeLosses": 0,
+      "goalsAgainstAverage": 3.609249,
+      "savePercentage": 0.869919,
+      "shotsAgainst": 123,
+      "saves": 107,
+      "goalsAgainst": 16,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 15959
+    }
+  },
+  "team": {
+    "id": 52,
+    "abbrev": "WPG",
+    "name": "Winnipeg Jets",
+    "commonName": "Jets",
+    "colors": {
+      "primary": "#041E42",
+      "secondary": "#004C97",
+      "accent": "#A2AAAD"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/WPG_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/WPG_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8483532,
+        "teamAbbrev": "WSH",
+        "xg": 15.49,
+        "goals": 17,
+        "toiSeconds": 19559,
+        "attempts": 293,
+        "shotsOnGoal": 139,
+        "situations": {
+          "other": {
+            "xg": 0.69,
+            "goals": 0,
+            "toiSeconds": 407,
+            "attempts": 13,
+            "shotsOnGoal": 4
+          },
+          "5on5": {
+            "xg": 11.38,
+            "goals": 11,
+            "toiSeconds": 16665,
+            "attempts": 242,
+            "shotsOnGoal": 115
+          },
+          "4on5": {
+            "xg": 3.06,
+            "goals": 6,
+            "toiSeconds": 1224,
+            "attempts": 35,
+            "shotsOnGoal": 17
+          },
+          "5on4": {
+            "xg": 0.36,
+            "goals": 0,
+            "toiSeconds": 1263,
+            "attempts": 3,
+            "shotsOnGoal": 3
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "shots": []
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8483532,
+        "playerName": "Clay Stevenson",
+        "teamAbbrev": "WPG",
+        "xg": 14.8849,
+        "xgAgainst": 14.8849,
+        "goals": 17,
+        "toiSeconds": 19559,
+        "gamesPlayed": 6,
+        "attempts": 139,
+        "shotsOnGoal": 139,
+        "tableType": "Goalies",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "G",
+        "gsax": -2.1151,
+        "goalsSavedAboveAverage": -1.9657,
+        "saves": 122,
+        "savePct": 87.76981079136691,
+        "goalsAgainstAverage": 3.1289545395730394,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": null,
+      "goalie": {
+        "playerId": 8483532,
+        "teamAbbrev": "WSH",
+        "xg": 15.94,
+        "xgAgainst": 15.94,
+        "goals": 17,
+        "shotsOnGoal": 138,
+        "gamesPlayed": 6,
+        "gsax": -1.06,
+        "tableType": "Goalie season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Clay Stevenson",
+        "position": "G",
+        "saves": 121,
+        "savePct": 0.8768,
+        "wins": 2,
+        "gameLog": [
+          {
+            "gameId": 2026020042,
+            "gameDate": "2026-10-05",
+            "teamAbbrev": "WPG",
+            "opponentTeamAbbrev": "PIT",
+            "home": false,
+            "started": true,
+            "decision": "W",
+            "toiSeconds": 3600,
+            "shotsAgainst": 31,
+            "saves": 29,
+            "goalsAgainst": 2,
+            "savePct": 0.9355,
+            "unblockedShotsFaced": 47,
+            "xgAgainst": 3.055,
+            "gsax": 1.055
+          },
+          {
+            "gameId": 2026020069,
+            "gameDate": "2026-10-09",
+            "teamAbbrev": "WPG",
+            "opponentTeamAbbrev": "ANA",
+            "home": true,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3368,
+            "shotsAgainst": 16,
+            "saves": 12,
+            "goalsAgainst": 4,
+            "savePct": 0.75,
+            "unblockedShotsFaced": 28,
+            "xgAgainst": 2.277,
+            "gsax": -1.723
+          },
+          {
+            "gameId": 2026020122,
+            "gameDate": "2026-10-17",
+            "teamAbbrev": "WPG",
+            "opponentTeamAbbrev": "CAR",
+            "home": true,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3540,
+            "shotsAgainst": 37,
+            "saves": 34,
+            "goalsAgainst": 3,
+            "savePct": 0.9189,
+            "unblockedShotsFaced": 52,
+            "xgAgainst": 3.248,
+            "gsax": 0.248
+          },
+          {
+            "gameId": 2026020194,
+            "gameDate": "2026-10-27",
+            "teamAbbrev": "WPG",
+            "opponentTeamAbbrev": "FLA",
+            "home": true,
+            "started": true,
+            "decision": "L",
+            "toiSeconds": 3600,
+            "shotsAgainst": 24,
+            "saves": 19,
+            "goalsAgainst": 5,
+            "savePct": 0.7917,
+            "unblockedShotsFaced": 40,
+            "xgAgainst": 3.363,
+            "gsax": -1.637
+          },
+          {
+            "gameId": 2026020227,
+            "gameDate": "2026-11-01",
+            "teamAbbrev": "WPG",
+            "opponentTeamAbbrev": "CAR",
+            "home": false,
+            "started": false,
+            "decision": null,
+            "toiSeconds": 1851,
+            "shotsAgainst": 15,
+            "saves": 13,
+            "goalsAgainst": 2,
+            "savePct": 0.8667,
+            "unblockedShotsFaced": 23,
+            "xgAgainst": 1.95,
+            "gsax": -0.05
+          },
+          {
+            "gameId": 2026020422,
+            "gameDate": "2026-11-28",
+            "teamAbbrev": "WSH",
+            "opponentTeamAbbrev": "STL",
+            "home": false,
+            "started": true,
+            "decision": "W",
+            "toiSeconds": 3600,
+            "shotsAgainst": 15,
+            "saves": 14,
+            "goalsAgainst": 1,
+            "savePct": 0.9333,
+            "unblockedShotsFaced": 31,
+            "xgAgainst": 2.046,
+            "gsax": 1.046
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "shots": []
+    }
+  }
+}

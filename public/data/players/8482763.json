@@ -1,1 +1,385 @@
-{"schemaVersion":1,"season":"20262027","defaultModel":"moneypuck","generatedAt":"2026-12-23T23:55:27.403Z","snapshotDate":"2026-12-23","player":{"id":8482763,"name":"Fabian Lysell","firstName":"Fabian","lastName":"Lysell","initials":"FL","teamAbbrev":"COL","sweaterNumber":null,"positionCode":"R","positionGroup":"forward","shootsCatches":null,"birthDate":null,"birthCity":null,"birthCountry":null,"heightInInches":null,"weightInPounds":null,"headshotUrl":"https://assets.nhle.com/mugs/nhl/20262027/COL/8482763.png","active":true,"seasonStats":{"playerId":8482763,"teamAbbrev":"COL","season":"20262027","gameType":2,"gamesPlayed":1,"goals":0,"assists":0,"points":0,"plusMinus":0,"penaltyMinutes":0,"powerPlayGoals":0,"shorthandedGoals":0,"gameWinningGoals":0,"overtimeGoals":0,"shots":1,"shootingPctg":0,"avgTimeOnIcePerGame":411,"avgShiftsPerGame":10,"faceoffWinPctg":1}},"team":{"id":21,"abbrev":"COL","name":"Colorado Avalanche","commonName":"Avalanche","colors":{"primary":"#6F263D","secondary":"#236192","accent":"#A2AAAD"},"logos":{"light":"https://assets.nhle.com/logos/nhl/svg/COL_light.svg","dark":"https://assets.nhle.com/logos/nhl/svg/COL_dark.svg"}},"providers":{"moneypuck":{"modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"},"skater":{"playerId":8482763,"teamAbbrev":"COL","xg":0.14,"goals":0,"toiSeconds":411,"attempts":2,"shotsOnGoal":1,"situations":{"other":{"xg":0,"goals":0,"toiSeconds":1,"attempts":0,"shotsOnGoal":0},"5on5":{"xg":0.14,"goals":0,"toiSeconds":410,"attempts":2,"shotsOnGoal":1},"4on5":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0},"5on4":{"xg":0,"goals":0,"toiSeconds":0,"attempts":0,"shotsOnGoal":0}},"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},"goalie":null,"shots":[{"shotId":46974,"gameId":2026020565,"teamAbbrev":"COL","opponentTeamAbbrev":"CAR","period":2,"timeSeconds":1354,"xg":0.12333,"distanceFeet":32,"shotDistance":32.14031736,"onGoal":true,"goal":false,"outcome":"shot-on-goal","shotType":"SNAP","situation":"5on5","strength":"5v5","emptyNet":false,"goalieInNet":true,"xCord":57,"yCord":3,"xCordAdjusted":57,"yCordAdjusted":3,"arenaAdjustedXCord":57,"arenaAdjustedYCord":3,"playerId":8482763,"goalieId":8481611,"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}},{"shotId":46978,"gameId":2026020565,"teamAbbrev":"COL","opponentTeamAbbrev":"CAR","period":2,"timeSeconds":1543,"xg":0.02217,"distanceFeet":5.83095189485,"shotDistance":5.83095189485,"onGoal":false,"goal":false,"outcome":"miss","shotType":"TIP","situation":"5on5","strength":"5v5","emptyNet":false,"goalieInNet":true,"xCord":84,"yCord":-3,"xCordAdjusted":84,"yCordAdjusted":-3,"arenaAdjustedXCord":84,"arenaAdjustedYCord":-3,"playerId":8482763,"goalieId":8481611,"providerId":"moneypuck","modelVersion":"moneypuck-xg-2026-2027","syncedAt":"2026-12-23T23:55:16.149Z","attribution":{"text":"xG data: MoneyPuck.com","url":"https://moneypuck.com/"}}]},"pucknightly":{"modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","capabilities":{"shotLevel":true,"team":true,"skater":true,"goalie":true,"gameLog":true,"situation":true,"periodSplits":true},"attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"},"skater":{"playerId":8482763,"teamAbbrev":"COL","xg":0.22,"goals":0,"gamesPlayed":1,"tableType":"Skater season stats","strengthState":"all","scoreState":"all","venue":"both","playerName":"Fabian Lysell","position":"R","toiPerGameSeconds":411,"toiSeconds":411,"assists":0,"points":0,"shotsOnGoal":1,"goalsAboveExpected":-0.22,"powerPlayGoals":0,"hits":0,"blocks":0,"penaltyMinutes":0,"plusMinus":0,"gameLog":[{"gameId":2026020565,"gameDate":"2026-12-18","teamAbbrev":"COL","opponentTeamAbbrev":"CAR","home":true,"goals":0,"assists":0,"points":0,"shotsOnGoal":1,"attempts":2,"xg":0.224,"plusMinus":0,"penaltyMinutes":0,"hits":0,"blocks":0,"giveaways":0,"takeaways":0,"powerPlayGoals":0,"shifts":10,"toiSeconds":411,"faceoffPct":1}],"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},"goalie":null,"shots":[{"shotId":590,"gameId":2026020565,"teamAbbrev":"COL","opponentTeamAbbrev":"CAR","playerId":8482763,"timeSeconds":1354,"xg":0.1072,"distanceFeet":32.1,"xCord":57,"yCord":3,"period":2,"onGoal":true,"goal":false,"outcome":"shot-on-goal","shotType":"snap","strength":"5v5","situation":"5on5","emptyNet":false,"goalieInNet":true,"tableType":"Shot-level expected goals (unblocked shots)","strengthState":"all","scoreState":"all","venue":"both","goalieId":8481611,"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}},{"shotId":632,"gameId":2026020565,"teamAbbrev":"COL","opponentTeamAbbrev":"CAR","playerId":8482763,"timeSeconds":1543,"xg":0.1166,"distanceFeet":5.8,"xCord":84,"yCord":-3,"period":2,"onGoal":false,"goal":false,"outcome":"miss","shotType":"tip-in","strength":"5v5","situation":"5on5","emptyNet":false,"goalieInNet":true,"tableType":"Shot-level expected goals (unblocked shots)","strengthState":"all","scoreState":"all","venue":"both","goalieId":8481611,"providerId":"pucknightly","modelVersion":"xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-23; value:puck-value-1@2026-12-23","syncedAt":"2026-12-23T23:55:27.355Z","attribution":{"text":"Source: Puck Nightly (pucknightly.com)","url":"https://pucknightly.com/"}}]}}}
+{
+  "schemaVersion": 1,
+  "season": "20262027",
+  "defaultModel": "moneypuck",
+  "generatedAt": "2026-12-24T18:41:23.248Z",
+  "snapshotDate": "2026-12-24",
+  "player": {
+    "id": 8482763,
+    "name": "Fabian Lysell",
+    "firstName": "Fabian",
+    "lastName": "Lysell",
+    "initials": "FL",
+    "teamAbbrev": "COL",
+    "sweaterNumber": null,
+    "positionCode": "R",
+    "positionGroup": "forward",
+    "shootsCatches": null,
+    "birthDate": null,
+    "birthCity": null,
+    "birthCountry": null,
+    "heightInInches": null,
+    "weightInPounds": null,
+    "headshotUrl": "https://assets.nhle.com/mugs/nhl/20262027/COL/8482763.png",
+    "active": true,
+    "seasonStats": {
+      "playerId": 8482763,
+      "teamAbbrev": "COL",
+      "season": "20262027",
+      "gameType": 2,
+      "gamesPlayed": 1,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": 0,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 1,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 411,
+      "avgShiftsPerGame": 10,
+      "faceoffWinPctg": 1
+    }
+  },
+  "team": {
+    "id": 21,
+    "abbrev": "COL",
+    "name": "Colorado Avalanche",
+    "commonName": "Avalanche",
+    "colors": {
+      "primary": "#6F263D",
+      "secondary": "#236192",
+      "accent": "#A2AAAD"
+    },
+    "logos": {
+      "light": "https://assets.nhle.com/logos/nhl/svg/COL_light.svg",
+      "dark": "https://assets.nhle.com/logos/nhl/svg/COL_dark.svg"
+    }
+  },
+  "providers": {
+    "moneypuck": {
+      "modelVersion": "moneypuck-xg-2026-2027",
+      "syncedAt": "2026-12-24T18:41:12.226Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "xG data: MoneyPuck.com",
+        "url": "https://moneypuck.com/"
+      },
+      "skater": {
+        "playerId": 8482763,
+        "teamAbbrev": "COL",
+        "xg": 0.14,
+        "goals": 0,
+        "toiSeconds": 411,
+        "attempts": 2,
+        "shotsOnGoal": 1,
+        "situations": {
+          "other": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 1,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on5": {
+            "xg": 0.14,
+            "goals": 0,
+            "toiSeconds": 410,
+            "attempts": 2,
+            "shotsOnGoal": 1
+          },
+          "4on5": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          },
+          "5on4": {
+            "xg": 0,
+            "goals": 0,
+            "toiSeconds": 0,
+            "attempts": 0,
+            "shotsOnGoal": 0
+          }
+        },
+        "providerId": "moneypuck",
+        "modelVersion": "moneypuck-xg-2026-2027",
+        "syncedAt": "2026-12-24T18:41:12.226Z",
+        "attribution": {
+          "text": "xG data: MoneyPuck.com",
+          "url": "https://moneypuck.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 46974,
+          "gameId": 2026020565,
+          "teamAbbrev": "COL",
+          "opponentTeamAbbrev": "CAR",
+          "period": 2,
+          "timeSeconds": 1354,
+          "xg": 0.12333,
+          "distanceFeet": 32,
+          "shotDistance": 32.14031736,
+          "onGoal": true,
+          "goal": false,
+          "outcome": "shot-on-goal",
+          "shotType": "SNAP",
+          "situation": "5on5",
+          "strength": "5v5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "xCord": 57,
+          "yCord": 3,
+          "xCordAdjusted": 57,
+          "yCordAdjusted": 3,
+          "arenaAdjustedXCord": 57,
+          "arenaAdjustedYCord": 3,
+          "playerId": 8482763,
+          "goalieId": 8481611,
+          "providerId": "moneypuck",
+          "modelVersion": "moneypuck-xg-2026-2027",
+          "syncedAt": "2026-12-24T18:41:12.226Z",
+          "attribution": {
+            "text": "xG data: MoneyPuck.com",
+            "url": "https://moneypuck.com/"
+          }
+        },
+        {
+          "shotId": 46978,
+          "gameId": 2026020565,
+          "teamAbbrev": "COL",
+          "opponentTeamAbbrev": "CAR",
+          "period": 2,
+          "timeSeconds": 1543,
+          "xg": 0.02217,
+          "distanceFeet": 5.83095189485,
+          "shotDistance": 5.83095189485,
+          "onGoal": false,
+          "goal": false,
+          "outcome": "miss",
+          "shotType": "TIP",
+          "situation": "5on5",
+          "strength": "5v5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "xCord": 84,
+          "yCord": -3,
+          "xCordAdjusted": 84,
+          "yCordAdjusted": -3,
+          "arenaAdjustedXCord": 84,
+          "arenaAdjustedYCord": -3,
+          "playerId": 8482763,
+          "goalieId": 8481611,
+          "providerId": "moneypuck",
+          "modelVersion": "moneypuck-xg-2026-2027",
+          "syncedAt": "2026-12-24T18:41:12.226Z",
+          "attribution": {
+            "text": "xG data: MoneyPuck.com",
+            "url": "https://moneypuck.com/"
+          }
+        }
+      ]
+    },
+    "onice": {
+      "modelVersion": "onice-metrics-3",
+      "syncedAt": "2026-12-24T18:41:17.535Z",
+      "capabilities": {
+        "shotLevel": false,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": false
+      },
+      "attribution": {
+        "text": "Data: onice.dev",
+        "url": "https://onice.dev/"
+      },
+      "skater": {
+        "playerId": 8482763,
+        "playerName": "Fabian Lysell",
+        "teamAbbrev": "COL",
+        "xg": 0.1718,
+        "goals": 0,
+        "toiSeconds": 411,
+        "gamesPlayed": 1,
+        "tableType": "Skaters (individual)",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "position": "R",
+        "attempts": 2,
+        "shotsOnGoal": 1,
+        "assists": 0,
+        "points": 0,
+        "goalsAboveExpected": -0.1718,
+        "providerId": "onice",
+        "modelVersion": "onice-metrics-3",
+        "syncedAt": "2026-12-24T18:41:17.535Z",
+        "attribution": {
+          "text": "Data: onice.dev",
+          "url": "https://onice.dev/"
+        }
+      },
+      "goalie": null,
+      "shots": []
+    },
+    "pucknightly": {
+      "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+      "syncedAt": "2026-12-24T18:41:23.191Z",
+      "capabilities": {
+        "shotLevel": true,
+        "team": true,
+        "skater": true,
+        "goalie": true,
+        "gameLog": true,
+        "situation": true,
+        "periodSplits": true
+      },
+      "attribution": {
+        "text": "Source: Puck Nightly (pucknightly.com)",
+        "url": "https://pucknightly.com/"
+      },
+      "skater": {
+        "playerId": 8482763,
+        "teamAbbrev": "COL",
+        "xg": 0.22,
+        "goals": 0,
+        "gamesPlayed": 1,
+        "tableType": "Skater season stats",
+        "strengthState": "all",
+        "scoreState": "all",
+        "venue": "both",
+        "playerName": "Fabian Lysell",
+        "position": "R",
+        "toiPerGameSeconds": 411,
+        "toiSeconds": 411,
+        "assists": 0,
+        "points": 0,
+        "shotsOnGoal": 1,
+        "goalsAboveExpected": -0.22,
+        "powerPlayGoals": 0,
+        "hits": 0,
+        "blocks": 0,
+        "penaltyMinutes": 0,
+        "plusMinus": 0,
+        "gameLog": [
+          {
+            "gameId": 2026020565,
+            "gameDate": "2026-12-18",
+            "teamAbbrev": "COL",
+            "opponentTeamAbbrev": "CAR",
+            "home": true,
+            "goals": 0,
+            "assists": 0,
+            "points": 0,
+            "shotsOnGoal": 1,
+            "attempts": 2,
+            "xg": 0.224,
+            "plusMinus": 0,
+            "penaltyMinutes": 0,
+            "hits": 0,
+            "blocks": 0,
+            "giveaways": 0,
+            "takeaways": 0,
+            "powerPlayGoals": 0,
+            "shifts": 10,
+            "toiSeconds": 411,
+            "faceoffPct": 1
+          }
+        ],
+        "providerId": "pucknightly",
+        "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+        "syncedAt": "2026-12-24T18:41:23.191Z",
+        "attribution": {
+          "text": "Source: Puck Nightly (pucknightly.com)",
+          "url": "https://pucknightly.com/"
+        }
+      },
+      "goalie": null,
+      "shots": [
+        {
+          "shotId": 590,
+          "gameId": 2026020565,
+          "teamAbbrev": "COL",
+          "opponentTeamAbbrev": "CAR",
+          "playerId": 8482763,
+          "timeSeconds": 1354,
+          "xg": 0.1072,
+          "distanceFeet": 32.1,
+          "xCord": 57,
+          "yCord": 3,
+          "period": 2,
+          "onGoal": true,
+          "goal": false,
+          "outcome": "shot-on-goal",
+          "shotType": "snap",
+          "strength": "5v5",
+          "situation": "5on5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "tableType": "Shot-level expected goals (unblocked shots)",
+          "strengthState": "all",
+          "scoreState": "all",
+          "venue": "both",
+          "goalieId": 8481611,
+          "providerId": "pucknightly",
+          "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+          "syncedAt": "2026-12-24T18:41:23.191Z",
+          "attribution": {
+            "text": "Source: Puck Nightly (pucknightly.com)",
+            "url": "https://pucknightly.com/"
+          }
+        },
+        {
+          "shotId": 632,
+          "gameId": 2026020565,
+          "teamAbbrev": "COL",
+          "opponentTeamAbbrev": "CAR",
+          "playerId": 8482763,
+          "timeSeconds": 1543,
+          "xg": 0.1166,
+          "distanceFeet": 5.8,
+          "xCord": 84,
+          "yCord": -3,
+          "period": 2,
+          "onGoal": false,
+          "goal": false,
+          "outcome": "miss",
+          "shotType": "tip-in",
+          "strength": "5v5",
+          "situation": "5on5",
+          "emptyNet": false,
+          "goalieInNet": true,
+          "tableType": "Shot-level expected goals (unblocked shots)",
+          "strengthState": "all",
+          "scoreState": "all",
+          "venue": "both",
+          "goalieId": 8481611,
+          "providerId": "pucknightly",
+          "modelVersion": "xg:v1.0@2026-12-21; wp:wp-1@2026-12-21; pregame:log5-1; proj:proj-1@2026-12-24; value:puck-value-1@2026-12-24",
+          "syncedAt": "2026-12-24T18:41:23.191Z",
+          "attribution": {
+            "text": "Source: Puck Nightly (pucknightly.com)",
+            "url": "https://pucknightly.com/"
+          }
+        }
+      ]
+    }
+  }
+}

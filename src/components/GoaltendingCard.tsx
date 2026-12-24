@@ -129,7 +129,6 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
             result={row.xgAgainst}
             format={formatGoalieXgAgainst}
             showMetadata={false}
-            className="goaltending-goalie__xga"
           />
         </div>
       </div>
@@ -387,7 +386,7 @@ export default function GoaltendingCard() {
             eyebrow="Between the pipes"
             title="Goaltending (GSAx)"
             titleId="goaltending-title"
-            description="Starter and backup goalies with GSAx, xGA faced, and traditional official stats from the active public model."
+            description="Top two active roster goalies by games played, with starter/backup or goalie roles, GSAx, xGA faced, and traditional official stats."
           />
           <CapabilityGate capability="team" title="Goaltending unavailable">
             <CapabilityGate capability="goalie" title="Goaltending unavailable">

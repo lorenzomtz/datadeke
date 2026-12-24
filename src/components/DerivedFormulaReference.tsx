@@ -2,6 +2,7 @@ import {
   DERIVED_FORMULAS,
   HIGH_DANGER_DISTANCE_FEET,
   HIGH_DANGER_HALF_ANGLE_DEGREES,
+  SHOT_NET_X,
 } from '../lib/derivedAnalytics';
 import { formatTableContext } from '../lib/modelSelection';
 import type { TeamModelSummary } from '../lib/teamDirectory';
@@ -106,9 +107,9 @@ export default function DerivedFormulaReference({
         {tableContext ? <>Selected table context: {tableContext}. </> : null}
         High-danger attempts use DataDeke&rsquo;s high-danger rule: under {HIGH_DANGER_DISTANCE_FEET}{' '}
         feet from the net and within a {HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of
-        the center line, measured from normalized shot coordinates with the net at x = 89. Missing
-        fields or Capabilities return unavailable with a reason, never zero or another
-        model&rsquo;s values.
+        the center line, measured from normalized shot coordinates with the net at x ={' '}
+        {SHOT_NET_X}. Missing fields or Capabilities return unavailable with a reason, never zero
+        or another model&rsquo;s values.
       </ProviderNotice>
     </section>
   );

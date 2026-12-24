@@ -17,6 +17,7 @@ import {
 import {
   isHighDangerShot,
   normalizeShotCoordinates,
+  type ShotPoint,
 } from './shotGeometry';
 
 export const SHOT_MAP_HEX_RADIUS = 3;
@@ -77,7 +78,7 @@ interface MappedShot {
   playerId: number | null;
 }
 
-function isOffensiveZone(point: { x: number; y: number }): boolean {
+function isOffensiveZone(point: ShotPoint): boolean {
   return (
     point.x >= SHOT_MAP_OFFENSIVE_ZONE_X &&
     point.x <= SHOT_MAP_MAX_X &&

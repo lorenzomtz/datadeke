@@ -1815,7 +1815,11 @@ ul {
   height: var(--dd-space-2);
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-pill);
-  background: linear-gradient(90deg, var(--dd-chart-2), var(--dd-chart-1));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dd-chart-1) 35%, var(--dd-chart-2)),
+    var(--dd-chart-1)
+  );
 }
 
 .shot-map__legend-scale {

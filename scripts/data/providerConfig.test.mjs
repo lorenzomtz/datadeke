@@ -115,6 +115,7 @@ describe('provider status output', () => {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
         DD_PROVIDERS: 'moneypuck,onice,naturalstattrick',
+        DD_ENABLED_PROVIDERS: 'moneypuck,onice,naturalstattrick',
         DD_DEFAULT_MODEL: 'onice',
         ONICE_API_KEY: 'super-secret-value',
         NATURALSTATTRICK_KEY: '',

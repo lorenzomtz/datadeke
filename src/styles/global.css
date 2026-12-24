@@ -564,20 +564,27 @@ ul {
   margin: 0 0 var(--dd-space-3);
 }
 
-.model-attribution-chip {
+.dd-chip.model-attribution-chip {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--dd-space-1);
   max-width: 100%;
+  min-width: 0;
   white-space: normal;
   line-height: 1.5;
+}
+
+.model-attribution-chip .dd-model-credit {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .model-attribution-chip__context {
   color: var(--dd-muted);
   font-family: var(--dd-font-mono);
   font-size: var(--dd-text-xs);
+  overflow-wrap: anywhere;
 }
 
 .model-fallback-notice {

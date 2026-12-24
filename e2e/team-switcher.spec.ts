@@ -22,10 +22,10 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByRole('group', { name: 'Eastern · Atlantic' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Western · Pacific' })).toBeVisible();
     const panel = page.locator('.team-switcher__panel');
-    await expect(panel.getByText('League snapshot 2026-12-21')).toBeVisible();
-    await expect(panel.getByText(/xG share — · no active team-capable model/)).toBeVisible();
+    await expect(panel.getByText('League snapshot 2026-12-23')).toBeVisible();
+    await expect(panel.getByText(/xG share derived from xG data: MoneyPuck\.com/)).toBeVisible();
     await expect(
-      page.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share —/ }),
+      page.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share 51%/ }),
     ).toBeVisible();
 
     const box = await panel.boundingBox();
@@ -69,7 +69,7 @@ test('selects a team by search, updates team context, and persists across routes
   const overviewBar = page.getByRole('region', { name: 'Selected team context' });
   await expect(overviewBar).toContainText('Edmonton Oilers');
   await expect(overviewBar).toContainText('27-8-4 · 58 pts');
-  await expect(overviewBar).toContainText('League snapshot 2026-12-21');
+  await expect(overviewBar).toContainText('League snapshot 2026-12-23');
   await expectNoDocumentOverflow(page);
 
   await page.reload();
@@ -125,7 +125,7 @@ test('supports arrow and Enter navigation, Escape, and focus return in the brows
   await page.keyboard.press('Enter');
 
   const sabresTrigger = page.getByRole('button', {
-    name: 'Team: Buffalo Sabres, 18-13-5, 41 pts',
+    name: 'Team: Buffalo Sabres, 19-13-5, 43 pts',
   });
   await expect(sabresTrigger).toBeVisible();
   await expect(sabresTrigger).toBeFocused();

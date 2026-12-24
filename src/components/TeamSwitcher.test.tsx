@@ -132,7 +132,7 @@ describe('TeamSwitcher', () => {
     renderSwitcher(source);
 
     const trigger = await screen.findByRole('button', {
-      name: 'Team: Anaheim Ducks, 17-18-3, 37 pts',
+      name: 'Team: Anaheim Ducks, 18-18-3, 39 pts',
     });
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -161,7 +161,7 @@ describe('TeamSwitcher', () => {
     expect(within(oilersOption).getByRole('img', { name: 'Edmonton Oilers logo' })).toBeTruthy();
 
     const mapleLeafs = within(menu).getByRole('menuitemradio', {
-      name: /^Toronto Maple Leafs, 12-20-6, 30 pts, xG share 45%/,
+      name: /^Toronto Maple Leafs, 12-21-6, 30 pts, xG share 45%/,
     });
     expect(within(mapleLeafs).getByText('xG 45%')).toBeTruthy();
 
@@ -244,12 +244,12 @@ describe('TeamSwitcher', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Team: Buffalo Sabres, 18-13-5, 41 pts' }),
+        screen.getByRole('button', { name: 'Team: Buffalo Sabres, 19-13-5, 43 pts' }),
       ).toBeTruthy(),
     );
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Team: Buffalo Sabres, 18-13-5, 41 pts' }),
+      screen.getByRole('button', { name: 'Team: Buffalo Sabres, 19-13-5, 43 pts' }),
     );
 
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
@@ -260,7 +260,7 @@ describe('TeamSwitcher', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Team: Buffalo Sabres, 18-13-5, 41 pts' }),
+      screen.getByRole('button', { name: 'Team: Buffalo Sabres, 19-13-5, 43 pts' }),
     );
   });
 

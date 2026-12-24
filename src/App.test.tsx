@@ -44,22 +44,22 @@ describe('App shell and routing', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Public models/i);
     expect(document.querySelector('[data-slot="team-switcher"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="model-selector"]')).not.toBeNull();
-    await waitFor(() => expect(screen.getByText('Snapshot · 2026-12-21')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Snapshot · 2026-12-23')).toBeTruthy());
     expect(document.title).toBe('Overview · DataDeke');
 
     const teamButton = await screen.findByRole('button', {
-      name: 'Team: Anaheim Ducks, 17-18-3, 37 pts',
+      name: 'Team: Anaheim Ducks, 18-18-3, 39 pts',
     });
     expect(teamButton.textContent).toContain('Team');
     expect(teamButton.textContent).toContain('Anaheim Ducks');
     const modelSlot = document.querySelector('[data-slot="model-selector"]');
-    expect(modelSlot?.textContent).toContain('Not selected');
+    expect(modelSlot?.textContent).toContain('MoneyPuck');
 
     const sidebar = screen.getByLabelText('Workspace sidebar');
     await waitFor(() => expect(sidebar.textContent).toContain('League snapshot loaded'));
     expect(sidebar.textContent).toContain('All 32 teams');
     expect(sidebar.textContent).toContain('1344 games');
-    expect(sidebar.textContent).toContain('800 players');
+    expect(sidebar.textContent).toContain('934 players');
     expect(sidebar.textContent).toContain(leagueJson.snapshotDate);
     expect(sidebar.textContent).toContain('4 public models');
     expect(sidebar.textContent).toContain(`v${packageJson.version}`);
@@ -192,8 +192,8 @@ describe('App shell and routing', () => {
       });
       const bar = screen.getByRole('region', { name: 'Selected team context' });
       expect(within(bar).getByText('Anaheim Ducks')).not.toBeNull();
-      expect(within(bar).getByText(/17-18-3 · 37 pts/)).not.toBeNull();
-      expect(within(bar).getByText(/League snapshot 2026-12-21/)).not.toBeNull();
+      expect(within(bar).getByText(/18-18-3 · 39 pts/)).not.toBeNull();
+      expect(within(bar).getByText(/League snapshot 2026-12-23/)).not.toBeNull();
     }
 
     for (const hash of ['#/standings', '#/models']) {
@@ -302,7 +302,7 @@ describe('App shell and routing', () => {
       ).toBeTruthy(),
     );
     expect(new URLSearchParams(window.location.search).get('team')).toBe('EDM');
-    expect(new URLSearchParams(window.location.search).get('model')).toBeNull();
+    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
     const overviewBar = screen.getByRole('region', { name: 'Selected team context' });
     expect(within(overviewBar).getByText('Edmonton Oilers')).not.toBeNull();
 

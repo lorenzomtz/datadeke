@@ -116,8 +116,18 @@ describe('buildFinishingLeaders', () => {
       playerRef(108, 'Tie Breaker'),
       playerRef(103, 'Negative Finisher'),
     ];
-    const gamesPlayed = new Map<number, number | null>([[101, 30]]);
-    const result = buildFinishingLeaders(snapshot(), ' ana ', { players, gamesPlayedByPlayer: gamesPlayed });
+    const officialStatsByPlayer = new Map([
+      [101, { goals: 10, gamesPlayed: 30 }],
+      [102, { goals: 8, gamesPlayed: 31 }],
+      [108, { goals: 6, gamesPlayed: 29 }],
+      [104, { goals: 7, gamesPlayed: 27 }],
+      [103, { goals: 5, gamesPlayed: 26 }],
+    ]);
+    const result = buildFinishingLeaders(snapshot(), ' ana ', {
+      players,
+      officialStatsByPlayer,
+      officialTeamGoalsFor: 45,
+    });
 
     expect(result.provenance).toBe('derived');
     expect(result.reason).toBeNull();
@@ -158,6 +168,35 @@ describe('buildFinishingLeaders', () => {
 
     expect(data.teamTotal).toMatchObject({ value: 5, provenance: 'derived' });
     expect(data.teamGoalsFor).toBe(45);
+    expect(data.teamXgFor).toBe(40);
+  });
+
+  it('uses official player goals and official team goals while keeping rounded value signs consistent', () => {
+    const customSnapshot = snapshot({
+      skaters: [
+        skater(1, 'ANA', 5, 1),
+        skater(2, 'ANA', 3, 1),
+        skater(3, 'ANA', 1, 0.96),
+      ],
+    });
+    const officialStatsByPlayer = new Map([
+      [1, { goals: 2, gamesPlayed: 10 }],
+      [2, { goals: 6, gamesPlayed: 20 }],
+      [3, { goals: 1, gamesPlayed: 30 }],
+    ]);
+    const data = buildFinishingLeaders(customSnapshot, 'ANA', {
+      officialStatsByPlayer,
+      officialTeamGoalsFor: 47,
+    }).value!;
+
+    expect(data.leaders.map((row) => [row.playerId, row.goals, row.goalsMinusXg])).toEqual([
+      [2, 6, 5],
+      [1, 2, 1],
+      [3, 1, 0],
+    ]);
+    expect(data.leaders[2].bar).toEqual({ side: 'neutral', leftPct: 50, widthPct: 0 });
+    expect(data.teamTotal).toMatchObject({ value: 7, provenance: 'derived' });
+    expect(data.teamGoalsFor).toBe(47);
     expect(data.teamXgFor).toBe(40);
   });
 

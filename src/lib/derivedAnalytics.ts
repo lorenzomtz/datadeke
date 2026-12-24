@@ -53,11 +53,11 @@ function modelMetadata(
   };
 }
 
-function snapshotMetadata(snapshot: ProviderSnapshot): ProviderValueMetadata {
+export function snapshotMetadata(snapshot: ProviderSnapshot): ProviderValueMetadata {
   return modelMetadata(snapshot);
 }
 
-function providerMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
+export function providerMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
   return {
     value,
     provenance: 'provider',
@@ -66,7 +66,7 @@ function providerMetric<T>(value: T, metadata: ProviderValueMetadata): MetricRes
   };
 }
 
-function derivedMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
+export function derivedMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResult<T> {
   return {
     value,
     provenance: 'derived',
@@ -75,7 +75,7 @@ function derivedMetric<T>(value: T, metadata: ProviderValueMetadata): MetricResu
   };
 }
 
-function unavailableMetric<T>(
+export function unavailableMetric<T>(
   reason: string,
   metadata: ProviderValueMetadata,
 ): MetricResult<T> {

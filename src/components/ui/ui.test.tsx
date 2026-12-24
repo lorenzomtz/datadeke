@@ -13,6 +13,7 @@ import {
   Eyebrow,
   Pill,
   ProviderNotice,
+  RowLink,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -55,6 +56,17 @@ describe('layout primitives', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Action' }));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('#/overview');
+  });
+
+  it('renders a shared row link with navigation semantics', () => {
+    render(
+      <RowLink href="#/players" aria-label="Open player card">
+        Player row
+      </RowLink>,
+    );
+    const link = screen.getByRole('link', { name: 'Open player card' });
+    expect(link.className).toContain('dd-row-link');
+    expect(link.getAttribute('href')).toBe('#/players');
   });
 
   it('renders buttons in disabled state and with variant classes', () => {

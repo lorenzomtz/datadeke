@@ -50,6 +50,7 @@ import {
   ModelStatusBadge,
   Pill,
   ProviderNotice,
+  RowLink,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -66,6 +67,7 @@ import {
 - `SectionHeader` — eyebrow, `<h2>`, lede, and optional actions; pass `titleId` to connect `aria-labelledby`.
 - `Card` — base card surface with `tone="default"` or `tone="subtle"`; `as` supports `div`, `article`, `section`, or `li`.
 - `Button` / `ButtonLink` — `primary`, `ghost`, or `danger` variants; `size="sm"` for compact actions. `Button` defaults to `type="button"`.
+- `RowLink` — full-row navigation anchor with shared hover, active, focus-visible, and disabled states; use for clickable list/table-style rows.
 
 ```tsx
 <Button onClick={openModelHub}>Open Model Hub</Button>

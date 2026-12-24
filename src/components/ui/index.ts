@@ -46,6 +46,7 @@ export {
   Chip,
   Eyebrow,
   Pill,
+  RowLink,
   SectionHeader,
   TeamLogo,
   type AvatarProps,
@@ -61,6 +62,7 @@ export {
   type ControlSize,
   type EyebrowProps,
   type PillProps,
+  type RowLinkProps,
   type SectionHeaderProps,
   type TeamLogoProps,
 } from './Primitives';

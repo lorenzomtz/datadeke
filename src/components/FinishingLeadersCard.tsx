@@ -9,6 +9,7 @@ import {
   buildFinishingLeaders,
   type FinishingLeaderRow,
   type FinishingLeadersData,
+  type FinishingOfficialStats,
 } from '../lib/finishingLeaders';
 import { hashForPage } from '../lib/router';
 import { formatFinishing, formatXgValue } from '../lib/teamOverview';
@@ -17,11 +18,11 @@ import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
   Avatar,
-  Button,
   ButtonLink,
   Card,
   MetricValue,
   ProvenanceBadge,
+  RowLink,
   SectionHeader,
   StatePanel,
 } from './ui';
@@ -41,7 +42,7 @@ function LeaderRow({
 
   return (
     <li className="finishing-leaders__item">
-      <a
+      <RowLink
         className="finishing-leader"
         href={hashForPage('players')}
         onClick={(event) => {
@@ -87,7 +88,7 @@ function LeaderRow({
           {formatFinishing(leader.goalsMinusXg)}
         </span>
         <span className="sr-only"> Open player card.</span>
-      </a>
+      </RowLink>
     </li>
   );
 }
@@ -100,16 +101,6 @@ function LeadersContent({
   onActivate: (playerId: number) => void;
 }) {
   const { leaders, excludedCount, teamTotal, teamGoalsFor, teamXgFor } = data;
-  if (leaders.length === 0) {
-    return (
-      <StatePanel
-        state="empty"
-        title="No skater finishing data"
-        description="No skaters on this team have available goals and active-model xG values."
-      />
-    );
-  }
-
   const teamGoalsLabel = teamGoalsFor === null ? '—' : String(teamGoalsFor);
   const teamXgLabel = teamXgFor === null ? '—' : formatXgValue(teamXgFor);
 
@@ -154,18 +145,17 @@ export default function FinishingLeadersCard() {
     activeModel,
     activeModelOption,
     activeModelStatus,
-    activeModelError,
     activeProviderSnapshot,
     loadPlayerIndex,
     loadPlayerPayload,
     setSelectedPlayerId,
-    retry,
   } = useTeamContext();
   const [playerIndex, setPlayerIndex] = useState<readonly PlayerRef[] | null>(null);
   const [playerIndexStatus, setPlayerIndexStatus] = useState<PlayerIndexStatus>('idle');
-  const [gamesPlayedByPlayer, setGamesPlayedByPlayer] = useState<Map<number, number | null>>(
-    new Map(),
-  );
+  const [officialStatsByPlayer, setOfficialStatsByPlayer] = useState<
+    Map<number, FinishingOfficialStats>
+  >(new Map());
+  const [officialStatsStatus, setOfficialStatsStatus] = useState<PlayerIndexStatus>('idle');
 
   useEffect(() => {
     if (leagueStatus !== 'ready') {
@@ -192,10 +182,65 @@ export default function FinishingLeadersCard() {
     return () => controller.abort();
   }, [leagueStatus, loadPlayerIndex]);
 
-  const teamAbbrev = selectedTeam?.team.abbrev ?? null;
+  const teamSkatersKey = useMemo(() => {
+    if (!selectedTeam || activeModelStatus !== 'ready' || !activeProviderSnapshot) {
+      return '';
+    }
+    const abbrev = selectedTeam.team.abbrev.trim().toUpperCase();
+    const ids = new Set<number>();
+    for (const record of activeProviderSnapshot.skaters) {
+      if (
+        record.teamAbbrev.trim().toUpperCase() === abbrev &&
+        Number.isInteger(record.playerId) &&
+        record.playerId > 0
+      ) {
+        ids.add(record.playerId);
+      }
+    }
+    return [...ids].sort((left, right) => left - right).join(',');
+  }, [activeModelStatus, activeProviderSnapshot, selectedTeam]);
+
   useEffect(() => {
-    setGamesPlayedByPlayer(new Map());
-  }, [teamAbbrev]);
+    if (activeModelStatus !== 'ready') {
+      setOfficialStatsByPlayer(new Map());
+      setOfficialStatsStatus('idle');
+      return;
+    }
+    if (!teamSkatersKey) {
+      setOfficialStatsByPlayer(new Map());
+      setOfficialStatsStatus('ready');
+      return;
+    }
+    const ids = teamSkatersKey.split(',').map(Number);
+    const controller = new AbortController();
+    setOfficialStatsByPlayer(new Map());
+    setOfficialStatsStatus('loading');
+    Promise.all(
+      ids.map(async (playerId) => {
+        try {
+          const payload = await loadPlayerPayload(playerId, controller.signal);
+          const stats = payload?.player.seasonStats;
+          const goals = stats && typeof stats.goals === 'number' && Number.isFinite(stats.goals)
+            ? stats.goals
+            : null;
+          const gamesPlayed =
+            stats && typeof stats.gamesPlayed === 'number' && Number.isFinite(stats.gamesPlayed)
+              ? stats.gamesPlayed
+              : null;
+          return [playerId, { goals, gamesPlayed }] as const;
+        } catch {
+          return [playerId, { goals: null, gamesPlayed: null }] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (controller.signal.aborted) {
+        return;
+      }
+      setOfficialStatsByPlayer(new Map(entries));
+      setOfficialStatsStatus('ready');
+    });
+    return () => controller.abort();
+  }, [activeModelStatus, loadPlayerPayload, teamSkatersKey]);
 
   const leadersResult = useMemo(() => {
     if (
@@ -203,73 +248,26 @@ export default function FinishingLeadersCard() {
       !selectedTeam ||
       activeModelStatus !== 'ready' ||
       !activeProviderSnapshot ||
-      playerIndexStatus !== 'ready'
+      playerIndexStatus !== 'ready' ||
+      officialStatsStatus !== 'ready'
     ) {
       return null;
     }
     return buildFinishingLeaders(activeProviderSnapshot, selectedTeam.team.abbrev, {
       players: playerIndex,
-      gamesPlayedByPlayer,
+      officialStatsByPlayer,
+      officialTeamGoalsFor: selectedTeam.standings.goalsFor,
     });
   }, [
     activeModelStatus,
     activeProviderSnapshot,
-    gamesPlayedByPlayer,
     leagueStatus,
+    officialStatsByPlayer,
+    officialStatsStatus,
     playerIndex,
     playerIndexStatus,
     selectedTeam,
   ]);
-
-  const leaders = leadersResult?.value?.leaders ?? [];
-  const missingGamesKey = leaders
-    .filter((leader) => leader.gamesPlayed === null)
-    .map((leader) => leader.playerId)
-    .join(',');
-
-  useEffect(() => {
-    if (!missingGamesKey) {
-      return;
-    }
-    const ids = missingGamesKey.split(',').map(Number);
-    const controller = new AbortController();
-    let active = true;
-    Promise.all(
-      ids.map(async (playerId) => {
-        try {
-          const payload = await loadPlayerPayload(playerId, controller.signal);
-          const gamesPlayed = payload?.player.seasonStats?.gamesPlayed;
-          return [
-            playerId,
-            typeof gamesPlayed === 'number' && Number.isFinite(gamesPlayed)
-              ? gamesPlayed
-              : null,
-          ] as const;
-        } catch {
-          return [playerId, null] as const;
-        }
-      }),
-    ).then((entries) => {
-      if (!active) {
-        return;
-      }
-      setGamesPlayedByPlayer((previous) => {
-        const next = new Map(previous);
-        let changed = false;
-        for (const [playerId, gamesPlayed] of entries) {
-          if (gamesPlayed !== null) {
-            next.set(playerId, gamesPlayed);
-            changed = true;
-          }
-        }
-        return changed ? next : previous;
-      });
-    });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [loadPlayerPayload, missingGamesKey]);
 
   const activatePlayer = (playerId: number) => {
     setSelectedPlayerId(playerId);
@@ -295,33 +293,20 @@ export default function FinishingLeadersCard() {
         : 'ready';
   let content: ReactNode;
 
-  if (activeModelStatus === 'loading') {
-    content = (
-      <StatePanel
-        state="loading"
-        title="Loading finishing leaders"
-        description="Reading active-model skater xG values and official goals."
-      />
-    );
-  } else if (activeModelStatus === 'error') {
-    content = (
-      <StatePanel
-        state="error"
-        title="Finishing leaders unavailable"
-        description={activeModelError ?? 'The active model snapshot could not be loaded.'}
-        action={
-          <Button size="sm" onClick={retry}>
-            Retry model data
-          </Button>
-        }
-      />
-    );
-  } else if (playerIndexStatus !== 'ready') {
+  if (playerIndexStatus !== 'ready') {
     content = (
       <StatePanel
         state="loading"
         title="Loading skater directory"
         description="Reading player identities for the selected team."
+      />
+    );
+  } else if (officialStatsStatus !== 'ready') {
+    content = (
+      <StatePanel
+        state="loading"
+        title="Loading official skater goals"
+        description="Reading official NHL goals and games played for the selected team."
       />
     );
   } else if (leadersResult && leadersResult.value === null) {
@@ -365,16 +350,8 @@ export default function FinishingLeadersCard() {
               </ButtonLink>
             }
           />
-          <CapabilityGate
-            capability="team"
-            title="Finishing leaders unavailable"
-            description={`${activeModelOption?.name ?? 'The active model'} does not publish team data (team capability unavailable). Finishing values are never filled from another model.`}
-          >
-            <CapabilityGate
-              capability="skater"
-              title="Finishing leaders unavailable"
-              description={`${activeModelOption?.name ?? 'The active model'} does not publish the skater Capability (Skater). Finishing leaders are never filled from another model.`}
-            >
+          <CapabilityGate capability="team" title="Finishing leaders unavailable">
+            <CapabilityGate capability="skater" title="Finishing leaders unavailable">
               {content}
             </CapabilityGate>
           </CapabilityGate>

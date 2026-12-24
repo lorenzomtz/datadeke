@@ -111,6 +111,32 @@
   font-size: 12px;
 }
 
+.dd-row-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--dd-radius-sm);
+  transition: background var(--dd-duration-fast) var(--dd-ease-standard);
+}
+
+.dd-row-link:hover {
+  background: var(--dd-surface-muted);
+}
+
+.dd-row-link:active {
+  background: var(--dd-accent-soft);
+}
+
+.dd-row-link:focus-visible {
+  outline: var(--dd-focus-ring);
+  outline-offset: 2px;
+}
+
+.dd-row-link[aria-disabled='true'] {
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 /* Menu triggers ---------------------------------------------------------- */
 
 .dd-menu-trigger {

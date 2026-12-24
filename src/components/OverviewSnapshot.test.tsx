@@ -130,10 +130,10 @@ describe('OverviewSnapshot', () => {
       meta,
       snapshot(meta, {}, {
         ANA: {
-          xgFor: 120,
-          xgAgainst: 80,
-          goalsFor: 130,
-          gamesPlayed: 40,
+          xgFor: 21,
+          xgAgainst: 10.5,
+          goalsFor: 42,
+          gamesPlayed: 6,
         },
       }),
     );
@@ -151,24 +151,24 @@ describe('OverviewSnapshot', () => {
 
     const shareCard = cards[0];
     expect(within(shareCard).getByRole('heading', { name: 'xG share' })).toBeTruthy();
-    expect(within(shareCard).getByText('60%')).toBeTruthy();
+    expect(within(shareCard).getByText('67%')).toBeTruthy();
     expect(
       within(shareCard).getByRole('img', {
-        name: 'xG share donut: xG for 120.0 (60%), xG against 80.0 (40%)',
+        name: 'xG share donut: xG for 21.0 (67%), xG against 10.5 (33%)',
       }),
     ).toBeTruthy();
     expect(within(shareCard).getByText('xG for')).toBeTruthy();
-    expect(within(shareCard).getByText('120.0')).toBeTruthy();
+    expect(within(shareCard).getByText('21.0')).toBeTruthy();
     expect(within(shareCard).getByText('xG against')).toBeTruthy();
-    expect(within(shareCard).getByText('80.0')).toBeTruthy();
+    expect(within(shareCard).getByText('10.5')).toBeTruthy();
 
     const xgForCard = cards[1];
     expect(within(xgForCard).getByRole('heading', { name: 'xGF per game' })).toBeTruthy();
-    expect(within(xgForCard).getByText('3.00')).toBeTruthy();
-    expect(within(xgForCard).getByText('+0.97')).toBeTruthy();
-    expect(within(xgForCard).getByText(/above league avg 2\.03/)).toBeTruthy();
+    expect(within(xgForCard).getByText('3.50')).toBeTruthy();
+    expect(within(xgForCard).getByText('+1.45')).toBeTruthy();
+    expect(within(xgForCard).getByText(/above league avg 2\.05/)).toBeTruthy();
     expect(within(xgForCard).getByText(/all 32 teams/)).toBeTruthy();
-    expect(within(xgForCard).getByText('+0.97').className).toContain('dd-badge--success');
+    expect(within(xgForCard).getByText('+1.45').className).toContain('dd-badge--success');
     expect(
       within(xgForCard).getByRole('img', { name: /Rolling 5-game xGF per game/ }),
     ).toBeTruthy();
@@ -176,10 +176,10 @@ describe('OverviewSnapshot', () => {
     const xgAgainstCard = cards[2];
     expect(within(xgAgainstCard).getByRole('heading', { name: 'xGA per game' })).toBeTruthy();
     expect(within(xgAgainstCard).getByText('Lower is better')).toBeTruthy();
-    expect(within(xgAgainstCard).getByText('2.00')).toBeTruthy();
-    expect(within(xgAgainstCard).getByText('+0.58')).toBeTruthy();
-    expect(within(xgAgainstCard).getByText(/above league avg 1\.42/)).toBeTruthy();
-    expect(within(xgAgainstCard).getByText('+0.58').className).toContain('dd-badge--danger');
+    expect(within(xgAgainstCard).getByText('1.75')).toBeTruthy();
+    expect(within(xgAgainstCard).getByText('+0.34')).toBeTruthy();
+    expect(within(xgAgainstCard).getByText(/above league avg 1\.41/)).toBeTruthy();
+    expect(within(xgAgainstCard).getByText('+0.34').className).toContain('dd-badge--danger');
     expect(
       within(xgAgainstCard).getByRole('img', { name: /Rolling 5-game xGA per game/ }),
     ).toBeTruthy();
@@ -187,7 +187,7 @@ describe('OverviewSnapshot', () => {
     const finishingCard = cards[3];
     expect(within(finishingCard).getByRole('heading', { name: 'Finishing' })).toBeTruthy();
     expect(within(finishingCard).getByText('Official goals − provider xG')).toBeTruthy();
-    expect(within(finishingCard).getByText('+20.0')).toBeTruthy();
+    expect(within(finishingCard).getByText('+21.0')).toBeTruthy();
     expect(
       within(finishingCard).getByRole('img', { name: /Cumulative game-log goals − xG/ }),
     ).toBeTruthy();
@@ -215,6 +215,8 @@ describe('OverviewSnapshot', () => {
     expect(screen.getByText(/does not publish team xG data/i)).toBeTruthy();
     const supported = screen.getByRole('link', { name: 'View supported models' });
     expect(supported.getAttribute('href')).toBe('#/models');
+    expect(screen.getAllByText(/Active model:/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/model overview-model-1/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThan(0);
   });
 
@@ -232,7 +234,7 @@ describe('OverviewSnapshot', () => {
       '#/models',
     );
     expect(within(cards[2]).queryByRole('img', { name: /Rolling 5-game xGA/ })).toBeNull();
-    expect(within(cards[3]).getByText('+40.0')).toBeTruthy();
+    expect(within(cards[3]).getByText('0.0')).toBeTruthy();
     expect(within(cards[3]).queryByRole('img', { name: /Cumulative game-log/ })).toBeNull();
   });
 });

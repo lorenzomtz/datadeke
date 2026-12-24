@@ -75,6 +75,15 @@ describe('MetricValue', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
+  it('supports the shared display-size metric variant for KPI cards', () => {
+    const { container } = render(
+      <MetricValue result={result<number>({ value: 3.1 })} format={(value) => value.toFixed(2)} size="display" showMetadata={false} />,
+    );
+
+    expect(container.querySelector('.dd-metric--display')).not.toBeNull();
+    expect(screen.getByText('3.10')).toBeTruthy();
+  });
+
   it('renders provider provenance and can suppress the reason disclosure', () => {
     render(
       <MetricValue

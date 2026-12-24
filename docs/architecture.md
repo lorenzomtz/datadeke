@@ -95,7 +95,7 @@ edge-case behavior are documented in [Derived Analytics and Provenance](derived-
   `attribution`).
 - Overview KPI cards consume `teamOverview.ts` over `derivedAnalytics.ts`: xG share and totals, xGF/xGA
   per game with rolling 5-game sparklines, per-game league-average deltas with coverage denominators,
-  and finishing from official standings goals minus provider xG with a cumulative game-log sparkline.
+  and finishing from official team goals minus provider xG with a cumulative game-log sparkline.
   The header reflects the selected team from all 32 with record, points, league rank, and active-model
   attribution; missing team or game-log Capabilities show unavailable states with Model Hub links.
 - Missing or invalid fields return `value: null` plus a reason. They never become zero, an inferred

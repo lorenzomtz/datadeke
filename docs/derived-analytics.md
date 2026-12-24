@@ -75,7 +75,7 @@ validate every canonical input field beyond those generic numeric checks.
 | xG share | `xG for ÷ (xG for + xG against)` | `derived` | Unavailable if either side is missing or the combined total is zero. |
 | xG per 60 | `xG ÷ (toiSeconds ÷ 3600)` | `derived` | Unavailable if xG or `toiSeconds` is missing or `toiSeconds` is zero. |
 | xG per game | `xG ÷ gamesPlayed` | `derived` | Unavailable if xG or `gamesPlayed` is missing or invalid, or `gamesPlayed` is zero. |
-| Goals minus xG | `goals − xG` | `derived` | Negative values are allowed. Unavailable if goals or xG is missing. Overview finishing uses official NHL standings `goalsFor` minus provider `xgFor`; other comparisons use provider-published goals. |
+| Goals minus xG | `goals − xG` | `derived` | Negative values are allowed. Unavailable if goals or xG is missing. Overview finishing uses the provider team record's official `goalsFor` minus provider `xgFor`, matching the cumulative game-log goals minus xG series. |
 | Finishing per 60 | `(goals − xG) ÷ (toiSeconds ÷ 3600)` | `derived` | Unavailable if goals, xG, or `toiSeconds` is missing or `toiSeconds` is zero. |
 | Shooting percentage | `goals ÷ shots on goal` (ratio; displayed as a percent) | `derived` | Unavailable if goals or shots on goal is missing, or shots on goal is zero. |
 | Attempts | Count of normalized shot-attempt records | `derived` (shot-level) or `provider` (aggregate field) | Shot-level count is used when shot data exists; otherwise a provider-published `attempts` field is shown with `provider` provenance. If neither exists → `unavailable`. |

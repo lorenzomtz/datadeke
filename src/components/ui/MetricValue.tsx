@@ -32,6 +32,7 @@ export interface MetricValueProps<T> {
   unavailableLabel?: string;
   showReason?: boolean;
   showMetadata?: boolean;
+  size?: 'default' | 'display';
   className?: string;
 }
 
@@ -41,6 +42,7 @@ export function MetricValue<T>({
   unavailableLabel = 'Unavailable',
   showReason = true,
   showMetadata = true,
+  size = 'default',
   className,
 }: MetricValueProps<T>) {
   const valueText = result.value === null ? unavailableLabel : format(result.value);
@@ -52,7 +54,7 @@ export function MetricValue<T>({
 
   return (
     <span
-      className={cx('dd-metric', className)}
+      className={cx('dd-metric', size === 'display' && 'dd-metric--display', className)}
       data-provenance={result.provenance}
       data-provider-id={metadata.providerId}
       data-model-version={metadata.modelVersion}

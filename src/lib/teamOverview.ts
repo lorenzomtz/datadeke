@@ -1,7 +1,6 @@
-import type { LeagueIndex, ProviderSnapshot, StandingsRow, Team } from '../types/data';
+import type { LeagueIndex, ProviderSnapshot } from '../types/data';
 import {
   ROLLING_GAME_WINDOW,
-  deriveGoalsMinusXg,
   deriveLeagueAverages,
   deriveMetricDifference,
   deriveTeamAnalytics,
@@ -11,20 +10,11 @@ import {
   type TeamAnalytics,
   type TeamGameLogTrends,
 } from './derivedAnalytics';
-import { formatTeamPoints, formatTeamRecord, type TeamOption } from './teamDirectory';
+import type { TeamOption } from './teamDirectory';
 
 export const TEAM_OVERVIEW_ROLLING_LABEL = `Rolling ${ROLLING_GAME_WINDOW}-game`;
 
 export interface TeamOverview {
-  team: Team;
-  standings: StandingsRow;
-  record: string;
-  points: string;
-  leagueRank: {
-    rank: number;
-    total: number;
-  };
-  snapshotDate: string;
   analytics: TeamAnalytics;
   metrics: {
     xgShare: MetricResult<number>;
@@ -67,26 +57,8 @@ export function buildTeamOverview(
     analytics.metadata,
     `Team ${teamAbbrev} xGA per game vs. league average`,
   );
-  const finishing = deriveGoalsMinusXg(
-    selectedTeam.standings.goalsFor,
-    analytics.metrics.xgFor.value,
-    analytics.metadata,
-    {
-      goals: 'Official goals for',
-      xg: 'provider xG for',
-    },
-  );
 
   return {
-    team: selectedTeam.team,
-    standings: selectedTeam.standings,
-    record: formatTeamRecord(selectedTeam.standings),
-    points: formatTeamPoints(selectedTeam.standings),
-    leagueRank: {
-      rank: selectedTeam.standings.leagueSequence,
-      total: league.teams.length,
-    },
-    snapshotDate: league.snapshotDate,
     analytics,
     metrics: {
       xgShare: analytics.metrics.xgShare,
@@ -96,7 +68,7 @@ export function buildTeamOverview(
       xgAgainstPerGame,
       xgForPerGameDelta,
       xgAgainstPerGameDelta,
-      finishing,
+      finishing: analytics.metrics.goalsMinusXgFor,
     },
     leagueAverages: {
       xgForPerGame: leagueAverages.metrics.xgForPerGame,
@@ -106,7 +78,7 @@ export function buildTeamOverview(
   };
 }
 
-export function formatXgTotal(value: number): string {
+export function formatXgValue(value: number): string {
   return value.toFixed(1);
 }
 

@@ -66,14 +66,15 @@ export interface EyebrowProps {
   children: ReactNode;
   className?: string;
   dot?: boolean;
+  as?: 'p' | 'h2' | 'h3' | 'span';
 }
 
-export function Eyebrow({ children, className, dot = true }: EyebrowProps) {
+export function Eyebrow({ children, className, dot = true, as: Tag = 'p' }: EyebrowProps) {
   return (
-    <p className={cx('eyebrow', className)}>
+    <Tag className={cx('eyebrow', className)}>
       {dot && <span className="eyebrow-dot" aria-hidden="true" />}
       {children}
-    </p>
+    </Tag>
   );
 }
 

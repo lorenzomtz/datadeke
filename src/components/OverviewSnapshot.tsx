@@ -7,12 +7,11 @@ import {
   formatLeagueRank,
   formatPerGame,
   formatSignedValue,
-  formatXgTotal,
+  formatXgValue,
   TEAM_OVERVIEW_ROLLING_LABEL,
   type TeamOverview,
 } from '../lib/teamOverview';
 import { formatTeamPoints, formatTeamRecord } from '../lib/teamDirectory';
-import TeamModelAttribution from './TeamModelAttribution';
 import {
   Badge,
   Button,
@@ -20,6 +19,7 @@ import {
   Card,
   Chip,
   Eyebrow,
+  InlineAlert,
   MetricValue,
   ModelCredit,
   Sparkline,
@@ -65,8 +65,8 @@ function XgShareDonut({ overview }: { overview: TeamOverview }) {
   const forShare = xgFor.value / (xgFor.value + xgAgainst.value);
   const forPct = forShare * 100;
   const againstPct = 100 - forPct;
-  const forLabel = formatXgTotal(xgFor.value);
-  const againstLabel = formatXgTotal(xgAgainst.value);
+  const forLabel = formatXgValue(xgFor.value);
+  const againstLabel = formatXgValue(xgAgainst.value);
   const label = `xG share donut: xG for ${forLabel} (${Math.round(forPct)}%), xG against ${againstLabel} (${Math.round(againstPct)}%)`;
 
   return (
@@ -107,33 +107,26 @@ function XgShareDonut({ overview }: { overview: TeamOverview }) {
 }
 
 function ShareLegend({ overview }: { overview: TeamOverview }) {
-  const { xgFor, xgAgainst } = overview.metrics;
+  const rows = [
+    { key: 'for', label: 'xG for', metric: overview.metrics.xgFor },
+    { key: 'against', label: 'xG against', metric: overview.metrics.xgAgainst },
+  ] as const;
   return (
     <dl className="overview-share-legend">
-      <div className="overview-share-legend__row">
-        <dt>
-          <span
-            className="overview-share-legend__swatch overview-share-legend__swatch--for"
-            aria-hidden="true"
-          />
-          xG for
-        </dt>
-        <dd title={xgFor.reason ?? undefined}>
-          {xgFor.value === null ? '—' : formatXgTotal(xgFor.value)}
-        </dd>
-      </div>
-      <div className="overview-share-legend__row">
-        <dt>
-          <span
-            className="overview-share-legend__swatch overview-share-legend__swatch--against"
-            aria-hidden="true"
-          />
-          xG against
-        </dt>
-        <dd title={xgAgainst.reason ?? undefined}>
-          {xgAgainst.value === null ? '—' : formatXgTotal(xgAgainst.value)}
-        </dd>
-      </div>
+      {rows.map((row) => (
+        <div className="overview-share-legend__row" key={row.key}>
+          <dt>
+            <span
+              className={`overview-share-legend__swatch overview-share-legend__swatch--${row.key}`}
+              aria-hidden="true"
+            />
+            {row.label}
+          </dt>
+          <dd title={row.metric.reason ?? undefined}>
+            {row.metric.value === null ? '—' : formatXgValue(row.metric.value)}
+          </dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -180,28 +173,35 @@ function SparklineBlock({
   tone,
   labelPrefix,
   caption,
+  formatValue,
 }: {
   result: MetricResult<number[]>;
   gameCount: number;
   tone: 'accent' | 'secondary' | 'neutral';
   labelPrefix: string;
   caption: ReactNode;
+  formatValue: (value: number) => string;
 }) {
   if (result.value === null || result.value.length === 0) {
     return (
-      <p className="overview-kpi-note overview-kpi-sparkline-note">
-        Sparkline unavailable: {result.reason ?? 'No game-log values are available.'}{' '}
-        <a href="#/models">Supported models</a>
-      </p>
+      <InlineAlert
+        tone="warning"
+        role="status"
+        title="Sparkline unavailable"
+        action={
+          <ButtonLink href="#/models" variant="ghost" size="sm">
+            Supported models
+          </ButtonLink>
+        }
+      >
+        {result.reason ?? 'No game-log values are available.'}
+      </InlineAlert>
     );
   }
   const values = result.value;
   const first = values[0];
   const last = values[values.length - 1];
-  const label =
-    labelPrefix === 'Cumulative game-log goals − xG'
-      ? `${labelPrefix}: ${formatFinishing(first)} to ${formatFinishing(last)}`
-      : `${labelPrefix}: ${formatPerGame(first)} to ${formatPerGame(last)}`;
+  const label = `${labelPrefix}: ${formatValue(first)} to ${formatValue(last)}`;
   return (
     <figure className="overview-kpi-sparkline">
       <Sparkline values={values} label={label} tone={tone} />
@@ -243,36 +243,54 @@ function OverviewUnavailable({
   );
 }
 
+function KpiCard({
+  overview,
+  title,
+  headingAdornment,
+  children,
+}: {
+  overview: TeamOverview;
+  title: string;
+  headingAdornment?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card as="li" className="overview-kpi-card">
+      <div className="overview-kpi-card__head">
+        <Eyebrow as="h2" dot={false} className="overview-kpi-card__title">
+          {title}
+        </Eyebrow>
+        {headingAdornment}
+      </div>
+      {children}
+      <CardCredit overview={overview} />
+    </Card>
+  );
+}
+
 function KpiCards({ overview }: { overview: TeamOverview }) {
   const { metrics, leagueAverages, trends } = overview;
   return (
     <ul className="overview-kpi-grid" aria-label="Team KPI snapshot">
-      <Card as="li" className="overview-kpi-card overview-kpi-card--share">
-        <div className="overview-kpi-card__head">
-          <h2 className="overview-kpi-card__title">xG share</h2>
-        </div>
+      <KpiCard overview={overview} title="xG share">
         <MetricValue
           result={metrics.xgShare}
           format={(value) => `${Math.round(value * 100)}%`}
           showMetadata={false}
-          className="overview-kpi-value"
+          size="display"
         />
         <div className="overview-share-body">
           <XgShareDonut overview={overview} />
           <ShareLegend overview={overview} />
         </div>
-        <CardCredit overview={overview} />
-      </Card>
+      </KpiCard>
 
-      <Card as="li" className="overview-kpi-card">
-        <div className="overview-kpi-card__head">
-          <h2 className="overview-kpi-card__title">xGF per game</h2>
-        </div>
+      <KpiCard overview={overview} title="xGF per game">
         <MetricValue
           result={metrics.xgForPerGame}
           format={formatPerGame}
           showMetadata={false}
-          className="overview-kpi-value"
+          size="display"
         />
         <LeagueDelta
           result={metrics.xgForPerGameDelta}
@@ -284,20 +302,20 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
           tone="accent"
           labelPrefix={`${TEAM_OVERVIEW_ROLLING_LABEL} xGF per game`}
           caption={`${TEAM_OVERVIEW_ROLLING_LABEL} average`}
+          formatValue={formatPerGame}
         />
-        <CardCredit overview={overview} />
-      </Card>
+      </KpiCard>
 
-      <Card as="li" className="overview-kpi-card">
-        <div className="overview-kpi-card__head">
-          <h2 className="overview-kpi-card__title">xGA per game</h2>
-          <Badge tone="neutral">Lower is better</Badge>
-        </div>
+      <KpiCard
+        overview={overview}
+        title="xGA per game"
+        headingAdornment={<Badge tone="neutral">Lower is better</Badge>}
+      >
         <MetricValue
           result={metrics.xgAgainstPerGame}
           format={formatPerGame}
           showMetadata={false}
-          className="overview-kpi-value"
+          size="display"
         />
         <LeagueDelta
           result={metrics.xgAgainstPerGameDelta}
@@ -310,20 +328,17 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
           tone="secondary"
           labelPrefix={`${TEAM_OVERVIEW_ROLLING_LABEL} xGA per game`}
           caption={`${TEAM_OVERVIEW_ROLLING_LABEL} average · lower is better`}
+          formatValue={formatPerGame}
         />
-        <CardCredit overview={overview} />
-      </Card>
+      </KpiCard>
 
-      <Card as="li" className="overview-kpi-card">
-        <div className="overview-kpi-card__head">
-          <h2 className="overview-kpi-card__title">Finishing</h2>
-        </div>
+      <KpiCard overview={overview} title="Finishing">
         <p className="overview-kpi-definition">Official goals − provider xG</p>
         <MetricValue
           result={metrics.finishing}
           format={formatFinishing}
           showMetadata={false}
-          className="overview-kpi-value"
+          size="display"
         />
         <SparklineBlock
           result={trends.finishingCumulative}
@@ -331,9 +346,9 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
           tone="neutral"
           labelPrefix="Cumulative game-log goals − xG"
           caption="Cumulative game-log"
+          formatValue={formatFinishing}
         />
-        <CardCredit overview={overview} />
-      </Card>
+      </KpiCard>
     </ul>
   );
 }
@@ -346,6 +361,7 @@ export default function OverviewSnapshot() {
     selectedTeam,
     directory,
     activeModel,
+    activeModelOption,
     activeModelStatus,
     activeModelError,
     activeProviderSnapshot,
@@ -358,8 +374,8 @@ export default function OverviewSnapshot() {
       !league ||
       !selectedTeam ||
       activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
-      activeProviderSnapshot.capabilities.team !== true
+      !activeModel?.valuesAvailable ||
+      !activeProviderSnapshot
     ) {
       return null;
     }
@@ -369,6 +385,7 @@ export default function OverviewSnapshot() {
     league,
     selectedTeam,
     activeModelStatus,
+    activeModel,
     activeProviderSnapshot,
   ]);
 
@@ -419,15 +436,28 @@ export default function OverviewSnapshot() {
     );
   }
 
-  const activeModelOptionTeamCapability =
-    activeModel?.supportsTeamXg === true;
+  const headerModel = activeModel ?? (activeModelOption
+    ? {
+        name: activeModelOption.name,
+        attribution: activeModelOption.attribution,
+        modelVersion: activeModelOption.modelVersion,
+        syncedAt: activeModelOption.syncedAt ?? '',
+      }
+    : null);
+  const headerStatus =
+    activeModelStatus === 'loading'
+      ? 'loading'
+      : activeModelStatus === 'error'
+        ? 'error'
+        : 'ready';
+
   let metricsContent: ReactNode;
   if (activeModelStatus === 'loading') {
     metricsContent = (
       <StatePanel
         state="loading"
         title="Loading active-model snapshot"
-        description={`Loading ${activeModel?.name ?? 'the active public model'} team xG values.`}
+        description={`Loading ${activeModel?.name ?? headerModel?.name ?? 'the active public model'} team xG values.`}
       />
     );
   } else if (activeModelStatus === 'error') {
@@ -450,15 +480,9 @@ export default function OverviewSnapshot() {
         }
       />
     );
-  } else if (
-    activeModelStatus === 'unavailable' ||
-    activeModelStatus === 'idle' ||
-    !activeModel?.valuesAvailable ||
-    !activeProviderSnapshot ||
-    !activeModelOptionTeamCapability
-  ) {
+  } else if (!overview) {
     const reason =
-      activeModel && !activeModelOptionTeamCapability
+      activeModel && !activeModel.supportsTeamXg
         ? `${activeModel.name} does not publish team xG data (team capability unavailable). Values are not filled from another model.`
         : activeModel
           ? `${activeModel.name} team xG values are unavailable for this snapshot.`
@@ -474,20 +498,8 @@ export default function OverviewSnapshot() {
         }
       />
     );
-  } else if (overview) {
-    metricsContent = <KpiCards overview={overview} />;
   } else {
-    metricsContent = (
-      <OverviewUnavailable
-        reason="Team xG values are unavailable for this snapshot."
-        activeModel={activeModel}
-        action={
-          <ButtonLink href="#/models" size="sm">
-            View supported models
-          </ButtonLink>
-        }
-      />
-    );
+    metricsContent = <KpiCards overview={overview} />;
   }
 
   return (
@@ -503,7 +515,7 @@ export default function OverviewSnapshot() {
               className="overview-team-header__logo"
             />
             <div className="overview-team-header__copy">
-              <Eyebrow>Team overview</Eyebrow>
+              <Eyebrow className="overview-team-header__eyebrow">Team overview</Eyebrow>
               <h1 id="overview-team-title" className="overview-team-header__name">
                 {selectedTeam.team.name}
               </h1>
@@ -530,12 +542,19 @@ export default function OverviewSnapshot() {
           </div>
           <div className="overview-team-header__side">
             <Chip dot>League snapshot · {directory?.snapshotDate ?? league.snapshotDate}</Chip>
-            <TeamModelAttribution
-              activeModel={activeModel}
-              activeModelStatus={activeModelStatus}
-              activeModelError={activeModelError}
-              className="overview-team-header__model"
-            />
+            {headerModel ? (
+              <p className="overview-team-header__model">
+                Active model: <strong>{headerModel.name}</strong> ·{' '}
+                <ModelCredit
+                  attribution={headerModel.attribution}
+                  modelVersion={headerModel.modelVersion}
+                  syncedAt={headerModel.syncedAt}
+                  status={headerStatus}
+                />
+              </p>
+            ) : (
+              <p className="overview-team-header__model">No active public model selected.</p>
+            )}
           </div>
         </header>
         {metricsContent}

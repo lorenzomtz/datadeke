@@ -629,15 +629,6 @@ export function deriveMetricDifference(
   return derivedMetric(left.value - right.value, metadata);
 }
 
-function deriveDifferenceFromMetrics(
-  goals: MetricResult<number>,
-  xg: MetricResult<number>,
-  metadata: ProviderValueMetadata,
-  label: string,
-): MetricResult<number> {
-  return deriveMetricDifference(goals, xg, metadata, label);
-}
-
 export function deriveTeamGameLogFromGames(
   teamAbbrev: string,
   games: readonly ProviderGameRecord[],
@@ -681,13 +672,13 @@ export function deriveTeamGameLogFromGames(
       xgAgainst,
       goalsFor,
       goalsAgainst,
-      goalsMinusXgFor: deriveDifferenceFromMetrics(
+      goalsMinusXgFor: deriveMetricDifference(
         goalsFor,
         xgFor,
         metadata,
         `Game ${game.gameId} goals minus xG for`,
       ),
-      goalsMinusXgAgainst: deriveDifferenceFromMetrics(
+      goalsMinusXgAgainst: deriveMetricDifference(
         goalsAgainst,
         xgAgainst,
         metadata,

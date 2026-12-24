@@ -95,6 +95,11 @@
   --dd-chart-6: #132629;
   --dd-chart-grid: color-mix(in srgb, var(--dd-ink) 10%, transparent);
 
+  /* Heatmap data marks: yellow -> orange -> red */
+  --dd-heat-low: #f6c343;
+  --dd-heat-mid: #f08a24;
+  --dd-heat-high: #d13b32;
+
   /* Provider badges */
   --dd-provider-moneypuck-bg: #dff3f0;
   --dd-provider-moneypuck-fg: #00595c;

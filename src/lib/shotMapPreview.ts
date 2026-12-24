@@ -22,6 +22,8 @@ import {
 
 export const SHOT_MAP_HEX_RADIUS = 3;
 export const SHOT_MAP_LOW_COUNT_THRESHOLD = 900;
+export const SHOT_MAP_MIN_OPACITY = 0.15;
+export const SHOT_MAP_MAX_OPACITY = 0.95;
 export const SHOT_MAP_OFFENSIVE_ZONE_X = 25;
 export const SHOT_MAP_MAX_X = 100;
 export const SHOT_MAP_HALF_WIDTH = 42.5;
@@ -41,6 +43,7 @@ export interface ShotMapBin {
   goals: number;
   xg: number;
   intensity: number;
+  opacity: number;
   leadingShooter: ShotMapLeadingShooter;
 }
 
@@ -131,7 +134,7 @@ function aggregateBin(
   bin: HexbinBin<MappedShot>,
   index: number,
   playersById: ReadonlyMap<number, PlayerRef>,
-): Omit<ShotMapBin, 'intensity'> {
+): Omit<ShotMapBin, 'intensity' | 'opacity'> {
   const attempts = bin.length;
   const goals = bin.filter((shot) => shot.goal).length;
   const xg = bin.reduce((total, shot) => total + shot.xg, 0);
@@ -193,11 +196,19 @@ function buildBins(
     .domain([0, colorCeiling])
     .range([0, 1])
     .clamp(true);
+  const opacityScale = scaleLinear()
+    .domain([0, 1])
+    .range([SHOT_MAP_MIN_OPACITY, SHOT_MAP_MAX_OPACITY])
+    .clamp(true);
   const bins = uncoloredBins
-    .map((bin) => ({
-      ...bin,
-      intensity: Number(intensityScale(bin.xg).toFixed(3)),
-    }))
+    .map((bin) => {
+      const intensity = Number(intensityScale(bin.xg).toFixed(3));
+      return {
+        ...bin,
+        intensity,
+        opacity: Number(opacityScale(intensity).toFixed(3)),
+      };
+    })
     .sort((left, right) => left.xg - right.xg || left.id.localeCompare(right.id));
 
   return {

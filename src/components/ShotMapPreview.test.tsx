@@ -197,6 +197,15 @@ describe('ShotMapPreview', () => {
     expect(rink.querySelectorAll('.shot-map__trapezoid')).toHaveLength(2);
     const bins = rink.querySelectorAll('.shot-map__bin');
     expect(bins.length).toBeGreaterThan(0);
+    const binFills = Array.from(bins).map((bin) => bin.getAttribute('style') ?? '');
+    expect(binFills.every((fill) => fill.includes('--dd-heat-'))).toBe(true);
+    expect(binFills.some((fill) => fill.includes('--dd-heat-low'))).toBe(true);
+    expect(binFills.some((fill) => fill.includes('--dd-heat-high'))).toBe(true);
+    const binOpacities = Array.from(bins).map((bin) =>
+      Number(bin.getAttribute('fill-opacity')),
+    );
+    expect(binOpacities.every((opacity) => opacity >= 0.15 && opacity <= 0.95)).toBe(true);
+    expect(Math.max(...binOpacities) - Math.min(...binOpacities)).toBeGreaterThan(0.5);
 
     expect(screen.getByText('Low xG')).toBeTruthy();
     expect(screen.getByText('High xG')).toBeTruthy();

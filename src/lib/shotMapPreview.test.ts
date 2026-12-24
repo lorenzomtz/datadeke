@@ -124,6 +124,28 @@ describe('buildShotMapPreview', () => {
     expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.7);
   });
 
+  it('varies bin opacity widely with xG intensity while keeping values in bounds', () => {
+    const data = buildShotMapPreview(
+      snapshot({
+        shots: [
+          shot({ xCordAdjusted: 80, yCordAdjusted: 0, xg: 0.1, distanceFeet: 10 }),
+          shot({ xCordAdjusted: 70, yCordAdjusted: 0, xg: 1, distanceFeet: 20 }),
+          shot({ xCordAdjusted: 60, yCordAdjusted: 0, xg: 0.4, distanceFeet: 30 }),
+        ],
+      }),
+      'ANA',
+    ).value!;
+    const low = data.bins[0];
+    const high = data.bins[data.bins.length - 1];
+    expect(low.xg).toBeLessThan(high.xg);
+    expect(low.opacity).toBeGreaterThanOrEqual(0.15);
+    expect(high.opacity).toBeLessThanOrEqual(0.95);
+    expect(high.opacity - low.opacity).toBeGreaterThan(0.5);
+    expect(
+      data.bins.every((bin) => bin.opacity >= 0.15 && bin.opacity <= 0.95),
+    ).toBe(true);
+  });
+
   it('maps normalized Puck Nightly raw coordinates without mirroring own-zone shots', () => {
     const normalized = buildShotMapPreview(
       snapshot({

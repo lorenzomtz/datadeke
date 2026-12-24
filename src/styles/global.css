@@ -2023,6 +2023,167 @@ ul {
   border-top: 1px solid var(--dd-line);
 }
 
+/* --------------------------------------------------------------------------
+   Recent form card
+   -------------------------------------------------------------------------- */
+
+.section.recent-form {
+  padding: 0 0 var(--dd-space-6);
+}
+
+.recent-form__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.recent-form__section-head {
+  margin-bottom: 0;
+}
+
+.recent-form__notices {
+  min-width: 0;
+}
+
+.recent-form__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-form-game {
+  display: grid;
+  grid-template-areas:
+    'result matchup score'
+    'result xg xg';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--dd-space-2) var(--dd-space-3);
+  align-items: center;
+  padding: var(--dd-space-3) 0;
+  border-top: 1px solid var(--dd-line);
+  min-width: 0;
+}
+
+.recent-form-game__result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dd-space-1);
+  grid-area: result;
+  min-width: 0;
+}
+
+.recent-form-game__date {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.recent-form-game__matchup {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-space-2);
+  grid-area: matchup;
+  min-width: 0;
+}
+
+.recent-form-game__logo {
+  flex: 0 0 auto;
+}
+
+.recent-form-game__opponent {
+  min-width: 0;
+  color: var(--dd-ink);
+  font-size: var(--dd-text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.recent-form-game__venue {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  font-weight: 600;
+}
+
+.recent-form-game__score {
+  grid-area: score;
+  color: var(--dd-ink);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.recent-form-game__unavailable {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-sans);
+  font-size: var(--dd-text-xs);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.recent-form-game__xg {
+  grid-area: xg;
+  min-width: 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.4;
+}
+
+.recent-form-game__xg-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dd-space-1) var(--dd-space-3);
+}
+
+.recent-form__summary {
+  padding-top: var(--dd-space-1);
+}
+
+.recent-form__note {
+  margin: 0;
+  padding-top: var(--dd-space-3);
+  border-top: 1px solid var(--dd-line);
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+  line-height: 1.55;
+}
+
+.recent-form__credit {
+  padding-top: var(--dd-space-3);
+  border-top: 1px solid var(--dd-line);
+}
+
+@media (min-width: 760px) {
+  .recent-form-game {
+    grid-template-areas: 'result matchup score xg';
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(180px, auto);
+  }
+
+  .recent-form-game__xg {
+    text-align: right;
+  }
+
+  .recent-form-game__xg-values {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 680px) {
+  .section.recent-form {
+    padding-bottom: var(--dd-space-4);
+  }
+}
+
 @media (max-width: 680px) {
   .section.goaltending {
     padding-bottom: var(--dd-space-4);

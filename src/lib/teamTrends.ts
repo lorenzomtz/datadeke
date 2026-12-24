@@ -115,7 +115,7 @@ function resolveOpponentName(
   return fullName || opponent?.abbrev || opponentAbbrev;
 }
 
-function resolveResult(
+export function resolveTeamGameResult(
   official: TeamGame | undefined,
   teamScore: number | null,
   opponentScore: number | null,
@@ -216,7 +216,7 @@ export function buildTeamTrends(
       opponentAbbrev,
       opponentName,
       isHome,
-      result: resolveResult(official, teamScore, opponentScore),
+      result: resolveTeamGameResult(official, teamScore, opponentScore),
       teamScore,
       opponentScore,
       xgForPerGame: xgFor,

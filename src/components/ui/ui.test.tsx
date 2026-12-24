@@ -77,6 +77,7 @@ describe('layout primitives', () => {
         items={[
           { key: 'gaa', label: 'GAA', value: 4.001, format: (value) => value.toFixed(2) },
           { key: 'saves', label: 'Saves', value: null },
+          { key: 'streak', label: 'Streak', value: 'W3' },
         ]}
       />,
     );
@@ -85,6 +86,8 @@ describe('layout primitives', () => {
     expect(within(grid).getByText('4.00')).toBeTruthy();
     expect(within(grid).getByText('Saves')).toBeTruthy();
     expect(within(grid).getByText('Unavailable')).toBeTruthy();
+    expect(within(grid).getByText('Streak')).toBeTruthy();
+    expect(within(grid).getByText('W3')).toBeTruthy();
     expect(grid.querySelector('.dd-stat-label')).not.toBeNull();
   });
 

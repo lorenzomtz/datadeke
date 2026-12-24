@@ -9,7 +9,10 @@ import {
 } from 'react';
 import { useTeamContext } from '../context/TeamContext';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
-import { HIGH_DANGER_DISTANCE_FEET } from '../lib/derivedAnalytics';
+import {
+  HIGH_DANGER_DISTANCE_FEET,
+  HIGH_DANGER_HALF_ANGLE_DEGREES,
+} from '../lib/derivedAnalytics';
 import {
   OFFENSIVE_ZONE_RINK,
   SHOT_MAP_RINK_VIEWBOX,
@@ -150,7 +153,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
     },
     {
       key: 'high-danger',
-      label: `High-danger xG share (≤${HIGH_DANGER_DISTANCE_FEET} ft)`,
+      label: `High-danger xG share (<${HIGH_DANGER_DISTANCE_FEET} ft, ±${HIGH_DANGER_HALF_ANGLE_DEGREES}°)`,
       result: data.stats.highDangerXgShare,
       format: formatXgShare,
     },
@@ -248,8 +251,9 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
               Mapped {data.mappedAttempts} of {data.totalAttempts} shot attempts in the offensive
               zone. Bin color caps at the 90th-percentile bin xG ({formatXgValue(data.colorCeiling)}
               ) so the slot stays readable; low-count bins are thinned for large samples. Summary
-              metrics are derived from active-model shot records; high danger uses DataDeke’s ≤
-              {HIGH_DANGER_DISTANCE_FEET} ft distance proxy.
+              metrics are derived from active-model shot records; high danger uses DataDeke’s under{' '}
+              {HIGH_DANGER_DISTANCE_FEET} ft and ±{HIGH_DANGER_HALF_ANGLE_DEGREES}° center-angle
+              rule.
             </p>
           </figcaption>
         </figure>

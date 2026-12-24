@@ -8,14 +8,16 @@ import type {
   Shot,
 } from '../types/data';
 import {
-  HIGH_DANGER_DISTANCE_FEET,
   derivedMetric,
-  isFiniteNumber,
   nonNegativeNumber,
   snapshotMetadata,
   unavailableMetric,
   type MetricResult,
 } from './derivedAnalytics';
+import {
+  isHighDangerShot,
+  normalizeShotCoordinates,
+} from './shotGeometry';
 
 export const SHOT_MAP_HEX_RADIUS = 3;
 export const SHOT_MAP_LOW_COUNT_THRESHOLD = 900;
@@ -75,21 +77,6 @@ interface MappedShot {
   playerId: number | null;
 }
 
-function mapShotCoordinates(shot: Shot): { x: number; y: number } | null {
-  const adjustedX = isFiniteNumber(shot.xCordAdjusted) ? shot.xCordAdjusted : null;
-  const adjustedY = isFiniteNumber(shot.yCordAdjusted) ? shot.yCordAdjusted : null;
-  if (adjustedX !== null && adjustedY !== null) {
-    return { x: adjustedX, y: adjustedY };
-  }
-  const rawX = isFiniteNumber(shot.xCord) ? shot.xCord : null;
-  const rawY = isFiniteNumber(shot.yCord) ? shot.yCord : null;
-  if (rawX === null || rawY === null) {
-    return null;
-  }
-  // MoneyPuck adjusted coordinates and Puck Nightly raw coordinates both attack right.
-  return rawX < 0 ? null : { x: rawX, y: rawY };
-}
-
 function isOffensiveZone(point: { x: number; y: number }): boolean {
   return (
     point.x >= SHOT_MAP_OFFENSIVE_ZONE_X &&
@@ -112,7 +99,7 @@ function collectMappedShots(teamShots: readonly Shot[]): MappedShot[] {
   const mapped: MappedShot[] = [];
   for (const shot of teamShots) {
     const xg = nonNegativeNumber(shot.xg);
-    const coords = mapShotCoordinates(shot);
+    const coords = normalizeShotCoordinates(shot);
     if (xg === null || !coords || !isOffensiveZone(coords)) {
       continue;
     }
@@ -253,8 +240,8 @@ function buildStats(
           mappedShots
             .filter(
               (shot) =>
-                (shot.distanceFeet ?? Number.POSITIVE_INFINITY) <=
-                HIGH_DANGER_DISTANCE_FEET,
+                shot.distanceFeet !== null &&
+                isHighDangerShot(shot.distanceFeet, shot),
             )
             .reduce((total, shot) => total + shot.xg, 0) / expectedGoals,
           metadata,

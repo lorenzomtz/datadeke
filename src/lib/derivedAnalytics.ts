@@ -6,6 +6,14 @@ import type {
   ProviderValueMetadata,
   Shot,
 } from '../types/data';
+import {
+  HIGH_DANGER_DISTANCE_FEET,
+  HIGH_DANGER_HALF_ANGLE_DEGREES,
+  isHighDangerShot,
+  normalizeShotCoordinates,
+} from './shotGeometry';
+
+export { HIGH_DANGER_DISTANCE_FEET, HIGH_DANGER_HALF_ANGLE_DEGREES };
 
 /**
  * DataDeke's derived-analytics layer.
@@ -28,7 +36,6 @@ export interface MetricResult<T> {
   metadata: ProviderValueMetadata;
 }
 
-export const HIGH_DANGER_DISTANCE_FEET = 20;
 export const ROLLING_GAME_WINDOW = 5;
 const SECONDS_PER_HOUR = 3600;
 const EXPECTED_LEAGUE_TEAM_COUNT = 32;
@@ -472,6 +479,7 @@ export function deriveShotMetrics(
   let distanceSum = 0;
   let highDangerCount = 0;
   let distanceReason: string | null = null;
+  let highDangerReason: string | null = null;
 
   shots.forEach((shot, index) => {
     const label = shotLabel(shot, index);
@@ -484,11 +492,18 @@ export function deriveShotMetrics(
     const distance = nonNegativeNumber(shot.distanceFeet);
     if (distance === null) {
       distanceReason ??= `Shot record ${label} is missing a finite non-negative "distanceFeet" value.`;
-    } else {
-      distanceSum += distance;
-      if (distance <= HIGH_DANGER_DISTANCE_FEET) {
-        highDangerCount += 1;
-      }
+      highDangerReason ??= `High-danger attempts unavailable: shot record ${label} is missing a finite non-negative "distanceFeet" value.`;
+      return;
+    }
+    distanceSum += distance;
+
+    const point = normalizeShotCoordinates(shot);
+    if (point === null) {
+      highDangerReason ??= `High-danger attempts unavailable: shot record ${label} is missing finite normalized coordinates ("xCordAdjusted"/"yCordAdjusted" or attack-right "xCord"/"yCord").`;
+      return;
+    }
+    if (isHighDangerShot(distance, point)) {
+      highDangerCount += 1;
     }
   });
 
@@ -503,9 +518,9 @@ export function deriveShotMetrics(
         ? derivedMetric(distanceSum / shots.length, metadata)
         : unavailableMetric(`Average shot distance unavailable: ${distanceReason}`, metadata),
     highDangerAttempts:
-      distanceReason === null
+      highDangerReason === null
         ? derivedMetric(highDangerCount, metadata)
-        : unavailableMetric(`High-danger attempts unavailable: ${distanceReason}`, metadata),
+        : unavailableMetric(highDangerReason, metadata),
   };
 }
 
@@ -1586,9 +1601,9 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
   {
     key: 'high-danger-attempts',
     metric: 'High-danger attempts',
-    formula: `count(distanceFeet ≤ ${HIGH_DANGER_DISTANCE_FEET}) across shot attempts`,
+    formula: `count(distanceFeet < ${HIGH_DANGER_DISTANCE_FEET} and shot angle within ±${HIGH_DANGER_HALF_ANGLE_DEGREES}° of center) across shot attempts`,
     provenance: ['derived'],
-    assumptions: `DataDeke distance rule: ${HIGH_DANGER_DISTANCE_FEET} feet or closer (inclusive). This is a transparent distance proxy, not a provider's arena or zone classification.`,
+    assumptions: `DataDeke high-danger rule: under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (25 ft excluded) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (45° included), measured from normalized shot coordinates with the net at x = 89. Requires distanceFeet and valid coordinates on every shot attempt; missing values make high-danger attempts unavailable. This is a transparent proxy, not a provider's arena or zone classification.`,
   },
   {
     key: 'period-splits',

@@ -31,7 +31,9 @@ describe('DerivedFormulaReference', () => {
     expect(within(table).getByText('Goalie GSAx')).toBeTruthy();
     expect(within(table).getAllByText('derived').length).toBeGreaterThan(0);
     expect(within(table).getAllByText('provider').length).toBeGreaterThan(0);
-    expect(within(table).getByText(/DataDeke distance rule: 20 feet or closer \(inclusive\)/)).toBeTruthy();
+    expect(
+      within(table).getByText(/DataDeke high-danger rule: under 25 feet from the net/),
+    ).toBeTruthy();
     const legend = screen.getByRole('list', { name: 'Provenance labels' });
     expect(within(legend).getByText('provider')).toBeTruthy();
     expect(within(legend).getByText('derived')).toBeTruthy();

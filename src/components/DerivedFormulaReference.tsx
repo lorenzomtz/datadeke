@@ -1,4 +1,8 @@
-import { DERIVED_FORMULAS, HIGH_DANGER_DISTANCE_FEET } from '../lib/derivedAnalytics';
+import {
+  DERIVED_FORMULAS,
+  HIGH_DANGER_DISTANCE_FEET,
+  HIGH_DANGER_HALF_ANGLE_DEGREES,
+} from '../lib/derivedAnalytics';
 import { formatTableContext } from '../lib/modelSelection';
 import type { TeamModelSummary } from '../lib/teamDirectory';
 import {
@@ -100,10 +104,11 @@ export default function DerivedFormulaReference({
           <>Attribution, model version, and sync date accompany every provider-published or derived value. </>
         )}
         {tableContext ? <>Selected table context: {tableContext}. </> : null}
-        High-danger attempts use DataDeke&rsquo;s documented distance rule: {HIGH_DANGER_DISTANCE_FEET}{' '}
-        feet or closer (inclusive), a transparent proxy rather than a provider&rsquo;s zone
-        classification. Missing fields or Capabilities return unavailable with a reason, never zero
-        or another model&rsquo;s values.
+        High-danger attempts use DataDeke&rsquo;s high-danger rule: under {HIGH_DANGER_DISTANCE_FEET}{' '}
+        feet from the net and within a {HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of
+        the center line, measured from normalized shot coordinates with the net at x = 89. Missing
+        fields or Capabilities return unavailable with a reason, never zero or another
+        model&rsquo;s values.
       </ProviderNotice>
     </section>
   );

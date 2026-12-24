@@ -1,9 +1,10 @@
-import type { LeagueIndex, PlayerIndex, ProviderMeta, ProviderSnapshot } from '../types/data';
+import type { LeagueIndex, PlayerIndex, ProviderMeta, ProviderSnapshot, TeamPayload } from '../types/data';
 
 export interface LeagueDataSource {
   loadLeague(signal?: AbortSignal): Promise<LeagueIndex>;
   loadProvider(meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot>;
   loadPlayerIndex?(signal?: AbortSignal): Promise<PlayerIndex>;
+  loadTeam?(teamAbbrev: string, signal?: AbortSignal): Promise<TeamPayload>;
 }
 
 export interface FetchLeagueDataSourceOptions {
@@ -71,6 +72,22 @@ function isProviderSnapshot(value: unknown): value is ProviderSnapshot {
   );
 }
 
+function isTeamPayload(value: unknown): value is TeamPayload {
+  return (
+    isObject(value) &&
+    value.schemaVersion === 1 &&
+    typeof value.season === 'string' &&
+    typeof value.generatedAt === 'string' &&
+    typeof value.snapshotDate === 'string' &&
+    isObject(value.team) &&
+    typeof value.team.abbrev === 'string' &&
+    typeof value.team.name === 'string' &&
+    Array.isArray(value.roster) &&
+    Array.isArray(value.games) &&
+    isObject(value.providers)
+  );
+}
+
 async function fetchJson(
   fetchImpl: typeof fetch,
   url: string,
@@ -130,6 +147,23 @@ export function createFetchLeagueDataSource({
       );
       if (!isPlayerIndex(payload)) {
         throw new Error('The player index payload is malformed.');
+      }
+      return payload;
+    },
+
+    async loadTeam(teamAbbrev, signal) {
+      const normalized = teamAbbrev.trim().toUpperCase();
+      if (!normalized) {
+        throw new Error('A team abbreviation is required to load a team snapshot.');
+      }
+      const payload = await fetchJson(
+        fetchImpl,
+        `${root}/teams/${normalized}.json`,
+        `the ${normalized} team snapshot`,
+        signal,
+      );
+      if (!isTeamPayload(payload)) {
+        throw new Error(`The ${normalized} team snapshot payload is malformed.`);
       }
       return payload;
     },

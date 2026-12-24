@@ -5,9 +5,10 @@ DataDeke is a model consumer, not a model author. The derived-analytics layer in
 provider's published outputs into metrics using transparent arithmetic only. It does not fit, train, tune,
 calibrate, or blend an xG model, and it never fills a missing value with zero, an inferred value, or
 another provider's numbers. It is wired into the Overview team snapshot (header, xG share donut,
-per-game xGF/xGA cards with rolling sparklines and league-average deltas, and finishing), the Team
-switcher's derived xG-share badge (through `teamDirectory.computeXgShare()`), and the Model Hub formula
-reference. Other Page-level metric views consume the same module as they land.
+per-game xGF/xGA cards with rolling sparklines and league-average deltas, and finishing), the Overview
+expected-goals trend chart (Rolling 5 / Per game series and footer metrics), the Team switcher's derived
+xG-share badge (through `teamDirectory.computeXgShare()`), and the Model Hub formula reference. Other
+Page-level metric views consume the same module as they land.
 
 ## Provenance contract
 
@@ -85,6 +86,7 @@ validate every canonical input field beyond those generic numeric checks.
 | Period splits | Group shot attempts by `period`; sum `xg`, count goals (`goal = true`), attempts, and shots on goal (`onGoal = true`) | `derived` | Requires both `periodSplits` and `shotLevel` Capabilities plus `period`, `xg`, `goal`, and `onGoal` on every shot attempt. Missing values → `unavailable`. |
 | Game-log values | Per game: provider `xgHome`/`xgAway` and `goalsHome`/`goalsAway` from the team's perspective, plus `goals − xG` | `provider` fields + `derived` differences | Requires `gameLog` Capability. Partial game logs keep their row with missing fields marked `unavailable` and a reason; values are never interpolated. |
 | Game-log trends | Rolling average over up to 5 games for xGF/xGA per game; cumulative sum for `goals − xG` | `derived` | Uses the game log in `gameId` order. If any game row lacks a required value, the affected sparkline series is unavailable rather than interpolated or silently skipped. |
+| Trend chart summary | Last-five xGF and xGA: mean of the last up to 5 game values. Last-10 xG share: sum(xGF) ÷ (sum(xGF) + sum(xGA)) over the last up to 10 games. Attempts per game: active-provider attempts ÷ `gamesPlayed`. | `derived` | Rolling/Per game series require `gameLog` and both xGF/xGA values for every plotted game. Official game dates, opponents, results, and scores come from `teams/{abbrev}.json`; missing dates or xG values make the affected series unavailable. Missing provider attempts or games played make attempts per game unavailable. |
 | League averages | `sum(team values) ÷ covered teams` | `derived` | Covers every numeric team metric (xG, goals, rates, shooting percentage, shot counts, distance, high danger). Uses all 32 teams when coverage is complete; otherwise averages the teams with values and discloses the denominator `{ covered, expected, complete, coveredTeamAbbrevs, missingTeamAbbrevs }`. Zero covered teams → `unavailable`. |
 | Goalie GSAx | Provider-published `gsax`, `goalsSavedAboveExpected`, or `gsaa`, or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true` | `provider` or `derived` | Field lookup order is `gsax`, `goalsSavedAboveExpected`, `gsaa`. Shot-level derivation requires `goalie` and `shotLevel` Capabilities plus `goalieId`, `goalieInNet`, `xg`, and `goal` on the relevant shots and excludes empty-net shots (`goalieInNet = false`). Missing goalie context → `unavailable`, never zero. |
 
@@ -126,6 +128,9 @@ league.metrics.xgFor.denominator; // { covered, expected, complete, coveredTeamA
 const trends = deriveTeamGameLogTrends(snapshot, 'EDM');
 trends.xgForRolling.value; // rolling 5-game xGF per game series, or null + reason
 trends.finishingCumulative.value; // cumulative game-log goals minus xG, or null + reason
+
+const trendView = buildTeamTrends(snapshot, 'EDM', teamPayload); // Rolling 5 / Per game chart data + summary
+trendView.value?.points[0]; // date, opponent, home/away, result, score, xGF/xGA per game and rolling
 
 const gsax = deriveGoalieGsax(snapshot, playerId);
 ```

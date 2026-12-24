@@ -335,6 +335,21 @@ export function deriveTeamXgAgainstPerGame(record: ProviderTeamRecord): MetricRe
   );
 }
 
+export function deriveMetricPerGame(
+  result: MetricResult<number>,
+  gamesPlayedValue: number | null | undefined,
+  metadata: ProviderValueMetadata,
+  label = 'Value',
+): MetricResult<number> {
+  if (result.value === null) {
+    return unavailableMetric(
+      `${label} per game unavailable: ${result.reason ?? 'value is unavailable.'}`,
+      metadata,
+    );
+  }
+  return deriveRatePerGame(result.value, gamesPlayedValue, metadata, label);
+}
+
 export function deriveGoalsMinusXg(
   goalsValue: number | null | undefined,
   xgValue: number | null | undefined,
@@ -627,6 +642,25 @@ export function deriveMetricDifference(
     );
   }
   return derivedMetric(left.value - right.value, metadata);
+}
+
+export function deriveAverageMetric(
+  values: readonly number[],
+  metadata: ProviderValueMetadata,
+  label = 'Average',
+): MetricResult<number> {
+  if (values.length === 0) {
+    return unavailableMetric(`${label} unavailable: no values are available.`, metadata);
+  }
+  let sum = 0;
+  for (let index = 0; index < values.length; index += 1) {
+    const value = checkNonNegative(values[index], `${label} value ${index + 1}`);
+    if (!value.ok) {
+      return unavailableMetric(`${label} unavailable: ${value.reason}`, metadata);
+    }
+    sum += value.value;
+  }
+  return derivedMetric(sum / values.length, metadata);
 }
 
 export function deriveTeamGameLogFromGames(

@@ -51,6 +51,14 @@ export function ButtonLink({
   );
 }
 
+export type RowLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'> & {
+  className?: string;
+};
+
+export function RowLink({ className, ...rest }: RowLinkProps) {
+  return <a className={cx('dd-row-link', className)} {...rest} />;
+}
+
 type CardElement = 'div' | 'article' | 'section' | 'li';
 
 export interface CardProps extends HTMLAttributes<HTMLElement> {

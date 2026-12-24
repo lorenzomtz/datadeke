@@ -5,7 +5,18 @@ import type {
   ProviderSnapshot,
   ProviderValueMetadata,
 } from '../types/data';
-import { deriveTeamAnalytics, type MetricResult } from './derivedAnalytics';
+import {
+  derivedMetric,
+  deriveGoalsMinusXg,
+  deriveTeamAnalytics,
+  snapshotMetadata,
+  unavailableMetric,
+  type MetricResult,
+} from './derivedAnalytics';
+export interface FinishingOfficialStats {
+  goals: number | null;
+  gamesPlayed: number | null;
+}
 
 export interface FinishingLeaderBar {
   side: 'positive' | 'negative' | 'neutral';
@@ -39,60 +50,19 @@ export interface FinishingLeadersData {
 
 export interface FinishingLeadersOptions {
   players?: readonly PlayerRef[] | null;
-  gamesPlayedByPlayer?: ReadonlyMap<number, number | null> | null;
-}
-
-function cloneMetadata(metadata: ProviderValueMetadata): ProviderValueMetadata {
-  return {
-    ...metadata,
-    attribution: { ...metadata.attribution },
-  };
-}
-
-function snapshotMetadata(snapshot: ProviderSnapshot): ProviderValueMetadata {
-  return cloneMetadata({
-    providerId: snapshot.providerId,
-    modelVersion: snapshot.modelVersion,
-    syncedAt: snapshot.syncedAt,
-    attribution: snapshot.attribution,
-  });
-}
-
-function unavailableLeaders(
-  reason: string,
-  metadata: ProviderValueMetadata,
-): MetricResult<FinishingLeadersData> {
-  return {
-    value: null,
-    provenance: 'unavailable',
-    reason,
-    metadata: cloneMetadata(metadata),
-  };
+  officialStatsByPlayer?: ReadonlyMap<number, FinishingOfficialStats> | null;
+  officialTeamGoalsFor?: number | null;
 }
 
 function finiteNonNegative(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-function stringField(record: ProviderPlayerRecord, ...fields: string[]): string | null {
-  for (const field of fields) {
-    const value = (record as Record<string, unknown>)[field];
-    if (typeof value === 'string' && value.trim().length > 0) {
-      return value.trim();
-    }
-  }
-  return null;
-}
-
 function resolveGamesPlayed(
   record: ProviderPlayerRecord,
-  gamesPlayedByPlayer: ReadonlyMap<number, number | null> | null | undefined,
+  officialStats: FinishingOfficialStats | undefined,
 ): number | null {
-  const fromOfficial = gamesPlayedByPlayer?.get(record.playerId);
-  if (typeof fromOfficial === 'number' && Number.isFinite(fromOfficial) && fromOfficial >= 0) {
-    return fromOfficial;
-  }
-  return finiteNonNegative(record.gamesPlayed);
+  return finiteNonNegative(officialStats?.gamesPlayed) ?? finiteNonNegative(record.gamesPlayed);
 }
 
 function resolveName(
@@ -103,7 +73,7 @@ function resolveName(
   if (refName) {
     return refName;
   }
-  const providerName = stringField(record, 'playerName');
+  const providerName = record.playerName?.trim();
   if (providerName) {
     return providerName;
   }
@@ -118,7 +88,7 @@ export function buildFinishingLeaders(
   const normalized = teamAbbrev.trim().toUpperCase();
   const metadata = snapshotMetadata(snapshot);
   if (!snapshot.capabilities.skater) {
-    return unavailableLeaders(
+    return unavailableMetric<FinishingLeadersData>(
       `Provider ${snapshot.providerId} does not publish skater data (skater capability unavailable).`,
       metadata,
     );
@@ -131,7 +101,7 @@ export function buildFinishingLeaders(
     (record) => record.teamAbbrev.trim().toUpperCase() === normalized,
   );
   if (teamRecords.length === 0) {
-    return unavailableLeaders(
+    return unavailableMetric<FinishingLeadersData>(
       `Provider ${snapshot.providerId} does not include skater records for ${normalized}.`,
       metadata,
     );
@@ -140,27 +110,33 @@ export function buildFinishingLeaders(
   let excludedCount = 0;
   const eligible: Array<{
     record: ProviderPlayerRecord;
+    officialStats: FinishingOfficialStats | undefined;
     goals: number;
     xg: number;
+    rawGoalsMinusXg: number;
     goalsMinusXg: number;
   }> = [];
   for (const record of teamRecords) {
-    const goals = finiteNonNegative(record.goals);
+    const officialStats = options.officialStatsByPlayer?.get(record.playerId);
+    const goals = finiteNonNegative(officialStats?.goals ?? record.goals);
     const xg = finiteNonNegative(record.xg);
     if (goals === null || xg === null) {
       excludedCount += 1;
       continue;
     }
+    const rawGoalsMinusXg = goals - xg;
     eligible.push({
       record,
+      officialStats,
       goals,
       xg,
-      goalsMinusXg: goals - xg,
+      rawGoalsMinusXg,
+      goalsMinusXg: Number(rawGoalsMinusXg.toFixed(1)),
     });
   }
 
   if (eligible.length === 0) {
-    return unavailableLeaders(
+    return unavailableMetric<FinishingLeadersData>(
       `Provider ${snapshot.providerId} skater records for ${normalized} are missing goals or xG values.`,
       metadata,
     );
@@ -168,7 +144,7 @@ export function buildFinishingLeaders(
 
   eligible.sort(
     (left, right) =>
-      right.goalsMinusXg - left.goalsMinusXg ||
+      right.rawGoalsMinusXg - left.rawGoalsMinusXg ||
       right.goals - left.goals ||
       left.record.playerId - right.record.playerId,
   );
@@ -184,7 +160,7 @@ export function buildFinishingLeaders(
   const zeroPct = scale ? scale(0) : 50;
 
   const leaders: FinishingLeaderRow[] = top.map((entry, index) => {
-    const { record, goals, xg, goalsMinusXg } = entry;
+    const { record, officialStats, goals, xg, goalsMinusXg } = entry;
     const playerRef = playersById.get(record.playerId);
     const mapped = scale ? Number(scale(goalsMinusXg).toFixed(2)) : zeroPct;
     const bar: FinishingLeaderBar =
@@ -200,11 +176,9 @@ export function buildFinishingLeaders(
       rank: index + 1,
       playerId: record.playerId,
       name: resolveName(record, playerRef),
-      positionCode:
-        playerRef?.positionCode ??
-        stringField(record, 'positionCode', 'position'),
+      positionCode: playerRef?.positionCode ?? null,
       headshotUrl: playerRef?.headshotUrl ?? null,
-      gamesPlayed: resolveGamesPlayed(record, options.gamesPlayedByPlayer),
+      gamesPlayed: resolveGamesPlayed(record, officialStats),
       goals,
       xg,
       goalsMinusXg,
@@ -213,19 +187,28 @@ export function buildFinishingLeaders(
   });
 
   const analytics = deriveTeamAnalytics(snapshot, normalized);
-  return {
-    value: {
-      metadata: cloneMetadata(metadata),
+  const officialTeamGoalsFor = finiteNonNegative(options.officialTeamGoalsFor);
+  const teamGoalsFor = officialTeamGoalsFor ?? analytics.metrics.goalsFor.value;
+  const teamTotal =
+    officialTeamGoalsFor === null
+      ? analytics.metrics.goalsMinusXgFor
+      : deriveGoalsMinusXg(
+          officialTeamGoalsFor,
+          analytics.metrics.xgFor.value,
+          analytics.metadata,
+          { goals: 'Official team goals for', xg: 'provider xG for' },
+        );
+  return derivedMetric<FinishingLeadersData>(
+    {
+      metadata,
       teamAbbrev: normalized,
       leaders,
       excludedCount,
       maxAbsGoalsMinusXg,
-      teamTotal: analytics.metrics.goalsMinusXgFor,
-      teamGoalsFor: analytics.metrics.goalsFor.value,
+      teamTotal,
+      teamGoalsFor,
       teamXgFor: analytics.metrics.xgFor.value,
     },
-    provenance: 'derived',
-    reason: null,
-    metadata: cloneMetadata(metadata),
-  };
+    metadata,
+  );
 }

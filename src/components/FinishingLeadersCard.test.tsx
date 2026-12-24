@@ -174,6 +174,9 @@ function dataSource(options: {
   return {
     loadLeague: async () => ({
       ...league,
+      standings: league.standings.map((row) =>
+        row.teamAbbrev === 'ANA' ? { ...row, goalsFor: 45 } : row,
+      ),
       providers: [meta, ...league.providers.filter((provider) => provider.providerId !== 'moneypuck')],
     }),
     loadProvider: async () => options.snapshot ?? base.snapshot,
@@ -289,6 +292,9 @@ describe('FinishingLeadersCard', () => {
     const source = dataSource({ meta, snapshot });
     source.loadLeague = async () => ({
       ...league,
+      standings: league.standings.map((row) =>
+        row.teamAbbrev === 'ANA' ? { ...row, goalsFor: 45 } : row,
+      ),
       providers: [meta, puckMeta],
     });
     renderCard(source);

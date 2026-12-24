@@ -17,6 +17,7 @@ import {
   SectionHeader,
   SegmentedControl,
   SelectField,
+  Sparkline,
   StatePanel,
   TeamLogo,
 } from './index';
@@ -234,6 +235,28 @@ describe('provider notices, capability warnings, and chart tooltips', () => {
     const warning = screen.getByRole('status');
     expect(within(warning).getByText('Shot-level xG unavailable')).toBeTruthy();
     expect(within(warning).getByText('This provider is aggregate-only.')).toBeTruthy();
+  });
+
+  it('renders an accessible static sparkline with last-point marker and flat-series handling', () => {
+    const { rerender } = render(
+      <Sparkline values={[1, 2, 3]} label="Rolling xGF: 1.00 to 3.00" tone="accent" />,
+    );
+    const chart = screen.getByRole('img', { name: 'Rolling xGF: 1.00 to 3.00' });
+    expect(chart.tagName.toLowerCase()).toBe('svg');
+    expect(chart.getAttribute('class')).toContain('dd-sparkline--accent');
+    expect(chart.querySelector('polyline')).not.toBeNull();
+    expect(chart.querySelector('circle')).not.toBeNull();
+
+    rerender(<Sparkline values={[4, 4, 4]} label="Flat series" tone="secondary" />);
+    const flat = screen.getByRole('img', { name: 'Flat series' });
+    const points = flat.querySelector('polyline')?.getAttribute('points') ?? '';
+    expect(points).not.toMatch(/NaN/);
+    expect(flat.getAttribute('class')).toContain('dd-sparkline--secondary');
+
+    rerender(<Sparkline values={[2.5]} label="Single point" tone="neutral" />);
+    const single = screen.getByRole('img', { name: 'Single point' });
+    expect(single.querySelector('circle')).not.toBeNull();
+    expect(single.querySelector('polyline')).toBeNull();
   });
 
   it('renders an HTML chart tooltip with labelled values and swatches', () => {

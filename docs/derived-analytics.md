@@ -4,9 +4,10 @@ DataDeke is a model consumer, not a model author. The derived-analytics layer in
 `src/lib/derivedAnalytics.ts` is the pure comparison-metrics layer for the workspace: it turns the active
 provider's published outputs into metrics using transparent arithmetic only. It does not fit, train, tune,
 calibrate, or blend an xG model, and it never fills a missing value with zero, an inferred value, or
-another provider's numbers. It is currently wired into the Team switcher's derived xG-share badge (through
-`teamDirectory.computeXgShare()`) and the Model Hub formula reference; Page-level metric views will consume
-the same module as they land.
+another provider's numbers. It is wired into the Overview team snapshot (header, xG share donut,
+per-game xGF/xGA cards with rolling sparklines and league-average deltas, and finishing), the Team
+switcher's derived xG-share badge (through `teamDirectory.computeXgShare()`), and the Model Hub formula
+reference. Other Page-level metric views consume the same module as they land.
 
 ## Provenance contract
 
@@ -73,7 +74,8 @@ validate every canonical input field beyond those generic numeric checks.
 | xG total | `xG for + xG against` | `derived` | Unavailable if either side is missing or invalid. |
 | xG share | `xG for ÷ (xG for + xG against)` | `derived` | Unavailable if either side is missing or the combined total is zero. |
 | xG per 60 | `xG ÷ (toiSeconds ÷ 3600)` | `derived` | Unavailable if xG or `toiSeconds` is missing or `toiSeconds` is zero. |
-| Goals minus xG | `goals − xG` | `derived` | Negative values are allowed. Unavailable if goals or xG is missing. |
+| xG per game | `xG ÷ gamesPlayed` | `derived` | Unavailable if xG or `gamesPlayed` is missing or invalid, or `gamesPlayed` is zero. |
+| Goals minus xG | `goals − xG` | `derived` | Negative values are allowed. Unavailable if goals or xG is missing. Overview finishing uses official NHL standings `goalsFor` minus provider `xgFor`; other comparisons use provider-published goals. |
 | Finishing per 60 | `(goals − xG) ÷ (toiSeconds ÷ 3600)` | `derived` | Unavailable if goals, xG, or `toiSeconds` is missing or `toiSeconds` is zero. |
 | Shooting percentage | `goals ÷ shots on goal` (ratio; displayed as a percent) | `derived` | Unavailable if goals or shots on goal is missing, or shots on goal is zero. |
 | Attempts | Count of normalized shot-attempt records | `derived` (shot-level) or `provider` (aggregate field) | Shot-level count is used when shot data exists; otherwise a provider-published `attempts` field is shown with `provider` provenance. If neither exists → `unavailable`. |
@@ -82,6 +84,7 @@ validate every canonical input field beyond those generic numeric checks.
 | High-danger attempts | Count of shot attempts with `distanceFeet ≤ 20` | `derived` | Uses the documented DataDeke distance rule: **20 feet or closer, inclusive**. This is a transparent proxy, not a provider's arena/zone classification. Missing distance → `unavailable`. |
 | Period splits | Group shot attempts by `period`; sum `xg`, count goals (`goal = true`), attempts, and shots on goal (`onGoal = true`) | `derived` | Requires both `periodSplits` and `shotLevel` Capabilities plus `period`, `xg`, `goal`, and `onGoal` on every shot attempt. Missing values → `unavailable`. |
 | Game-log values | Per game: provider `xgHome`/`xgAway` and `goalsHome`/`goalsAway` from the team's perspective, plus `goals − xG` | `provider` fields + `derived` differences | Requires `gameLog` Capability. Partial game logs keep their row with missing fields marked `unavailable` and a reason; values are never interpolated. |
+| Game-log trends | Rolling average over up to 5 games for xGF/xGA per game; cumulative sum for `goals − xG` | `derived` | Uses the game log in `gameId` order. If any game row lacks a required value, the affected sparkline series is unavailable rather than interpolated or silently skipped. |
 | League averages | `sum(team values) ÷ covered teams` | `derived` | Covers every numeric team metric (xG, goals, rates, shooting percentage, shot counts, distance, high danger). Uses all 32 teams when coverage is complete; otherwise averages the teams with values and discloses the denominator `{ covered, expected, complete, coveredTeamAbbrevs, missingTeamAbbrevs }`. Zero covered teams → `unavailable`. |
 | Goalie GSAx | Provider-published `gsax`, `goalsSavedAboveExpected`, or `gsaa`, or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true` | `provider` or `derived` | Field lookup order is `gsax`, `goalsSavedAboveExpected`, `gsaa`. Shot-level derivation requires `goalie` and `shotLevel` Capabilities plus `goalieId`, `goalieInNet`, `xg`, and `goal` on the relevant shots and excludes empty-net shots (`goalieInNet = false`). Missing goalie context → `unavailable`, never zero. |
 
@@ -119,6 +122,10 @@ team.metrics.xgShare.metadata; // providerId, modelVersion, syncedAt, attributio
 const league = deriveLeagueAverages(snapshot, { expectedTeamAbbrevs: all32Abbrevs });
 league.metrics.xgFor.value;
 league.metrics.xgFor.denominator; // { covered, expected, complete, coveredTeamAbbrevs, missingTeamAbbrevs }
+
+const trends = deriveTeamGameLogTrends(snapshot, 'EDM');
+trends.xgForRolling.value; // rolling 5-game xGF per game series, or null + reason
+trends.finishingCumulative.value; // cumulative game-log goals minus xG, or null + reason
 
 const gsax = deriveGoalieGsax(snapshot, playerId);
 ```

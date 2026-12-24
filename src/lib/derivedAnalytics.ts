@@ -29,6 +29,7 @@ export interface MetricResult<T> {
 }
 
 export const HIGH_DANGER_DISTANCE_FEET = 20;
+export const ROLLING_GAME_WINDOW = 5;
 const SECONDS_PER_HOUR = 3600;
 const EXPECTED_LEAGUE_TEAM_COUNT = 32;
 
@@ -283,6 +284,52 @@ export function deriveTeamXgAgainstPer60(record: ProviderTeamRecord): MetricResu
   return deriveRatePer60(
     record.xgAgainst,
     record.toiSeconds,
+    modelMetadata(record),
+    `Team ${record.teamAbbrev} xG against`,
+  );
+}
+
+function checkPositiveGamesPlayed(gamesPlayedValue: unknown): Check {
+  const gamesPlayed = checkNonNegative(gamesPlayedValue, 'Games played (gamesPlayed)');
+  if (!gamesPlayed.ok) {
+    return gamesPlayed;
+  }
+  if (gamesPlayed.value === 0) {
+    return { ok: false, reason: 'games played is zero.' };
+  }
+  return gamesPlayed;
+}
+
+export function deriveRatePerGame(
+  value: number | null | undefined,
+  gamesPlayedValue: number | null | undefined,
+  metadata: ProviderValueMetadata,
+  label = 'Value',
+): MetricResult<number> {
+  const stat = checkNonNegative(value, label);
+  if (!stat.ok) {
+    return unavailableMetric(`${label} per game unavailable: ${stat.reason}`, metadata);
+  }
+  const gamesPlayed = checkPositiveGamesPlayed(gamesPlayedValue);
+  if (!gamesPlayed.ok) {
+    return unavailableMetric(`${label} per game unavailable: ${gamesPlayed.reason}`, metadata);
+  }
+  return derivedMetric(stat.value / gamesPlayed.value, metadata);
+}
+
+export function deriveTeamXgForPerGame(record: ProviderTeamRecord): MetricResult<number> {
+  return deriveRatePerGame(
+    record.xgFor,
+    record.gamesPlayed,
+    modelMetadata(record),
+    `Team ${record.teamAbbrev} xG for`,
+  );
+}
+
+export function deriveTeamXgAgainstPerGame(record: ProviderTeamRecord): MetricResult<number> {
+  return deriveRatePerGame(
+    record.xgAgainst,
+    record.gamesPlayed,
     modelMetadata(record),
     `Team ${record.teamAbbrev} xG against`,
   );
@@ -561,22 +608,34 @@ function gameFieldMetric(
   return providerMetric(parsed, metadata);
 }
 
+export function deriveMetricDifference(
+  left: MetricResult<number>,
+  right: MetricResult<number>,
+  metadata: ProviderValueMetadata,
+  label = 'Difference',
+): MetricResult<number> {
+  if (left.value === null) {
+    return unavailableMetric(
+      `${label} unavailable: ${left.reason ?? 'the first value is unavailable.'}`,
+      metadata,
+    );
+  }
+  if (right.value === null) {
+    return unavailableMetric(
+      `${label} unavailable: ${right.reason ?? 'the second value is unavailable.'}`,
+      metadata,
+    );
+  }
+  return derivedMetric(left.value - right.value, metadata);
+}
+
 function deriveDifferenceFromMetrics(
   goals: MetricResult<number>,
   xg: MetricResult<number>,
   metadata: ProviderValueMetadata,
   label: string,
 ): MetricResult<number> {
-  if (goals.value === null) {
-    return unavailableMetric(
-      `${label} unavailable: ${goals.reason ?? 'goals are unavailable.'}`,
-      metadata,
-    );
-  }
-  if (xg.value === null) {
-    return unavailableMetric(`${label} unavailable: ${xg.reason ?? 'xG is unavailable.'}`, metadata);
-  }
-  return derivedMetric(goals.value - xg.value, metadata);
+  return deriveMetricDifference(goals, xg, metadata, label);
 }
 
 export function deriveTeamGameLogFromGames(
@@ -654,6 +713,103 @@ export function deriveTeamGameLog(
   return deriveTeamGameLogFromGames(teamAbbrev, snapshot.games, metadata);
 }
 
+export function rollingAverage(
+  values: readonly number[],
+  window: number = ROLLING_GAME_WINDOW,
+): number[] {
+  if (!Number.isInteger(window) || window <= 0) {
+    throw new RangeError('Rolling window must be a positive integer.');
+  }
+  const result: number[] = [];
+  let sum = 0;
+  for (let index = 0; index < values.length; index += 1) {
+    sum += values[index];
+    if (index >= window) {
+      sum -= values[index - window];
+    }
+    result.push(sum / Math.min(index + 1, window));
+  }
+  return result;
+}
+
+export function cumulativeSum(values: readonly number[]): number[] {
+  let total = 0;
+  return values.map((value) => {
+    total += value;
+    return total;
+  });
+}
+
+export interface TeamGameLogTrends {
+  metadata: ProviderValueMetadata;
+  gameCount: number;
+  xgForRolling: MetricResult<number[]>;
+  xgAgainstRolling: MetricResult<number[]>;
+  finishingCumulative: MetricResult<number[]>;
+}
+
+export function deriveTeamGameLogTrends(
+  snapshot: ProviderSnapshot,
+  teamAbbrev: string,
+  window: number = ROLLING_GAME_WINDOW,
+): TeamGameLogTrends {
+  const metadata = snapshotMetadata(snapshot);
+  const gameLog = deriveTeamGameLog(snapshot, teamAbbrev);
+  if (gameLog.value === null) {
+    const reason = gameLog.reason ?? 'Game-log records are unavailable.';
+    return {
+      metadata,
+      gameCount: 0,
+      xgForRolling: unavailableMetric(`Rolling xGF unavailable: ${reason}`, metadata),
+      xgAgainstRolling: unavailableMetric(`Rolling xGA unavailable: ${reason}`, metadata),
+      finishingCumulative: unavailableMetric(`Cumulative finishing unavailable: ${reason}`, metadata),
+    };
+  }
+
+  const rows = gameLog.value;
+  const collectValues = (
+    label: string,
+    read: (row: TeamGameLogRow) => MetricResult<number>,
+  ): MetricResult<number[]> => {
+    const values: number[] = [];
+    for (const row of rows) {
+      const metric = read(row);
+      if (metric.value === null) {
+        return unavailableMetric(
+          `${label} unavailable: game ${row.gameId}: ${metric.reason ?? 'value is unavailable.'}`,
+          metadata,
+        );
+      }
+      values.push(metric.value);
+    }
+    return derivedMetric(values, metadata);
+  };
+
+  const xgForSeries = collectValues('Rolling xGF', (row) => row.xgFor);
+  const xgAgainstSeries = collectValues('Rolling xGA', (row) => row.xgAgainst);
+  const finishingSeries = collectValues(
+    'Cumulative finishing',
+    (row) => row.goalsMinusXgFor,
+  );
+
+  return {
+    metadata,
+    gameCount: rows.length,
+    xgForRolling:
+      xgForSeries.value === null
+        ? xgForSeries
+        : derivedMetric(rollingAverage(xgForSeries.value, window), metadata),
+    xgAgainstRolling:
+      xgAgainstSeries.value === null
+        ? xgAgainstSeries
+        : derivedMetric(rollingAverage(xgAgainstSeries.value, window), metadata),
+    finishingCumulative:
+      finishingSeries.value === null
+        ? finishingSeries
+        : derivedMetric(cumulativeSum(finishingSeries.value), metadata),
+  };
+}
+
 /* Team analytics bundle --------------------------------------------------- */
 
 export const TEAM_METRIC_KEYS = [
@@ -663,6 +819,8 @@ export const TEAM_METRIC_KEYS = [
   'xgShare',
   'xgForPer60',
   'xgAgainstPer60',
+  'xgForPerGame',
+  'xgAgainstPerGame',
   'goalsFor',
   'goalsAgainst',
   'goalsMinusXgFor',
@@ -703,6 +861,8 @@ function buildTeamMetrics(
   const xgShare = deriveTeamXgShare(record);
   const xgForPer60 = deriveTeamXgForPer60(record);
   const xgAgainstPer60 = deriveTeamXgAgainstPer60(record);
+  const xgForPerGame = deriveTeamXgForPerGame(record);
+  const xgAgainstPerGame = deriveTeamXgAgainstPerGame(record);
   const goalsFor = providerFieldMetric(record, 'goalsFor', `Team ${record.teamAbbrev} goals for`, recordMeta);
   const goalsAgainst = providerFieldMetric(
     record,
@@ -751,6 +911,8 @@ function buildTeamMetrics(
     xgShare,
     xgForPer60,
     xgAgainstPer60,
+    xgForPerGame,
+    xgAgainstPerGame,
     goalsFor,
     goalsAgainst,
     goalsMinusXgFor,
@@ -1072,6 +1234,8 @@ export const LEAGUE_AVERAGE_METRIC_KEYS = [
   'xgShare',
   'xgForPer60',
   'xgAgainstPer60',
+  'xgForPerGame',
+  'xgAgainstPerGame',
   'goalsFor',
   'goalsAgainst',
   'goalsMinusXgFor',
@@ -1281,6 +1445,14 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     assumptions: 'Unavailable when time on ice is missing or zero.',
   },
   {
+    key: 'xg-per-game',
+    metric: 'xG per game',
+    formula: 'xG ÷ gamesPlayed',
+    provenance: ['derived'],
+    assumptions:
+      'Unavailable when xG or gamesPlayed is missing, invalid, or gamesPlayed is zero.',
+  },
+  {
     key: 'goals-minus-xg',
     metric: 'Goals minus xG',
     formula: 'goals − xG',
@@ -1349,6 +1521,15 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     provenance: ['provider', 'derived'],
     assumptions:
       'Partial game logs keep rows visible, with missing fields marked unavailable. Missing values are never interpolated.',
+  },
+  {
+    key: 'game-log-trends',
+    metric: 'Game-log trends',
+    formula:
+      'Rolling average over up to 5 games for xGF/xGA per game; cumulative sum for goals − xG',
+    provenance: ['derived'],
+    assumptions:
+      'Uses the provider game log in gameId order. If any game row lacks a required value, the affected sparkline series is unavailable rather than interpolated or silently skipped.',
   },
   {
     key: 'league-averages',

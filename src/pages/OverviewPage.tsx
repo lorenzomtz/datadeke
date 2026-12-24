@@ -1,4 +1,5 @@
 import { BrandMark } from '../components/Brand';
+import OverviewSnapshot from '../components/OverviewSnapshot';
 import { Button, ButtonLink, Card, Chip, Eyebrow, ProviderNotice, SectionHeader } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 import { getEnabledCapabilities } from '../lib/modelRegistry';
@@ -26,14 +27,15 @@ const PRINCIPLES = [
 export default function OverviewPage() {
   return (
     <>
+      <OverviewSnapshot />
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-grid">
           <div className="hero-copy">
             <Eyebrow>Hockey visualizations · All 32 teams</Eyebrow>
-            <h1 id="hero-title">
+            <h2 id="hero-title" className="hero-title">
               Public models.
               <br /> <span className="hero-accent">Sharper</span> hockey questions.
-            </h1>
+            </h2>
             <p className="lead">
               DataDeke is an independent hockey analytics workspace for exploring publicly available
               expected-goals models across every NHL team, skater, and shot.

@@ -54,6 +54,7 @@ import {
   SectionHeader,
   SegmentedControl,
   SelectField,
+  Sparkline,
   StatePanel,
   TeamLogo,
 } from '../components/ui';
@@ -136,6 +137,10 @@ import {
 ### Chart tooltips
 
 `ChartTooltip` renders the shared HTML tooltip pattern for charts: title, labelled values with tabular numerals, and optional colour swatches using `--dd-chart-*` tokens.
+
+### Sparklines
+
+`Sparkline` renders a static responsive SVG trend line with an end-point marker, a required accessible `label`, and `tone="accent" | "secondary" | "neutral"` mapped to chart-series or ink tokens. It is not animated, so it remains reduced-motion safe; pair it with a visible caption and the underlying metric value instead of relying on the graphic alone.
 
 ## Interaction and accessibility
 

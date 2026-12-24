@@ -41,7 +41,9 @@ describe('App shell and routing', () => {
     expect(overviewLink.getAttribute('href')).toBe('#/overview');
     expect(overviewLink.getAttribute('aria-current')).toBe('page');
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Public models/i);
+    expect(
+      (await screen.findByRole('heading', { level: 1, name: 'Anaheim Ducks' })).textContent,
+    ).toBe('Anaheim Ducks');
     expect(document.querySelector('[data-slot="team-switcher"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="model-selector"]')).not.toBeNull();
     await waitFor(() => expect(screen.getByText('Snapshot · 2026-12-23')).toBeTruthy());
@@ -66,7 +68,7 @@ describe('App shell and routing', () => {
   });
 
   it.each([
-    ['#/overview', 'Overview · DataDeke', 'Overview', /Public models/i],
+    ['#/overview', 'Overview · DataDeke', 'Overview', /Anaheim Ducks/],
     ['#/shot-lab', 'Shot Lab · DataDeke', 'Shot Lab', /^Shot Lab$/],
     ['#/players', 'Players · DataDeke', 'Players', /^Players$/],
     ['#/standings', 'Standings · DataDeke', 'Standings', /^Standings$/],
@@ -77,7 +79,7 @@ describe('App shell and routing', () => {
 
     await waitFor(() => expect(window.location.hash).toBe(hash));
     expect(document.title).toBe(title);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(headingPattern);
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toMatch(headingPattern);
     expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe(pageName);
     const activeLink = within(screen.getByRole('navigation', { name: 'Primary' }))
       .getAllByRole('link')
@@ -144,7 +146,9 @@ describe('App shell and routing', () => {
     render(<App />);
 
     await waitFor(() => expect(window.location.hash).toBe('#/overview'));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Public models/i);
+    expect(
+      (await screen.findByRole('heading', { level: 1, name: 'Anaheim Ducks' })).textContent,
+    ).toBe('Anaheim Ducks');
     expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe('Overview');
   });
 

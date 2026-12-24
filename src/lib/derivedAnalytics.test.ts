@@ -11,25 +11,33 @@ import {
   GOALIE_GSAX_PUBLISHED_FIELDS,
   GOALIE_GSAX_SHOT_FORMULA,
   HIGH_DANGER_DISTANCE_FEET,
+  ROLLING_GAME_WINDOW,
+  cumulativeSum,
   deriveFinishingPer60,
   deriveGoalieGsax,
   deriveLeagueAverages,
+  deriveMetricDifference,
   derivePeriodSplitsFromShots,
   deriveRatePer60,
+  deriveRatePerGame,
   deriveShotMetrics,
   deriveSkaterAnalytics,
   deriveTeamAnalytics,
   deriveTeamGameLog,
   deriveTeamGameLogFromGames,
+  deriveTeamGameLogTrends,
   deriveTeamPeriodSplits,
   deriveTeamXgAgainst,
   deriveTeamXgAgainstPer60,
+  deriveTeamXgAgainstPerGame,
   deriveTeamXgFor,
   deriveTeamXgForPer60,
+  deriveTeamXgForPerGame,
   deriveTeamXgShare,
   deriveTeamXgTotal,
   deriveXgShare,
   deriveXgTotal,
+  rollingAverage,
   type Provenance,
 } from './derivedAnalytics';
 import { createProviderFixture } from './providerFixtures';
@@ -962,6 +970,148 @@ describe('provider fixture integration', () => {
   });
 });
 
+describe('per-game rates, differences, and game-log sparkline series', () => {
+  it('derives xG per game from provider xG and games played, with explicit unavailable states', () => {
+    const record = teamRecord({ xgFor: 60, xgAgainst: 40, gamesPlayed: 20 });
+    expect(deriveTeamXgForPerGame(record)).toMatchObject({
+      value: 3,
+      provenance: 'derived',
+      reason: null,
+    });
+    expect(deriveTeamXgAgainstPerGame(record)).toMatchObject({
+      value: 2,
+      provenance: 'derived',
+      reason: null,
+    });
+
+    const zeroGames = deriveRatePerGame(10, 0, META, 'xG');
+    expectProvenance(zeroGames, 'unavailable');
+    expect(zeroGames.value).toBeNull();
+    expect(zeroGames.reason).toMatch(/games played is zero/i);
+
+    const missingGames = deriveTeamXgForPerGame(teamRecord({ gamesPlayed: undefined }));
+    expectProvenance(missingGames, 'unavailable');
+    expect(missingGames.reason).toMatch(/gamesPlayed|games played/i);
+
+    const analytics = deriveTeamAnalytics(
+      snapshot({ teams: [teamRecord({ gamesPlayed: 20 })] }),
+      'EDM',
+    );
+    expect(analytics.metrics.xgForPerGame.value).toBe(3);
+    expect(analytics.metrics.xgAgainstPerGame.value).toBe(2);
+  });
+
+  it('derives a metric difference only when both results have values', () => {
+    const left = deriveTeamXgForPerGame(teamRecord({ gamesPlayed: 20 }));
+    const right = {
+      ...left,
+      value: 2.5,
+    };
+    expect(deriveMetricDifference(left, right, META, 'Delta')).toMatchObject({
+      value: 0.5,
+      provenance: 'derived',
+      reason: null,
+    });
+
+    const unavailable = deriveMetricDifference(
+      { ...left, value: null, reason: 'team missing', provenance: 'unavailable' },
+      right,
+      META,
+      'Delta',
+    );
+    expectProvenance(unavailable, 'unavailable');
+    expect(unavailable.reason).toMatch(/team missing/);
+  });
+
+  it('computes rolling averages over available games up to the window and cumulative sums', () => {
+    expect(ROLLING_GAME_WINDOW).toBe(5);
+    expect(rollingAverage([1, 2, 3, 4, 5, 6], 5)).toEqual([1, 1.5, 2, 2.5, 3, 4]);
+    expect(rollingAverage([4, 2], 5)).toEqual([4, 3]);
+    expect(rollingAverage([], 5)).toEqual([]);
+    expect(cumulativeSum([1, -2, 3.5])).toEqual([1, -1, 2.5]);
+    expect(cumulativeSum([])).toEqual([]);
+  });
+
+  it('derives rolling xGF/xGA and cumulative finishing sparkline series from the team game log', () => {
+    const games = [1, 2, 3, 4, 5, 6].map((index) =>
+      gameRecord({
+        gameId: 2026020000 + index,
+        homeTeamAbbrev: 'EDM',
+        awayTeamAbbrev: 'TOR',
+        xgHome: index,
+        xgAway: index * 0.5,
+        goalsHome: index * 2,
+        goalsAway: 0,
+      }),
+    );
+    const trends = deriveTeamGameLogTrends(snapshot({ games }), 'EDM');
+
+    expect(trends.gameCount).toBe(6);
+    expect(trends.xgForRolling.provenance).toBe('derived');
+    expect(trends.xgForRolling.value).toEqual([1, 1.5, 2, 2.5, 3, 4]);
+    expect(trends.xgAgainstRolling.value).toEqual([0.5, 0.75, 1, 1.25, 1.5, 2]);
+    // goals minus xG per game: 1, 2, 3, 4, 5, 6 -> cumulative sum.
+    expect(trends.finishingCumulative.value).toEqual([1, 3, 6, 10, 15, 21]);
+    expect(trends.xgForRolling.metadata).toEqual(META);
+  });
+
+  it('marks affected game-log sparklines unavailable instead of interpolating missing values', () => {
+    const games = [
+      gameRecord({ gameId: 1, goalsHome: 3, xgHome: 2.5 }),
+      gameRecord({ gameId: 2, goalsHome: 2, xgHome: undefined }),
+    ];
+    const trends = deriveTeamGameLogTrends(snapshot({ games }), 'EDM');
+    expect(trends.xgForRolling.value).toBeNull();
+    expectProvenance(trends.xgForRolling, 'unavailable');
+    expect(trends.xgForRolling.reason).toMatch(/game 2/);
+    expect(trends.finishingCumulative.value).toBeNull();
+    expect(trends.finishingCumulative.reason).toMatch(/game 2/);
+
+    const noGameLog = deriveTeamGameLogTrends(
+      snapshot({
+        capabilities: { ...ALL_CAPABILITIES, gameLog: false },
+        games,
+      }),
+      'EDM',
+    );
+    expect(noGameLog.xgForRolling.value).toBeNull();
+    expect(noGameLog.xgForRolling.reason).toMatch(/gameLog capability/);
+    expect(noGameLog.xgAgainstRolling.value).toBeNull();
+    expect(noGameLog.finishingCumulative.value).toBeNull();
+  });
+
+  it('includes per-game values in complete and partial all-32-team league averages', () => {
+    const teams = Array.from({ length: 32 }, (_, index) =>
+      teamRecord({
+        teamAbbrev: `T${String(index).padStart(2, '0')}`,
+        xgFor: 40 + index,
+        xgAgainst: 60 - index,
+        gamesPlayed: 20,
+      }),
+    );
+    const complete = deriveLeagueAverages(snapshot({ teams }));
+    expect(complete.coverage).toMatchObject({ covered: 32, expected: 32, complete: true });
+    expect(complete.metrics.xgForPerGame.value).toBeCloseTo(
+      teams.reduce((sum, team) => sum + team.xgFor! / 20, 0) / 32,
+    );
+    expect(complete.metrics.xgAgainstPerGame.value).toBeCloseTo(
+      teams.reduce((sum, team) => sum + team.xgAgainst! / 20, 0) / 32,
+    );
+
+    const partial = deriveLeagueAverages(
+      snapshot({ teams: teams.slice(0, 31).concat([teamRecord({ teamAbbrev: 'T31', gamesPlayed: 0 })]) }),
+      { expectedTeamAbbrevs: teams.map((team) => team.teamAbbrev) },
+    );
+    expect(partial.metrics.xgForPerGame.denominator).toMatchObject({
+      covered: 31,
+      expected: 32,
+      complete: false,
+      missingTeamAbbrevs: ['T31'],
+    });
+    expect(partial.metrics.xgForPerGame.reason).toMatch(/31 of 32 teams/);
+  });
+});
+
 describe('user-facing formula reference', () => {
   it('documents every derived metric with formulas, provenance, and assumptions', () => {
     const keys = DERIVED_FORMULAS.map((entry) => entry.key);
@@ -970,6 +1120,7 @@ describe('user-facing formula reference', () => {
       'xg-total',
       'xg-share',
       'xg-per-60',
+      'xg-per-game',
       'goals-minus-xg',
       'finishing-per-60',
       'shooting-percentage',
@@ -979,6 +1130,7 @@ describe('user-facing formula reference', () => {
       'high-danger-attempts',
       'period-splits',
       'game-log',
+      'game-log-trends',
       'league-averages',
       'goalie-gsax',
     ]);

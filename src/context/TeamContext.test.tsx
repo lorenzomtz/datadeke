@@ -133,6 +133,9 @@ describe('TeamProvider', () => {
 
     expect(source.loadLeague).toHaveBeenCalledTimes(1);
     expect(result.current.directory?.teams).toHaveLength(32);
+    await waitFor(() =>
+      expect(result.current.activeProviderSnapshot?.providerId).toBe('moneypuck'),
+    );
     expect(result.current.directory?.groups).toHaveLength(4);
     expect(result.current.selectedTeamAbbrev).toBe('ANA');
     expect(result.current.selectedTeam?.team.name).toBe('Anaheim Ducks');
@@ -281,6 +284,7 @@ describe('TeamProvider', () => {
     await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
     await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
     expect(source.loadProvider).not.toHaveBeenCalled();
+    expect(result.current.activeProviderSnapshot).toBeNull();
     expect(result.current.activeModel).toMatchObject({
       providerId: 'moneypuck',
       supportsTeamXg: false,

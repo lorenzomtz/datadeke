@@ -22,6 +22,7 @@ export {
   type ProvenanceBadgeProps,
 } from './MetricValue';
 export { ModelCredit, type ModelCreditProps } from './ModelCredit';
+export { Sparkline, type SparklineProps, type SparklineTone } from './Sparkline';
 export {
   AggregateOnlyBadge,
   ModelOptionDetails,

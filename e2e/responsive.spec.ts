@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { VIEWPORTS, collectPageErrors, expectNoDocumentOverflow } from './helpers';
 
 const PAGES = [
-  { name: 'Overview', route: 'overview', heading: /Public models/i },
+  { name: 'Overview', route: 'overview', heading: /Anaheim Ducks/i },
   { name: 'Shot Lab', route: 'shot-lab', heading: 'Shot Lab' },
   { name: 'Players', route: 'players', heading: 'Players' },
   { name: 'Standings', route: 'standings', heading: 'Standings' },

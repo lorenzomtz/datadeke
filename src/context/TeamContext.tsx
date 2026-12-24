@@ -59,6 +59,7 @@ export interface TeamContextValue {
   activeModelOption: ModelOption | null;
   activeModelStatus: ActiveModelStatus;
   activeModelError: string | null;
+  activeProviderSnapshot: ProviderSnapshot | null;
   modelOptions: ModelOption[];
   modelNotice: string | null;
   selectModel: (modelId: string) => boolean;
@@ -467,6 +468,7 @@ export function TeamProvider({
       activeModelOption,
       activeModelStatus,
       activeModelError,
+      activeProviderSnapshot,
       modelOptions,
       modelNotice,
       selectModel,
@@ -490,6 +492,7 @@ export function TeamProvider({
       activeModelOption,
       activeModelStatus,
       activeModelError,
+      activeProviderSnapshot,
       modelOptions,
       modelNotice,
       selectModel,

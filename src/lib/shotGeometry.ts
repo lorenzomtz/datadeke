@@ -1,9 +1,10 @@
 import type { Shot } from '../types/data';
 
 export const SHOT_NET_X = 89;
-export const SHOT_NET_Y = 0;
+const SHOT_NET_Y = 0;
 export const HIGH_DANGER_DISTANCE_FEET = 25;
 export const HIGH_DANGER_HALF_ANGLE_DEGREES = 45;
+const ANGLE_EPSILON_DEGREES = 1e-9;
 
 export interface ShotPoint {
   x: number;
@@ -48,6 +49,7 @@ export function isHighDangerShot(distanceFeet: number, point: ShotPoint): boolea
   return (
     distanceFeet >= 0 &&
     distanceFeet < HIGH_DANGER_DISTANCE_FEET &&
-    shotAngleFromCenterDegrees(point) <= HIGH_DANGER_HALF_ANGLE_DEGREES
+    shotAngleFromCenterDegrees(point) <=
+      HIGH_DANGER_HALF_ANGLE_DEGREES + ANGLE_EPSILON_DEGREES
   );
 }

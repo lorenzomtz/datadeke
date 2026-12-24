@@ -9,11 +9,16 @@ import type {
 import {
   HIGH_DANGER_DISTANCE_FEET,
   HIGH_DANGER_HALF_ANGLE_DEGREES,
+  SHOT_NET_X,
   isHighDangerShot,
   normalizeShotCoordinates,
 } from './shotGeometry';
 
-export { HIGH_DANGER_DISTANCE_FEET, HIGH_DANGER_HALF_ANGLE_DEGREES };
+export {
+  HIGH_DANGER_DISTANCE_FEET,
+  HIGH_DANGER_HALF_ANGLE_DEGREES,
+  SHOT_NET_X,
+};
 
 /**
  * DataDeke's derived-analytics layer.
@@ -491,8 +496,9 @@ export function deriveShotMetrics(
 
     const distance = nonNegativeNumber(shot.distanceFeet);
     if (distance === null) {
-      distanceReason ??= `Shot record ${label} is missing a finite non-negative "distanceFeet" value.`;
-      highDangerReason ??= `High-danger attempts unavailable: shot record ${label} is missing a finite non-negative "distanceFeet" value.`;
+      const distanceIssue = `Shot record ${label} is missing a finite non-negative "distanceFeet" value.`;
+      distanceReason ??= distanceIssue;
+      highDangerReason ??= `High-danger attempts unavailable: ${distanceIssue}`;
       return;
     }
     distanceSum += distance;
@@ -1603,7 +1609,7 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     metric: 'High-danger attempts',
     formula: `count(distanceFeet < ${HIGH_DANGER_DISTANCE_FEET} and shot angle within ±${HIGH_DANGER_HALF_ANGLE_DEGREES}° of center) across shot attempts`,
     provenance: ['derived'],
-    assumptions: `DataDeke high-danger rule: under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (25 ft excluded) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (45° included), measured from normalized shot coordinates with the net at x = 89. Requires distanceFeet and valid coordinates on every shot attempt; missing values make high-danger attempts unavailable. This is a transparent proxy, not a provider's arena or zone classification.`,
+    assumptions: `DataDeke high-danger rule: under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (${HIGH_DANGER_DISTANCE_FEET} ft excluded) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (${HIGH_DANGER_HALF_ANGLE_DEGREES}° included), measured from normalized shot coordinates with the net at x = ${SHOT_NET_X}. Requires distanceFeet and valid coordinates on every shot attempt; missing values make high-danger attempts unavailable. This is a transparent proxy, not a provider's arena or zone classification.`,
   },
   {
     key: 'period-splits',

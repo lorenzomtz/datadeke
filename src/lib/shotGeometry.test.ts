@@ -61,7 +61,11 @@ describe('shot geometry', () => {
     expect(isHighDangerShot(25, { x: 80, y: 0 })).toBe(false);
     expect(isHighDangerShot(10, { x: 70, y: 19 })).toBe(true);
     expect(isHighDangerShot(10, { x: 70, y: -19 })).toBe(true);
+    // Decimal coordinates that are mathematically exactly 45° remain included.
+    expect(isHighDangerShot(20, { x: 70.2, y: 18.8 })).toBe(true);
+    expect(isHighDangerShot(20, { x: 70.2, y: -18.8 })).toBe(true);
     expect(isHighDangerShot(10, { x: 70, y: 19.1 })).toBe(false);
+    expect(isHighDangerShot(20, { x: 70.2, y: 18.81 })).toBe(false);
     expect(isHighDangerShot(15, { x: 89, y: 0 })).toBe(true);
   });
 });

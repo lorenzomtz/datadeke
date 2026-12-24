@@ -1976,11 +1976,6 @@ ul {
   min-width: 0;
 }
 
-.goaltending-goalie__xga .dd-metric__value {
-  font-family: var(--dd-font-mono);
-  font-size: var(--dd-text-lg);
-}
-
 .goaltending-goalie__source {
   color: var(--dd-muted);
   font-size: var(--dd-text-xs);

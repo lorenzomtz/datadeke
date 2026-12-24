@@ -212,6 +212,19 @@ export function buildRecentForm(
     };
   });
 
+  const incompleteGame = games.find(
+    (game) =>
+      game.result === null ||
+      game.teamScore === null ||
+      game.opponentScore === null,
+  );
+  if (incompleteGame) {
+    return unavailableMetric<RecentFormData>(
+      `Recent form unavailable: game ${incompleteGame.gameId} is missing an official result or final score.`,
+      metadata,
+    );
+  }
+
   const record: RecentFormRecord = { wins: 0, losses: 0, otLosses: 0 };
   for (const game of games) {
     if (game.result === 'W') {

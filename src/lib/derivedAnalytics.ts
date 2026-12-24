@@ -1570,6 +1570,6 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     formula: `Provider-published gsax / goalsSavedAboveExpected / gsaa, or ${GOALIE_GSAX_SHOT_FORMULA}`,
     provenance: ['provider', 'derived'],
     assumptions:
-      'Shot-level derivation requires shotLevel and goalie Capabilities plus goalieId, goalieInNet, xG, and goal on every relevant shot. Missing goalie context is unavailable, never zero.',
+      'Positive is good; negative is below expected. Shot-level derivation requires shotLevel and goalie Capabilities plus goalieId, goalieInNet, xG, and goal on every relevant shot. Missing goalie context is unavailable, never zero.',
   },
 ];

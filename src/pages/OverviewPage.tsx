@@ -1,5 +1,6 @@
 import { BrandMark } from '../components/Brand';
 import FinishingLeadersCard from '../components/FinishingLeadersCard';
+import GoaltendingCard from '../components/GoaltendingCard';
 import OverviewSnapshot from '../components/OverviewSnapshot';
 import ShotMapPreview from '../components/ShotMapPreview';
 import TeamTrendChart from '../components/TeamTrendChart';
@@ -34,6 +35,7 @@ export default function OverviewPage() {
       <TeamTrendChart />
       <FinishingLeadersCard />
       <ShotMapPreview />
+      <GoaltendingCard />
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-grid">
           <div className="hero-copy">

@@ -7,6 +7,7 @@ import type {
   ProviderMeta,
   ProviderSnapshot,
   ProviderTeamRecord,
+  TeamPayload,
 } from '../types/data';
 import type { LeagueDataSource } from '../lib/leagueData';
 import { TEAM_STORAGE_KEY } from '../lib/teamSelection';
@@ -515,5 +516,31 @@ describe('TeamProvider', () => {
       selectable: false,
     });
     expect(new URLSearchParams(window.location.search).get('model')).toBeNull();
+  });
+
+  it('loads a team payload through the optional data-source method', async () => {
+    const teamPayload = {
+      schemaVersion: 1,
+      season: '20262027',
+      generatedAt: '2026-12-22T12:00:00.000Z',
+      snapshotDate: '2026-12-21',
+      team: baseLeague.teams.find((team) => team.abbrev === 'ANA'),
+      standings: baseLeague.standings.find((row) => row.teamAbbrev === 'ANA') ?? null,
+      roster: [],
+      games: [],
+      providers: {},
+    } as unknown as TeamPayload;
+    const loadTeam = vi.fn(async () => teamPayload);
+    const source = createDataSource({ loadTeam });
+    const { result } = renderHook(() => useTeamContext(), { wrapper: wrapperFor(source) });
+    await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
+
+    await expect(result.current.loadTeamPayload(' ana ')).resolves.toBe(teamPayload);
+    expect(loadTeam).toHaveBeenCalledWith('ANA', undefined);
+
+    const unsupported = createDataSource();
+    const second = renderHook(() => useTeamContext(), { wrapper: wrapperFor(unsupported) });
+    await waitFor(() => expect(second.result.current.leagueStatus).toBe('ready'));
+    await expect(second.result.current.loadTeamPayload('ANA')).resolves.toBeNull();
   });
 });

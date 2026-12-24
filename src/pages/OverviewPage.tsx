@@ -1,5 +1,6 @@
 import { BrandMark } from '../components/Brand';
 import OverviewSnapshot from '../components/OverviewSnapshot';
+import TeamTrendChart from '../components/TeamTrendChart';
 import { Button, ButtonLink, Card, Chip, Eyebrow, ProviderNotice, SectionHeader } from '../components/ui';
 import { PUBLIC_MODEL_PROVIDERS } from '../content/providers';
 import { getEnabledCapabilities } from '../lib/modelRegistry';
@@ -28,6 +29,7 @@ export default function OverviewPage() {
   return (
     <>
       <OverviewSnapshot />
+      <TeamTrendChart />
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-grid">
           <div className="hero-copy">

@@ -13,10 +13,12 @@ import {
   HIGH_DANGER_DISTANCE_FEET,
   ROLLING_GAME_WINDOW,
   cumulativeSum,
+  deriveAverageMetric,
   deriveFinishingPer60,
   deriveGoalieGsax,
   deriveLeagueAverages,
   deriveMetricDifference,
+  deriveMetricPerGame,
   derivePeriodSplitsFromShots,
   deriveRatePer60,
   deriveRatePerGame,
@@ -999,6 +1001,42 @@ describe('per-game rates, differences, and game-log sparkline series', () => {
     );
     expect(analytics.metrics.xgForPerGame.value).toBe(3);
     expect(analytics.metrics.xgAgainstPerGame.value).toBe(2);
+  });
+
+  it('derives averages and per-game conversions while preserving unavailable reasons', () => {
+    expect(deriveAverageMetric([1, 2, 3], META, 'Rolling xGF')).toMatchObject({
+      value: 2,
+      provenance: 'derived',
+      reason: null,
+    });
+    const emptyAverage = deriveAverageMetric([], META, 'Rolling xGF');
+    expectProvenance(emptyAverage, 'unavailable');
+    expect(emptyAverage.reason).toMatch(/no values/i);
+
+    const invalidAverage = deriveAverageMetric([1, Number.NaN], META, 'Rolling xGF');
+    expectProvenance(invalidAverage, 'unavailable');
+    expect(invalidAverage.reason).toMatch(/Rolling xGF/);
+
+    const attempts = {
+      value: 227,
+      provenance: 'provider' as const,
+      reason: null,
+      metadata: META,
+    };
+    expect(deriveMetricPerGame(attempts, 10, META, 'Team EDM attempts')).toMatchObject({
+      value: 22.7,
+      provenance: 'derived',
+      reason: null,
+    });
+
+    const missingAttempts = deriveMetricPerGame(
+      { ...attempts, value: null, provenance: 'unavailable', reason: 'attempts missing' },
+      10,
+      META,
+      'Team EDM attempts',
+    );
+    expectProvenance(missingAttempts, 'unavailable');
+    expect(missingAttempts.reason).toMatch(/attempts missing/);
   });
 
   it('derives a metric difference only when both results have values', () => {

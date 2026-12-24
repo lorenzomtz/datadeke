@@ -39,6 +39,7 @@ import type {
   ProviderId,
   ProviderMeta,
   ProviderSnapshot,
+  TeamPayload,
 } from '../types/data';
 
 export { ACTIVE_MODEL_STORAGE_KEY } from '../lib/modelSelection';
@@ -68,6 +69,10 @@ export interface TeamContextValue {
     signal?: AbortSignal,
   ) => Promise<ProviderSnapshot>;
   loadPlayerIndex: (signal?: AbortSignal) => Promise<PlayerIndex | null>;
+  loadTeamPayload: (
+    teamAbbrev: string,
+    signal?: AbortSignal,
+  ) => Promise<TeamPayload | null>;
   selectedPlayerId: number | null;
   setSelectedPlayerId: Dispatch<SetStateAction<number | null>>;
   teamChangeVersion: number;
@@ -364,6 +369,20 @@ export function TeamProvider({
     [source],
   );
 
+  const loadTeamPayload = useCallback(
+    async (teamAbbrev: string, signal?: AbortSignal): Promise<TeamPayload | null> => {
+      if (!source.loadTeam) {
+        return null;
+      }
+      const normalized = teamAbbrev.trim().toUpperCase();
+      if (!normalized) {
+        throw new Error('A team abbreviation is required to load a team snapshot.');
+      }
+      return source.loadTeam(normalized, signal);
+    },
+    [source],
+  );
+
   const selectModel = useCallback(
     (modelId: string) => {
       if (!league) {
@@ -474,6 +493,7 @@ export function TeamProvider({
       selectModel,
       loadProviderSnapshot,
       loadPlayerIndex,
+      loadTeamPayload,
       selectedPlayerId,
       setSelectedPlayerId,
       teamChangeVersion,
@@ -498,6 +518,7 @@ export function TeamProvider({
       selectModel,
       loadProviderSnapshot,
       loadPlayerIndex,
+      loadTeamPayload,
       selectedPlayerId,
       teamChangeVersion,
       modelChangeVersion,

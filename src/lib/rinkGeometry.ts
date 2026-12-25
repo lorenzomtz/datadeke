@@ -46,6 +46,7 @@ export interface OffensiveZoneRinkPaths {
   net: string;
   trapezoid: readonly [string, string];
   attackArrow: string;
+  offensiveZone: string;
 }
 
 function segment(x1: number, y1: number, x2: number, y2: number): string {
@@ -178,6 +179,15 @@ function buildRinkPaths(): OffensiveZoneRinkPaths {
     attackArrowY + attackArrowHeadHalfHeight,
   );
 
+  const offensiveZonePen = pathRound(2);
+  offensiveZonePen.moveTo(blueLineX, -halfWidth);
+  offensiveZonePen.lineTo(cornerStartX, -halfWidth);
+  offensiveZonePen.arc(cornerStartX, -cornerEndY, cornerRadius, -Math.PI / 2, 0);
+  offensiveZonePen.lineTo(SHOT_MAP_RINK_VIEWBOX.width, cornerEndY);
+  offensiveZonePen.arc(cornerStartX, cornerEndY, cornerRadius, 0, Math.PI / 2);
+  offensiveZonePen.lineTo(blueLineX, halfWidth);
+  offensiveZonePen.closePath();
+
   return {
     boards: boardsPen.toString(),
     centerLine: segment(0, -halfWidth, 0, halfWidth),
@@ -213,6 +223,7 @@ function buildRinkPaths(): OffensiveZoneRinkPaths {
       ),
     ],
     attackArrow: attackArrowPen.toString(),
+    offensiveZone: offensiveZonePen.toString(),
   };
 }
 

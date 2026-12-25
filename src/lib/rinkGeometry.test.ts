@@ -45,5 +45,8 @@ describe('offensive-zone rink geometry', () => {
     expect(OFFENSIVE_ZONE_RINK.attackArrow).toBe(
       'M30,-37L46,-37M41.5,-39.5L46,-37L41.5,-34.5',
     );
+    expect(OFFENSIVE_ZONE_RINK.offensiveZone).toBe(
+      'M25,-42.5L72,-42.5A28,28,0,0,1,100,-14.5L100,14.5A28,28,0,0,1,72,42.5L25,42.5Z',
+    );
   });
 });

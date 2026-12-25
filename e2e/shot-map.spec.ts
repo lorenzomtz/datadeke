@@ -114,6 +114,37 @@ for (const viewport of VIEWPORTS) {
     await expect(legend).toContainText('Size = xG');
     await expect(legend.locator('.shot-map__legend-swatch')).toHaveCount(5);
 
+    const heatBins = rink.locator('.shot-map__heat-bins .shot-map__heat-bin');
+    await expect(heatBins).toHaveCount(213);
+    await expect(rink.locator('.shot-map__heat-bins')).toHaveAttribute(
+      'clip-path',
+      /url\(#/,
+    );
+    const heatLegend = page.getByLabel('xG heat legend');
+    await expect(heatLegend).toContainText('Low');
+    await expect(heatLegend).toContainText('High');
+    await expect(heatLegend).toContainText('summed xG per bin');
+    await expect(heatLegend.locator('.shot-map__legend-ramp')).toBeVisible();
+    const combinedBinStyles = await heatBins.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        opacity: Number(node.getAttribute('fill-opacity')),
+        style: node.getAttribute('style') ?? '',
+      })),
+    );
+    expect(
+      combinedBinStyles.every((bin) => bin.style.includes('--dd-heat-')),
+    ).toBe(true);
+    expect(
+      combinedBinStyles.every((bin) => bin.opacity >= 0.2 && bin.opacity < 0.6),
+    ).toBe(true);
+    expect(
+      Math.max(...combinedBinStyles.map((bin) => bin.opacity)) -
+        Math.min(...combinedBinStyles.map((bin) => bin.opacity)),
+    ).toBeGreaterThan(0.25);
+    expect(
+      combinedBinStyles.some((bin) => bin.style.includes('--dd-heat-high')),
+    ).toBe(true);
+
     await expect(page.locator('.shot-map__note')).toContainText(
       '1,624 of 1,624 filtered attempts have valid rink coordinates.',
     );
@@ -346,6 +377,206 @@ test('Shot map markers track filters, perspective, resets, and stale tooltips', 
   expect(errors).toEqual([]);
 });
 
+test('Shot map view modes switch markers, heat bins, legends, and combined opacity cleanly', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const rink = rinkFor(page, 'Anaheim Ducks');
+  const markers = rink.locator('.shot-map__markers .shot-map__marker');
+  const bins = rink.locator('.shot-map__heat-bins .shot-map__heat-bin');
+  const heatLegend = page.getByLabel('xG heat legend');
+  const markerLegend = page.getByLabel('Shot map legend');
+  await expect(markers).toHaveCount(1624);
+  await expect(bins).toHaveCount(213);
+  await expect(markerLegend).toBeVisible();
+  await expect(heatLegend).toBeVisible();
+
+  const zOrder = await page.evaluate(() => {
+    const heat = document.querySelector('.shot-map__heat-bins');
+    const marks = document.querySelector('.shot-map__markers');
+    return heat && marks
+      ? Boolean(heat.compareDocumentPosition(marks) & Node.DOCUMENT_POSITION_FOLLOWING)
+      : false;
+  });
+  expect(zOrder).toBe(true);
+
+  const combinedStyles = await bins.evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      opacity: Number(node.getAttribute('fill-opacity')),
+      style: node.getAttribute('style') ?? '',
+    })),
+  );
+  expect(combinedStyles.every((bin) => bin.style.includes('--dd-heat-'))).toBe(true);
+  expect(
+    combinedStyles.every((bin) => bin.opacity >= 0.2 && bin.opacity < 0.6),
+  ).toBe(true);
+  const combinedMaxOpacity = Math.max(...combinedStyles.map((bin) => bin.opacity));
+  expect(combinedMaxOpacity).toBeLessThan(0.6);
+  expect(combinedStyles.some((bin) => bin.style.includes('--dd-heat-high'))).toBe(
+    true,
+  );
+
+  await chooseSegment(page, 'View', 'xG heat');
+  await expect(page.locator('.shot-map-panel')).toHaveAttribute(
+    'data-view-mode',
+    'xgHeat',
+  );
+  await expect(markers).toHaveCount(0);
+  await expect(bins).toHaveCount(213);
+  await expect(markerLegend).toHaveCount(0);
+  await expect(heatLegend).toBeVisible();
+  await expect(page.locator('.shot-map__note')).toContainText(
+    'capped at the 90th-percentile bin xG (1.151 xG)',
+  );
+
+  const heatStyles = await bins.evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      opacity: Number(node.getAttribute('fill-opacity')),
+      style: node.getAttribute('style') ?? '',
+    })),
+  );
+  expect(
+    heatStyles.every((bin) => bin.opacity >= 0.35 && bin.opacity <= 0.95),
+  ).toBe(true);
+  expect(Math.max(...heatStyles.map((bin) => bin.opacity))).toBeGreaterThan(
+    combinedMaxOpacity,
+  );
+  expect(Math.max(...heatStyles.map((bin) => bin.opacity))).toBeGreaterThan(0.9);
+  expect(heatStyles.some((bin) => bin.style.includes('--dd-heat-high'))).toBe(true);
+
+  const highestBin = bins.last();
+  await highestBin.scrollIntoViewIfNeeded();
+  const binBox = await highestBin.boundingBox();
+  expect(binBox).not.toBeNull();
+  await page.mouse.move(
+    binBox!.x + binBox!.width / 2,
+    binBox!.y + binBox!.height / 2,
+  );
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toContainText('Shot bin');
+  await expect(tooltip).toContainText('Attempts');
+  await expect(tooltip).toContainText('Summed xG');
+  await expect(tooltip).toContainText('Leading shooter');
+  await expect(tooltip).toContainText('Provider');
+  await expect(tooltip).toContainText('xG data: MoneyPuck.com');
+  await expect(page.locator('.shot-map__selection')).toContainText('Shot bin:');
+  await expect(rink.locator('.shot-map__heat-bin-active')).toHaveCount(1);
+
+  const frameBox = await page.locator('.shot-map__plot-frame').boundingBox();
+  const tooltipBox = await page.locator('.shot-map__tooltip').boundingBox();
+  expect(frameBox).not.toBeNull();
+  expect(tooltipBox).not.toBeNull();
+  expect(tooltipBox!.x).toBeGreaterThanOrEqual(frameBox!.x - 0.5);
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(frameBox!.y - 0.5);
+  expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(
+    frameBox!.x + frameBox!.width + 0.5,
+  );
+  expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(
+    frameBox!.y + frameBox!.height + 0.5,
+  );
+
+  const surface = page.getByRole('group', {
+    name: 'Inspect shot map for Anaheim Ducks',
+  });
+  await surface.focus();
+  const highestText = await tooltip.textContent();
+  await page.keyboard.press('Home');
+  await expect
+    .poll(async () => await tooltip.textContent())
+    .not.toBe(highestText);
+  await expect(tooltip).toContainText('Shot bin');
+  await page.keyboard.press('End');
+  await expect.poll(async () => await tooltip.textContent()).toBe(highestText);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(rink.locator('.shot-map__heat-bin-active')).toHaveCount(0);
+  await expect(page.locator('.shot-map__selection')).toContainText(
+    'No heat bin selected.',
+  );
+
+  await chooseSegment(page, 'View', 'Shots');
+  await expect(page.locator('.shot-map-panel')).toHaveAttribute(
+    'data-view-mode',
+    'shots',
+  );
+  await expect(bins).toHaveCount(0);
+  await expect(rink.locator('.shot-map__heat-bins')).toHaveCount(0);
+  await expect(markers).toHaveCount(1624);
+  await expect(heatLegend).toHaveCount(0);
+  await expect(markerLegend).toBeVisible();
+  await expect(page.locator('.shot-map__note')).not.toContainText('Heat bins use');
+  await expect(page.locator('.shot-map__selection')).toContainText(
+    'No shot selected.',
+  );
+
+  await chooseSegment(page, 'View', 'Both');
+  await expect(page.locator('.shot-map-panel')).toHaveAttribute(
+    'data-view-mode',
+    'both',
+  );
+  await expect(bins).toHaveCount(213);
+  await expect(markers).toHaveCount(1624);
+  await expect(heatLegend).toBeVisible();
+  await expect(markerLegend).toBeVisible();
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test('Heat map thins large samples, keeps small filtered views, and follows perspective', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const rink = rinkFor(page, 'Anaheim Ducks');
+  const bins = rink.locator('.shot-map__heat-bins .shot-map__heat-bin');
+  const note = page.locator('.shot-map__note');
+  await expect(bins).toHaveCount(213);
+  await expect(note).toContainText(
+    'Heat bins use 1,591 of 1,624 filtered attempts with active-model xG in the offensive zone.',
+  );
+  await expect(note).toContainText(
+    'One-off bins were thinned for readability: showing 213 of 239 bins (1,565 of 1,591 eligible attempts).',
+  );
+
+  await selectByLabel(page, 'Situation').selectOption('5on5');
+  await selectByLabel(page, 'Period').selectOption('1');
+  await expect(bins).toHaveCount(174);
+  await expect(note).toContainText(
+    'Heat bins use 403 of 409 filtered attempts with active-model xG in the offensive zone.',
+  );
+  await expect(note).toContainText('All 174 bins are shown.');
+  await expect(note).not.toContainText('One-off bins were thinned');
+
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await chooseSegment(page, 'Perspective', 'Against');
+  const againstRink = rinkFor(page, 'Anaheim Ducks', 'Against');
+  const againstBins = againstRink.locator(
+    '.shot-map__heat-bins .shot-map__heat-bin',
+  );
+  await expect(againstBins).toHaveCount(197);
+  await expect(note).toContainText(
+    'Heat bins use 1,503 of 1,535 filtered attempts with active-model xG in the offensive zone.',
+  );
+  await expect(note).toContainText(
+    'One-off bins were thinned for readability: showing 197 of 235 bins (1,465 of 1,503 eligible attempts).',
+  );
+
+  await selectByLabel(page, 'Situation').selectOption('powerPlay');
+  await expect(againstBins).toHaveCount(90);
+  await expect(note).toContainText(
+    'Heat bins use 181 of 181 filtered attempts with active-model xG in the offensive zone.',
+  );
+  await expect(note).toContainText('All 90 bins are shown.');
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
 test('Shot map resets on team and model changes and never mixes model data', async ({
   page,
 }) => {
@@ -365,6 +596,12 @@ test('Shot map resets on team and model changes and never mixes model data', asy
   await expect(
     edmonton.locator('.shot-map__markers .shot-map__marker'),
   ).toHaveCount(1558);
+  await expect(
+    edmonton.locator('.shot-map__heat-bins .shot-map__heat-bin'),
+  ).toHaveCount(209);
+  await expect(page.locator('.shot-map__note')).toContainText(
+    'Heat bins use 1,523 of 1,558 filtered attempts with active-model xG in the offensive zone.',
+  );
   await expect(page.getByRole('button', { name: 'Reset filters' })).toBeDisabled();
 
   const edmontonSurface = page.getByRole('group', {
@@ -387,11 +624,17 @@ test('Shot map resets on team and model changes and never mixes model data', asy
     '.shot-map__markers .shot-map__marker',
   );
   await expect(nightlyMarkers).toHaveCount(1501);
+  await expect(
+    nightlyRink.locator('.shot-map__heat-bins .shot-map__heat-bin'),
+  ).toHaveCount(207);
   await expect(page.locator('.shot-map__note')).toContainText(
     '1,501 of 1,550 filtered attempts have valid rink coordinates.',
   );
   await expect(page.locator('.shot-map__note')).toContainText(
     '49 filtered attempts lacked valid rink coordinates and cannot be plotted.',
+  );
+  await expect(page.locator('.shot-map__note')).toContainText(
+    'Heat bins use 1,472 of 1,550 filtered attempts with active-model xG in the offensive zone.',
   );
   await expect(page.locator('.shot-map__source')).toContainText(
     'Source: Puck Nightly (pucknightly.com)',
@@ -450,6 +693,13 @@ test('Shot map renders for all 32 teams at 390, 1024, and 1440 px without overfl
       expect(
         await rink.locator('.shot-map__markers .shot-map__marker').count(),
       ).toBeGreaterThan(1000);
+      await expect(rink.locator('.shot-map__heat-bins')).toHaveAttribute(
+        'clip-path',
+        /url\(#/,
+      );
+      expect(
+        await rink.locator('.shot-map__heat-bins .shot-map__heat-bin').count(),
+      ).toBeGreaterThan(100);
     }
     await expectNoDocumentOverflow(page);
   }
@@ -497,6 +747,39 @@ test('Shot map supports touch inspection on mobile and keeps the tooltip in its 
   );
   expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(
     frameBox!.y + frameBox!.height + 0.5,
+  );
+
+  await chooseSegment(page, 'View', 'xG heat');
+  const heatRink = rinkFor(page, 'Anaheim Ducks');
+  await expect(heatRink).toBeVisible();
+  await expect(heatRink.locator('.shot-map__markers .shot-map__marker')).toHaveCount(0);
+  const heatBin = heatRink.locator('.shot-map__heat-bins .shot-map__heat-bin').last();
+  await heatBin.scrollIntoViewIfNeeded();
+  const heatBinBox = await heatBin.boundingBox();
+  expect(heatBinBox).not.toBeNull();
+  await page.touchscreen.tap(
+    heatBinBox!.x + heatBinBox!.width / 2,
+    heatBinBox!.y + heatBinBox!.height / 2,
+  );
+  const binTooltip = page.getByRole('tooltip');
+  await expect(binTooltip).toBeVisible();
+  await expect(binTooltip).toContainText('Shot bin');
+  await expect(binTooltip).toContainText('Attempts');
+  await expect(binTooltip).toContainText('Summed xG');
+  await expect(binTooltip).toContainText('Leading shooter');
+  await expect(binTooltip).toContainText('xG data: MoneyPuck.com');
+  await expect(page.locator('.shot-map__selection')).toContainText('Shot bin:');
+  const heatFrameBox = await page.locator('.shot-map__plot-frame').boundingBox();
+  const binTooltipBox = await page.locator('.shot-map__tooltip').boundingBox();
+  expect(heatFrameBox).not.toBeNull();
+  expect(binTooltipBox).not.toBeNull();
+  expect(binTooltipBox!.x).toBeGreaterThanOrEqual(heatFrameBox!.x - 0.5);
+  expect(binTooltipBox!.y).toBeGreaterThanOrEqual(heatFrameBox!.y - 0.5);
+  expect(binTooltipBox!.x + binTooltipBox!.width).toBeLessThanOrEqual(
+    heatFrameBox!.x + heatFrameBox!.width + 0.5,
+  );
+  expect(binTooltipBox!.y + binTooltipBox!.height).toBeLessThanOrEqual(
+    heatFrameBox!.y + heatFrameBox!.height + 0.5,
   );
   await expectNoDocumentOverflow(page);
   expect(errors).toEqual([]);

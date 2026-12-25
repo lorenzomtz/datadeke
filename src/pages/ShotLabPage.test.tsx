@@ -318,6 +318,13 @@ describe('ShotLabPage', () => {
     expect(screen.getByLabelText('Current Shot Lab selection').textContent).toContain(
       'xG heat view',
     );
+    await waitFor(() =>
+      expect(
+        document.querySelector('.shot-map-panel')?.getAttribute('data-view-mode'),
+      ).toBe('xgHeat'),
+    );
+    expect(screen.getByLabelText('xG heat legend')).toBeTruthy();
+    expect(screen.queryByLabelText('Shot map legend')).toBeNull();
 
     fireEvent.change(shooter, { target: { value: 'player:101:ANA' } });
     expect(attemptPill().textContent).toBe('1 attempt');
@@ -331,6 +338,13 @@ describe('ShotLabPage', () => {
       (within(view).getByRole('radio', { name: 'Both' }) as HTMLInputElement).checked,
     ).toBe(true);
     expect(reset().disabled).toBe(true);
+    await waitFor(() =>
+      expect(
+        document.querySelector('.shot-map-panel')?.getAttribute('data-view-mode'),
+      ).toBe('both'),
+    );
+    expect(screen.getByLabelText('Shot map legend')).toBeTruthy();
+    expect(screen.getByLabelText('xG heat legend')).toBeTruthy();
 
     const perspective = screen.getByRole('group', { name: 'Perspective' });
     fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));

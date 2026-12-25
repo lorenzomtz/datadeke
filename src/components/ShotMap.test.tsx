@@ -12,7 +12,13 @@ import {
   SHOT_MAP_MIN_MARKER_RADIUS,
   SHOT_MAP_TOOLTIP_EDGE,
   SHOT_MAP_UNKNOWN_XG_RADIUS,
+  buildShotMapData,
+  findShotMarkerAtPoint,
 } from '../lib/shotMap';
+import {
+  buildShotHeatData,
+  shotHeatFillOpacity,
+} from '../lib/shotHeat';
 import type {
   PlayerRef,
   ProviderValueMetadata,
@@ -127,8 +133,10 @@ const SHOTS: Shot[] = [
   }),
 ];
 
-function renderShotMap(overrides: Partial<ShotMapPanelProps> = {}) {
-  const props: ShotMapPanelProps = {
+function shotMapProps(
+  overrides: Partial<ShotMapPanelProps> = {},
+): ShotMapPanelProps {
+  return {
     shots: SHOTS,
     teamName: 'Anaheim Ducks',
     perspectiveLabel: 'For',
@@ -136,9 +144,13 @@ function renderShotMap(overrides: Partial<ShotMapPanelProps> = {}) {
     players: PLAYERS,
     gameDates: new Map([[2026020021, '2026-10-02']]),
     datesStatus: 'ready',
+    viewMode: 'both',
     ...overrides,
   };
-  return render(<ShotMapPanel {...props} />);
+}
+
+function renderShotMap(overrides: Partial<ShotMapPanelProps> = {}) {
+  return render(<ShotMapPanel {...shotMapProps(overrides)} />);
 }
 
 afterEach(() => {
@@ -238,6 +250,7 @@ describe('ShotMapPanel', () => {
         players={PLAYERS}
         gameDates={null}
         datesStatus="error"
+        viewMode="both"
         datesError="Official game dates could not be loaded."
         onRetryDates={retry}
       />,
@@ -256,6 +269,7 @@ describe('ShotMapPanel', () => {
         players={PLAYERS}
         gameDates={null}
         datesStatus="ready"
+        viewMode="both"
       />,
     );
     expect(screen.getByText('No shots match these filters')).toBeTruthy();
@@ -270,6 +284,7 @@ describe('ShotMapPanel', () => {
         players={PLAYERS}
         gameDates={null}
         datesStatus="ready"
+        viewMode="both"
       />,
     );
     expect(screen.getByText('Shot map unavailable')).toBeTruthy();
@@ -457,6 +472,7 @@ describe('ShotMapPanel', () => {
         players={PLAYERS}
         gameDates={new Map([[2026020021, '2026-10-02']])}
         datesStatus="ready"
+        viewMode="both"
       />,
     );
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
@@ -466,6 +482,239 @@ describe('ShotMapPanel', () => {
     expect(screen.queryByText(/Cutter Gauthier \(ANA\)/)).toBeNull();
     expect(document.querySelector('.shot-map__selection')?.textContent).toContain(
       'No shot selected.',
+    );
+  });
+
+  it('renders only shot markers and the outcome legend in Shots view', () => {
+    const { container } = renderShotMap({ viewMode: 'shots' });
+    expect(
+      container.querySelectorAll('.shot-map__markers .shot-map__marker'),
+    ).toHaveLength(4);
+    expect(container.querySelector('.shot-map__heat-bins')).toBeNull();
+    expect(screen.getByLabelText('Shot map legend')).toBeTruthy();
+    expect(screen.queryByLabelText('xG heat legend')).toBeNull();
+    expect(container.querySelector('.shot-map__note')?.textContent).not.toContain(
+      'Heat bins use',
+    );
+    expect(container.querySelector('.shot-map__note')?.textContent).toContain(
+      'The attack-direction cue points toward the net.',
+    );
+  });
+
+  it('renders only heat bins, a Low/High legend, and keyboard bin inspection in xG heat view', async () => {
+    const { container } = renderShotMap({ viewMode: 'xgHeat' });
+    expect(container.querySelector('.shot-map__markers')).toBeNull();
+    expect(
+      container.querySelectorAll('.shot-map__markers .shot-map__marker'),
+    ).toHaveLength(0);
+    const bins = Array.from(
+      container.querySelectorAll<SVGPathElement>(
+        '.shot-map__heat-bins .shot-map__heat-bin',
+      ),
+    );
+    expect(bins).toHaveLength(3);
+    for (const bin of bins) {
+      const opacity = Number(bin.getAttribute('fill-opacity'));
+      expect(opacity).toBeGreaterThanOrEqual(0.35);
+      expect(opacity).toBeLessThanOrEqual(0.95);
+      expect(bin.style.fill).toContain('--dd-heat-');
+    }
+    expect(screen.queryByLabelText('Shot map legend')).toBeNull();
+    const legend = screen.getByLabelText('xG heat legend');
+    expect(legend.textContent).toContain('Low');
+    expect(legend.textContent).toContain('High');
+    expect(legend.textContent).toContain('summed xG per bin');
+    expect(
+      legend.querySelector('.shot-map__legend-ramp')?.getAttribute('style'),
+    ).toContain('--dd-heat-');
+    const note = container.querySelector('.shot-map__note')?.textContent ?? '';
+    expect(note).toContain('Heat bins use 3 of 5 filtered attempts');
+    expect(note).toContain('All 3 bins are shown.');
+    expect(note).toContain('capped at the 90th-percentile bin xG');
+    expect(note).not.toContain('Marker size uses');
+
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    fireEvent.focus(surface);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent).toContain('Shot bin · 1 attempt');
+    expect(tooltip.textContent).toContain('Attempts');
+    expect(tooltip.textContent).toContain('Summed xG');
+    expect(tooltip.textContent).toContain('0.500');
+    expect(tooltip.textContent).toContain('Leading shooter');
+    expect(tooltip.textContent).toContain('Cutter Gauthier · 1 attempt');
+    expect(tooltip.textContent).toContain('Provider');
+    expect(tooltip.textContent).toContain('xG data: MoneyPuck.com');
+    const selection = () =>
+      document.querySelector('.shot-map__selection')?.textContent ?? '';
+    expect(selection()).toContain('Shot bin: 1 attempt, 0.500 summed xG.');
+    expect(selection()).toContain('Leading shooter: Cutter Gauthier (1 attempt).');
+    expect(container.querySelector('.shot-map__heat-bin-active')).not.toBeNull();
+
+    fireEvent.keyDown(surface, { key: 'Home' });
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip').textContent).toContain(
+        'Troy Terry · 1 attempt',
+      ),
+    );
+    expect(screen.getByRole('tooltip').textContent).toContain('0.020');
+    fireEvent.keyDown(surface, { key: 'ArrowRight' });
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip').textContent).toContain(
+        'Leo Carlsson · 1 attempt',
+      ),
+    );
+    expect(screen.getByRole('tooltip').textContent).toContain('0.125');
+    fireEvent.keyDown(surface, { key: 'End' });
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip').textContent).toContain(
+        'Cutter Gauthier · 1 attempt',
+      ),
+    );
+    fireEvent.keyDown(surface, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    expect(container.querySelector('.shot-map__heat-bin-active')).toBeNull();
+    expect(selection()).toContain('No heat bin selected.');
+    expect(selection()).not.toContain('No shot selected.');
+  });
+
+  it('renders combined heat behind markers with reduced opacity and marker precedence', () => {
+    const { container } = renderShotMap();
+    expect(
+      container.querySelectorAll('.shot-map__markers .shot-map__marker'),
+    ).toHaveLength(4);
+    const heatLayer = container.querySelector('.shot-map__heat-bins');
+    const markerLayer = container.querySelector('.shot-map__markers');
+    expect(heatLayer).not.toBeNull();
+    expect(markerLayer).not.toBeNull();
+    expect(
+      heatLayer!.compareDocumentPosition(markerLayer!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Shot map legend')).toBeTruthy();
+    expect(screen.getByLabelText('xG heat legend')).toBeTruthy();
+
+    const heat = buildShotHeatData(SHOTS, METADATA, { players: PLAYERS });
+    const markers = buildShotMapData(SHOTS, METADATA, { players: PLAYERS }).markers;
+    const binElements = Array.from(
+      container.querySelectorAll<SVGPathElement>(
+        '.shot-map__heat-bins .shot-map__heat-bin',
+      ),
+    );
+    expect(binElements).toHaveLength(3);
+    for (const binElement of binElements) {
+      const bin = heat.bins.find(
+        (entry) => entry.id === binElement.dataset.binId,
+      )!;
+      expect(Number(binElement.getAttribute('fill-opacity'))).toBeCloseTo(
+        shotHeatFillOpacity(bin, 'both'),
+      );
+      expect(shotHeatFillOpacity(bin, 'both')).toBeLessThan(bin.opacity);
+      expect(binElement.style.fill).toContain('--dd-heat-');
+    }
+    expect(container.querySelector('.shot-map__note')?.textContent).toContain(
+      'Heat bins use 3 of 5 filtered attempts',
+    );
+
+    const binOnly = heat.bins.find(
+      (bin) => !findShotMarkerAtPoint(markers, { x: bin.x, y: bin.y }),
+    )!;
+    expect(binOnly).toBeTruthy();
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    const rect = {
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 850,
+      right: 1000,
+      bottom: 850,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect;
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue(rect);
+
+    fireEvent.pointerMove(surface, {
+      clientX: binOnly.x * 10,
+      clientY: (binOnly.y + 42.5) * 10,
+      pointerType: 'mouse',
+    });
+    expect(screen.getByRole('tooltip').textContent).toContain('Shot bin');
+    expect(container.querySelector('.shot-map__heat-bin-active')).not.toBeNull();
+
+    fireEvent.pointerMove(surface, {
+      clientX: 800,
+      clientY: 375,
+      pointerType: 'mouse',
+    });
+    const markerTooltip = screen.getByRole('tooltip');
+    expect(markerTooltip.textContent).toContain('Cutter Gauthier · ANA');
+    expect(markerTooltip.textContent).toContain('Goal');
+    expect(container.querySelector('.shot-map__heat-bin-active')).toBeNull();
+  });
+
+  it('switches view modes cleanly without stale layers or selection', async () => {
+    const { container, rerender } = renderShotMap({ viewMode: 'xgHeat' });
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    fireEvent.focus(surface);
+    await screen.findByRole('tooltip');
+    expect(document.querySelector('.shot-map__selection')?.textContent).toContain(
+      'Shot bin',
+    );
+    expect(container.querySelector('.shot-map__heat-bin-active')).not.toBeNull();
+
+    rerender(<ShotMapPanel {...shotMapProps({ viewMode: 'shots' })} />);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    expect(container.querySelector('.shot-map__heat-bins')).toBeNull();
+    expect(container.querySelector('.shot-map__heat-bin-active')).toBeNull();
+    expect(
+      container.querySelectorAll('.shot-map__markers .shot-map__marker'),
+    ).toHaveLength(4);
+    expect(screen.queryByLabelText('xG heat legend')).toBeNull();
+    expect(document.querySelector('.shot-map__selection')?.textContent).toContain(
+      'No shot selected.',
+    );
+
+    rerender(<ShotMapPanel {...shotMapProps({ viewMode: 'both' })} />);
+    expect(container.querySelector('.shot-map__heat-bins')).not.toBeNull();
+    expect(
+      container.querySelectorAll('.shot-map__markers .shot-map__marker'),
+    ).toHaveLength(4);
+    expect(screen.getByLabelText('xG heat legend')).toBeTruthy();
+  });
+
+  it('shows a clear empty state when no filtered attempts qualify for heat bins', () => {
+    const noHeatShots = [
+      shot({ shotId: 1, xCordAdjusted: 10, yCordAdjusted: 0, xg: 0.4 }),
+      shot({ shotId: 2, xCordAdjusted: 15, yCordAdjusted: 5, xg: 0.2 }),
+    ];
+    const { container, rerender } = renderShotMap({
+      shots: noHeatShots,
+      viewMode: 'xgHeat',
+    });
+    expect(screen.getByText('No heat bins for these filters')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'None of the 2 filtered attempts have active-model xG and offensive-zone coordinates.',
+      ),
+    ).toBeTruthy();
+    expect(container.querySelector('.shot-map__rink')).toBeNull();
+
+    rerender(
+      <ShotMapPanel {...shotMapProps({ shots: noHeatShots, viewMode: 'both' })} />,
+    );
+    expect(container.querySelector('.shot-map__heat-bins')).toBeNull();
+    expect(
+      container.querySelectorAll('.shot-map__markers .shot-map__marker'),
+    ).toHaveLength(2);
+    expect(screen.queryByLabelText('xG heat legend')).toBeNull();
+    expect(screen.getByLabelText('Shot map legend')).toBeTruthy();
+    expect(container.querySelector('.shot-map__note')?.textContent).toContain(
+      'No offensive-zone heat bins',
     );
   });
 });

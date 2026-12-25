@@ -2,23 +2,32 @@ import { OFFENSIVE_ZONE_RINK, RINK_GEOMETRY } from '../lib/rinkGeometry';
 
 export interface ShotRinkBaseProps {
   clipId?: string;
+  offensiveZoneClipId?: string;
   showHashes?: boolean;
   showAttackCue?: boolean;
 }
 
 export default function ShotRinkBase({
   clipId,
+  offensiveZoneClipId,
   showHashes = false,
   showAttackCue = false,
 }: ShotRinkBaseProps) {
   const rink = OFFENSIVE_ZONE_RINK;
   return (
     <>
-      {clipId && (
+      {(clipId || offensiveZoneClipId) && (
         <defs>
-          <clipPath id={clipId}>
-            <path d={rink.boards} />
-          </clipPath>
+          {clipId && (
+            <clipPath id={clipId}>
+              <path d={rink.boards} />
+            </clipPath>
+          )}
+          {offensiveZoneClipId && (
+            <clipPath id={offensiveZoneClipId}>
+              <path d={rink.offensiveZone} />
+            </clipPath>
+          )}
         </defs>
       )}
       <path className="shot-map__boards" d={rink.boards} />

@@ -3359,6 +3359,100 @@ ul {
   margin-top: 28px;
 }
 
+/* --------------------------------------------------------------------------
+   Shot Lab filters
+   -------------------------------------------------------------------------- */
+
+.shot-lab__workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+  margin-top: var(--dd-space-6);
+}
+
+.shot-lab__controls-card,
+.shot-lab__panel-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.shot-lab__header,
+.shot-lab__panel-head {
+  margin-bottom: 0;
+}
+
+.shot-lab__controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--dd-space-3) var(--dd-space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.shot-lab__control,
+.shot-lab__shooter-field {
+  min-width: 0;
+}
+
+.shot-lab__shooter-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-2);
+}
+
+.shot-lab__actions {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.shot-lab__summary {
+  margin: 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.shot-lab__credit {
+  padding-top: var(--dd-space-3);
+  border-top: 1px solid var(--dd-line);
+}
+
+.shot-lab__panel-note {
+  margin: 0;
+  color: var(--dd-slate);
+  font-size: var(--dd-text-sm);
+  line-height: 1.5;
+}
+
+.shot-lab__empty-state,
+.shot-lab-state {
+  max-width: 44rem;
+}
+
+.shot-lab-state {
+  margin-top: var(--dd-space-6);
+}
+
+@media (max-width: 680px) {
+  .shot-lab__workspace {
+    margin-top: var(--dd-space-4);
+  }
+
+  .shot-lab__controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shot-lab__actions .button {
+    width: 100%;
+  }
+}
+
 .model-hub-reference {
   display: flex;
   flex-direction: column;

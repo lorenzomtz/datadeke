@@ -4,10 +4,9 @@ import CapabilityGate from '../components/CapabilityGate';
 import { StatePanel } from '../components/ui';
 import { getPageMetadata, type PageKey } from '../lib/pageMeta';
 
-type PlaceholderPageKey = Exclude<PageKey, 'overview' | 'modelHub'>;
+type PlaceholderPageKey = Exclude<PageKey, 'overview' | 'modelHub' | 'shotLab'>;
 
 const PAGE_DETAILS: Record<PlaceholderPageKey, string> = {
-  shotLab: 'Shot-level filters, rink maps, and expected-goals tools will live here once the league data pipeline lands.',
   players: 'Skater finishing, creation, and shot-map cards will live here across all 32 teams.',
   standings: 'League-wide standings, pace, and cut-line insights across all 32 teams will live here.',
 };
@@ -41,7 +40,7 @@ export default function PlaceholderPage({
 
   return (
     <PageScaffold page={page} eyebrow={`${metadata.name} workspace`}>
-      {page === 'shotLab' || page === 'players' ? (
+      {page === 'players' ? (
         <CapabilityGate capability="shotLevel" className="placeholder-state">
           {statePanel}
         </CapabilityGate>

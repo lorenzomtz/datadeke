@@ -419,6 +419,20 @@ test('Shot map view modes switch markers, heat bins, legends, and combined opaci
     true,
   );
 
+  const surface = page.getByRole('group', {
+    name: 'Inspect shot map for Anaheim Ducks',
+  });
+  await surface.focus();
+  await expect(page.getByRole('tooltip')).toContainText('Leo Carlsson · ANA');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('tooltip')).toContainText('Shot bin');
+  await expect(rink.locator('.shot-map__heat-bin-active')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('tooltip')).toContainText('Leo Carlsson · ANA');
+  await expect(rink.locator('.shot-map__heat-bin-active')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+
   await chooseSegment(page, 'View', 'xG heat');
   await expect(page.locator('.shot-map-panel')).toHaveAttribute(
     'data-view-mode',
@@ -478,9 +492,6 @@ test('Shot map view modes switch markers, heat bins, legends, and combined opaci
     frameBox!.y + frameBox!.height + 0.5,
   );
 
-  const surface = page.getByRole('group', {
-    name: 'Inspect shot map for Anaheim Ducks',
-  });
   await surface.focus();
   const highestText = await tooltip.textContent();
   await page.keyboard.press('Home');

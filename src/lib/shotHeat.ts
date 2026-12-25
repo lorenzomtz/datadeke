@@ -8,7 +8,7 @@ import type {
 } from '../types/data';
 import { nonNegativeNumber } from './derivedAnalytics';
 import { normalizeShotCoordinates } from './shotGeometry';
-import { SHOT_MAP_RINK_VIEWBOX } from './rinkGeometry';
+import { RINK_GEOMETRY, SHOT_MAP_RINK_VIEWBOX } from './rinkGeometry';
 import { formatShotXg } from './shotMap';
 
 export const SHOT_HEAT_BIN_RADIUS = 3;
@@ -103,7 +103,7 @@ function validPlayerId(value: unknown): number | null {
     : null;
 }
 
-function playerName(
+export function resolveShotPlayerName(
   playersById: ReadonlyMap<number, PlayerRef>,
   playerId: number | null,
 ): string {
@@ -113,12 +113,27 @@ function playerName(
   return playersById.get(playerId)?.name ?? `Player ${playerId}`;
 }
 
-function isOffensiveZonePoint(point: { x: number; y: number }): boolean {
-  return (
-    point.x >= SHOT_HEAT_MIN_X &&
-    point.x <= SHOT_HEAT_MAX_X &&
-    Math.abs(point.y) <= SHOT_HEAT_HALF_WIDTH
-  );
+export function isOffensiveZonePoint(point: { x: number; y: number }): boolean {
+  const { x, y } = point;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return false;
+  }
+  if (
+    x < SHOT_HEAT_MIN_X ||
+    x > SHOT_HEAT_MAX_X ||
+    Math.abs(y) > SHOT_HEAT_HALF_WIDTH
+  ) {
+    return false;
+  }
+  const cornerCenterX = SHOT_HEAT_MAX_X - RINK_GEOMETRY.cornerRadius;
+  const cornerCenterY = SHOT_HEAT_HALF_WIDTH - RINK_GEOMETRY.cornerRadius;
+  const absoluteY = Math.abs(y);
+  if (x > cornerCenterX && absoluteY > cornerCenterY) {
+    const dx = x - cornerCenterX;
+    const dy = absoluteY - cornerCenterY;
+    return dx * dx + dy * dy <= RINK_GEOMETRY.cornerRadius ** 2 + 1e-9;
+  }
+  return true;
 }
 
 function collectMappedHeatShots(shots: readonly Shot[]): MappedHeatShot[] {
@@ -183,7 +198,7 @@ function aggregateBin(
     xg,
     leadingShooter: {
       playerId: leading.playerId,
-      name: playerName(playersById, leading.playerId),
+      name: resolveShotPlayerName(playersById, leading.playerId),
       attempts: leading.attempts,
       xg: leading.xg,
     },
@@ -263,6 +278,9 @@ export function findShotHeatBinAtPoint(
   radius = SHOT_HEAT_BIN_RADIUS,
   padding = SHOT_HEAT_HIT_PADDING,
 ): ShotHeatBin | null {
+  if (!isOffensiveZonePoint(point)) {
+    return null;
+  }
   let nearest: ShotHeatBin | null = null;
   let nearestEdge = Number.POSITIVE_INFINITY;
   for (const bin of bins) {

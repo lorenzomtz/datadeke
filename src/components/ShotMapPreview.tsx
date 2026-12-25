@@ -207,6 +207,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
           <figcaption className="shot-map__caption">
             <div
               className="shot-map__legend"
+              role="group"
               aria-label={`xG heat legend from 0 to ${formatXgValue(data.colorCeiling)} xG per bin`}
             >
               <span>Low xG</span>

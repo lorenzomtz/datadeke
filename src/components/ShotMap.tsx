@@ -247,10 +247,6 @@ const ShotHeatBinsLayer = memo(function ShotHeatBinsLayer({
           key={bin.id}
           className="shot-map__heat-bin"
           data-bin-id={bin.id}
-          data-attempts={bin.attempts}
-          data-xg={bin.xg}
-          data-bin-x={bin.x}
-          data-bin-y={bin.y}
           d={hexPath}
           transform={`translate(${bin.x} ${bin.y})`}
           fillOpacity={shotHeatFillOpacity(bin, viewMode)}
@@ -263,7 +259,7 @@ const ShotHeatBinsLayer = memo(function ShotHeatBinsLayer({
 
 function ShotMapLegend() {
   return (
-    <div className="shot-map__legend" aria-label="Shot map legend">
+    <div className="shot-map__legend" role="group" aria-label="Shot map legend">
       {SHOT_OUTCOMES.map((outcome) => (
         <span className="shot-map__legend-item" key={outcome}>
           <svg
@@ -297,7 +293,11 @@ function ShotMapLegend() {
 
 function ShotHeatLegend({ colorCeiling }: { colorCeiling: number }) {
   return (
-    <div className="shot-map__legend shot-map__heat-legend" aria-label="xG heat legend">
+    <div
+      className="shot-map__legend shot-map__heat-legend"
+      role="group"
+      aria-label="xG heat legend"
+    >
       <span className="shot-map__legend-item">Low</span>
       <span
         className="shot-map__legend-ramp"
@@ -396,6 +396,18 @@ function ShotMapContent({
   }, [data.markers, heat.bins, viewMode]);
 
   const selectTarget = (next: ActiveSelection) => {
+    const current = activeSelectionRef.current;
+    if (current === next) {
+      return;
+    }
+    if (
+      current !== null &&
+      next !== null &&
+      current.kind === next.kind &&
+      current.id === next.id
+    ) {
+      return;
+    }
     activeSelectionRef.current = next;
     setActiveSelection(next);
   };
@@ -431,6 +443,30 @@ function ShotMapContent({
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       selectTarget(null);
+      return;
+    }
+    const canToggleLayers =
+      viewMode === 'both' &&
+      showMarkers &&
+      showHeat &&
+      data.markers.length > 0 &&
+      heat.bins.length > 0;
+    if (
+      canToggleLayers &&
+      (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar')
+    ) {
+      event.preventDefault();
+      if (activeBin !== null) {
+        selectTarget({
+          kind: 'marker',
+          id: data.markers[data.markers.length - 1].id,
+        });
+      } else {
+        selectTarget({
+          kind: 'bin',
+          id: heat.bins[heat.bins.length - 1].id,
+        });
+      }
       return;
     }
     const preferBins =
@@ -538,7 +574,7 @@ function ShotMapContent({
       ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect xG heat bins.'
       : viewMode === 'shots'
         ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot attempts.'
-        : 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot markers and xG heat bins.';
+        : 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot markers and xG heat bins. Press Enter or Space to switch between markers and bins.';
   const selectionText =
     activeMarker && activeDetails
       ? shotMarkerSummary(activeMarker, data.metadata)

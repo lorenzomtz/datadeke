@@ -537,6 +537,86 @@ test('Shot map view modes switch markers, heat bins, legends, and combined opaci
   expect(errors).toEqual([]);
 });
 
+test('Shot map zoom controls clamp between min and max levels and reset', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const rink = rinkFor(page, 'Anaheim Ducks');
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+  const reset = page.getByRole('button', { name: 'Reset zoom' });
+  const level = page.getByLabel('Shot map zoom level');
+  const panel = page.locator('.shot-map-panel');
+  await expect(rink).toHaveAttribute('viewBox', '0 -42.5 100 85');
+  await expect(level).toHaveText('1×');
+  await expect(panel).toHaveAttribute('data-zoom', '1');
+  await expect(zoomOut).toBeDisabled();
+  await expect(reset).toBeDisabled();
+  await expect(zoomIn).toBeEnabled();
+
+  await zoomIn.click();
+  await expect(level).toHaveText('1.5×');
+  await expect(panel).toHaveAttribute('data-zoom', '1.5');
+  await expect(rink).toHaveAttribute('viewBox', '33.333 -28.333 66.667 56.667');
+  await expect(zoomOut).toBeEnabled();
+  await expect(reset).toBeEnabled();
+
+  const target = rink.locator(
+    '.shot-map__markers .shot-map__marker[data-shot-id="49991"]',
+  );
+  await expect(target).toBeVisible();
+  const topbarBox = await page.locator('.topbar').boundingBox();
+  await scrollElementToViewportTop(
+    page,
+    '.shot-map__plot-frame',
+    (topbarBox?.height ?? 0) + 20,
+  );
+  const targetBox = await target.boundingBox();
+  expect(targetBox).not.toBeNull();
+  await page.mouse.move(
+    targetBox!.x + targetBox!.width / 2,
+    targetBox!.y + targetBox!.height / 2,
+  );
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toContainText('Leo Carlsson · ANA');
+  const frameBox = await page.locator('.shot-map__plot-frame').boundingBox();
+  const tooltipBox = await page.locator('.shot-map__tooltip').boundingBox();
+  expect(frameBox).not.toBeNull();
+  expect(tooltipBox).not.toBeNull();
+  expect(tooltipBox!.x).toBeGreaterThanOrEqual(frameBox!.x - 0.5);
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(frameBox!.y - 0.5);
+  expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(
+    frameBox!.x + frameBox!.width + 0.5,
+  );
+  expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(
+    frameBox!.y + frameBox!.height + 0.5,
+  );
+
+  while (await zoomIn.isEnabled()) {
+    await zoomIn.click();
+  }
+  await expect(level).toHaveText('4×');
+  await expect(panel).toHaveAttribute('data-zoom', '4');
+  await expect(rink).toHaveAttribute('viewBox', '67.5 -10.625 25 21.25');
+  await expect(zoomIn).toBeDisabled();
+
+  await zoomOut.click();
+  await expect(level).toHaveText('3.5×');
+  await expect(panel).toHaveAttribute('data-zoom', '3.5');
+  await expect(zoomIn).toBeEnabled();
+
+  await reset.click();
+  await expect(level).toHaveText('1×');
+  await expect(rink).toHaveAttribute('viewBox', '0 -42.5 100 85');
+  await expect(zoomOut).toBeDisabled();
+  await expect(reset).toBeDisabled();
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
 test('Heat map thins large samples, keeps small filtered views, and follows perspective', async ({
   page,
 }) => {

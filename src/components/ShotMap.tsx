@@ -14,10 +14,10 @@ import type {
   ProviderValueMetadata,
   Shot,
 } from '../types/data';
-import { SHOT_MAP_RINK_VIEWBOX } from '../lib/rinkGeometry';
 import type { ShotLabViewMode } from '../lib/shotLabFilters';
 import type { ShotPoint } from '../lib/shotGeometry';
 import {
+  SHOT_HEAT_BIN_RADIUS,
   SHOT_HEAT_RAMP,
   buildShotHeatData,
   findShotHeatBinAtPoint,
@@ -29,15 +29,22 @@ import {
   type ShotHeatData,
 } from '../lib/shotHeat';
 import {
+  SHOT_MAP_MAX_ZOOM,
+  SHOT_MAP_MIN_ZOOM,
   SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT,
   SHOT_MAP_TOOLTIP_WIDTH,
+  SHOT_MAP_ZOOM_STEP,
   SHOT_OUTCOME_LABELS,
   SHOT_OUTCOMES,
   buildShotMapData,
+  clampShotMapZoom,
   findShotMarkerAtPoint,
+  formatShotMapZoom,
   formatShotXg,
+  isShotMapPointVisible,
   placeShotMapTooltip,
   rinkPointFromClientPoint,
+  shotMapViewBoxForZoom,
   shotMarkerDetails,
   shotMarkerSummary,
   type ShotMapData,
@@ -384,6 +391,22 @@ function ShotMapContent({
   const activeBinDetails = activeBin
     ? formatShotHeatBinDetails(activeBin, data.metadata)
     : null;
+  const [zoom, setZoom] = useState(SHOT_MAP_MIN_ZOOM);
+  const viewBox = useMemo(() => shotMapViewBoxForZoom(zoom), [zoom]);
+  const visibleMarkers = useMemo(
+    () =>
+      data.markers.filter((marker) =>
+        isShotMapPointVisible(marker, viewBox, marker.radius),
+      ),
+    [data.markers, viewBox],
+  );
+  const visibleBins = useMemo(
+    () =>
+      heat.bins.filter((bin) =>
+        isShotMapPointVisible(bin, viewBox, SHOT_HEAT_BIN_RADIUS),
+      ),
+    [heat.bins, viewBox],
+  );
   const [setFrameNode, frameSize] =
     useMeasuredElement<HTMLDivElement>(FRAME_FALLBACK_SIZE);
   const [setTooltipNode, tooltipSize] = useMeasuredElement<HTMLDivElement>(
@@ -393,7 +416,7 @@ function ShotMapContent({
   useEffect(() => {
     activeSelectionRef.current = null;
     setActiveSelection(null);
-  }, [data.markers, heat.bins, viewMode]);
+  }, [data.markers, heat.bins, viewMode, zoom]);
 
   const selectTarget = (next: ActiveSelection) => {
     const current = activeSelectionRef.current;
@@ -414,13 +437,13 @@ function ShotMapContent({
 
   const selectionAtPoint = (point: ShotPoint): ActiveSelection => {
     if (showMarkers) {
-      const marker = findShotMarkerAtPoint(data.markers, point);
+      const marker = findShotMarkerAtPoint(visibleMarkers, point);
       if (marker) {
         return { kind: 'marker', id: marker.id };
       }
     }
     if (showHeat) {
-      const bin = findShotHeatBinAtPoint(heat.bins, point);
+      const bin = findShotHeatBinAtPoint(visibleBins, point);
       if (bin) {
         return { kind: 'bin', id: bin.id };
       }
@@ -433,11 +456,21 @@ function ShotMapContent({
       event.clientX,
       event.clientY,
       event.currentTarget.getBoundingClientRect(),
+      viewBox,
     );
     if (!point) {
       return;
     }
     selectTarget(selectionAtPoint(point));
+  };
+
+  const applyZoom = (nextZoom: number) => {
+    const clamped = clampShotMapZoom(nextZoom);
+    if (clamped === zoom) {
+      return;
+    }
+    selectTarget(null);
+    setZoom(clamped);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -449,8 +482,8 @@ function ShotMapContent({
       viewMode === 'both' &&
       showMarkers &&
       showHeat &&
-      data.markers.length > 0 &&
-      heat.bins.length > 0;
+      visibleMarkers.length > 0 &&
+      visibleBins.length > 0;
     if (
       canToggleLayers &&
       (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar')
@@ -459,35 +492,37 @@ function ShotMapContent({
       if (activeBin !== null) {
         selectTarget({
           kind: 'marker',
-          id: data.markers[data.markers.length - 1].id,
+          id: visibleMarkers[visibleMarkers.length - 1].id,
         });
       } else {
         selectTarget({
           kind: 'bin',
-          id: heat.bins[heat.bins.length - 1].id,
+          id: visibleBins[visibleBins.length - 1].id,
         });
       }
       return;
     }
     const preferBins =
       activeBin !== null || viewMode === 'xgHeat' || !showMarkers;
-    const collection = preferBins && showHeat && heat.bins.length > 0
+    const collection = preferBins && showHeat && visibleBins.length > 0
       ? {
           kind: 'bin' as const,
-          items: heat.bins,
-          activeIndex: activeBin ? heat.bins.indexOf(activeBin) : -1,
+          items: visibleBins,
+          activeIndex: activeBin ? visibleBins.indexOf(activeBin) : -1,
         }
-      : showMarkers && data.markers.length > 0
+      : showMarkers && visibleMarkers.length > 0
         ? {
             kind: 'marker' as const,
-            items: data.markers,
-            activeIndex: activeMarker ? data.markers.indexOf(activeMarker) : -1,
+            items: visibleMarkers,
+            activeIndex: activeMarker
+              ? visibleMarkers.indexOf(activeMarker)
+              : -1,
           }
-        : showHeat && heat.bins.length > 0
+        : showHeat && visibleBins.length > 0
           ? {
               kind: 'bin' as const,
-              items: heat.bins,
-              activeIndex: activeBin ? heat.bins.indexOf(activeBin) : -1,
+              items: visibleBins,
+              activeIndex: activeBin ? visibleBins.indexOf(activeBin) : -1,
             }
           : null;
     if (!collection) {
@@ -522,14 +557,17 @@ function ShotMapContent({
   };
 
   const initialSelection = (): ActiveSelection => {
-    if (viewMode === 'xgHeat' && heat.bins.length > 0) {
-      return { kind: 'bin', id: heat.bins[heat.bins.length - 1].id };
+    if (viewMode === 'xgHeat' && visibleBins.length > 0) {
+      return { kind: 'bin', id: visibleBins[visibleBins.length - 1].id };
     }
-    if (showMarkers && data.markers.length > 0) {
-      return { kind: 'marker', id: data.markers[data.markers.length - 1].id };
+    if (showMarkers && visibleMarkers.length > 0) {
+      return {
+        kind: 'marker',
+        id: visibleMarkers[visibleMarkers.length - 1].id,
+      };
     }
-    if (showHeat && heat.bins.length > 0) {
-      return { kind: 'bin', id: heat.bins[heat.bins.length - 1].id };
+    if (showHeat && visibleBins.length > 0) {
+      return { kind: 'bin', id: visibleBins[visibleBins.length - 1].id };
     }
     return null;
   };
@@ -545,6 +583,7 @@ function ShotMapContent({
             width: tooltipSize.width,
             height: tooltipSize.height,
           },
+          viewBox,
           viewport:
             typeof window === 'undefined'
               ? undefined
@@ -571,10 +610,10 @@ function ShotMapContent({
   const note = [markerNote, heatNote].filter(Boolean).join(' ');
   const instructions =
     viewMode === 'xgHeat'
-      ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect xG heat bins.'
+      ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect xG heat bins. Use the zoom controls to zoom in or out.'
       : viewMode === 'shots'
-        ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot attempts.'
-        : 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot markers and xG heat bins. Press Enter or Space to switch between markers and bins.';
+        ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot attempts. Use the zoom controls to zoom in or out.'
+        : 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot markers and xG heat bins. Press Enter or Space to switch between markers and bins. Use the zoom controls to zoom in or out.';
   const selectionText =
     activeMarker && activeDetails
       ? shotMarkerSummary(activeMarker, data.metadata)
@@ -585,11 +624,11 @@ function ShotMapContent({
           : 'No shot selected. Hover, tap, or focus the rink and use the arrow keys to inspect an attempt.';
 
   return (
-    <figure className="shot-map-panel" data-view-mode={viewMode}>
+    <figure className="shot-map-panel" data-view-mode={viewMode} data-zoom={zoom}>
       <div className="shot-map__plot-frame">
         <svg
           className="shot-map__rink"
-          viewBox={`${SHOT_MAP_RINK_VIEWBOX.x} ${SHOT_MAP_RINK_VIEWBOX.y} ${SHOT_MAP_RINK_VIEWBOX.width} ${SHOT_MAP_RINK_VIEWBOX.height}`}
+          viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
           role="img"
           aria-label={`Offensive-zone shot map rink for ${teamName} · ${perspectiveLabel}`}
         >
@@ -709,6 +748,47 @@ function ShotMapContent({
         </div>
       </div>
       <figcaption className="shot-map__caption">
+        <div
+          className="shot-map__toolbar"
+          role="group"
+          aria-label="Shot map zoom controls"
+        >
+          <span className="shot-map__zoom-label">Zoom</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Zoom out"
+            disabled={zoom <= SHOT_MAP_MIN_ZOOM}
+            onClick={() => applyZoom(zoom - SHOT_MAP_ZOOM_STEP)}
+          >
+            −
+          </Button>
+          <output
+            className="shot-map__zoom-level"
+            aria-label="Shot map zoom level"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {formatShotMapZoom(zoom)}
+          </output>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Zoom in"
+            disabled={zoom >= SHOT_MAP_MAX_ZOOM}
+            onClick={() => applyZoom(zoom + SHOT_MAP_ZOOM_STEP)}
+          >
+            +
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={zoom <= SHOT_MAP_MIN_ZOOM}
+            onClick={() => applyZoom(SHOT_MAP_MIN_ZOOM)}
+          >
+            Reset zoom
+          </Button>
+        </div>
         <div className="shot-map__legends">
           {showMarkers && <ShotMapLegend />}
           {showHeat && <ShotHeatLegend colorCeiling={heat.colorCeiling} />}

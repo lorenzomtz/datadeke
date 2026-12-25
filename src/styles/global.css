@@ -3402,6 +3402,37 @@ ul {
   min-width: 0;
 }
 
+.shot-map__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2);
+  min-width: 0;
+}
+
+.shot-map__zoom-label {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  font-weight: 600;
+  letter-spacing: var(--dd-tracking-label);
+  text-transform: uppercase;
+}
+
+.shot-map__zoom-level {
+  min-width: 3.5rem;
+  padding: var(--dd-space-1) var(--dd-space-2);
+  border: 1px solid var(--dd-line);
+  border-radius: var(--dd-radius-xs);
+  background: var(--dd-surface-muted);
+  color: var(--dd-slate);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .shot-lab__controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

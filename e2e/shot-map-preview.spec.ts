@@ -23,6 +23,9 @@ for (const viewport of VIEWPORTS) {
     expect(binStyles.every((bin) => bin.style.includes('--dd-heat-'))).toBe(true);
     expect(binStyles.some((bin) => bin.style.includes('--dd-heat-low'))).toBe(true);
     expect(binStyles.some((bin) => bin.style.includes('--dd-heat-high'))).toBe(true);
+    expect(
+      binStyles.every((bin) => bin.opacity >= 0.35 && bin.opacity <= 0.95),
+    ).toBe(true);
     const opacitySpread =
       Math.max(...binStyles.map((bin) => bin.opacity)) -
       Math.min(...binStyles.map((bin) => bin.opacity));

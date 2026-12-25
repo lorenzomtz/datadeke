@@ -22,7 +22,7 @@ import {
 
 export const SHOT_MAP_HEX_RADIUS = 3;
 export const SHOT_MAP_LOW_COUNT_THRESHOLD = 900;
-export const SHOT_MAP_MIN_OPACITY = 0.15;
+export const SHOT_MAP_MIN_OPACITY = 0.35;
 export const SHOT_MAP_MAX_OPACITY = 0.95;
 export const SHOT_MAP_OFFENSIVE_ZONE_X = 25;
 export const SHOT_MAP_MAX_X = 100;

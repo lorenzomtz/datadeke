@@ -1,22 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { VIEWPORTS, collectPageErrors, expectNoDocumentOverflow } from './helpers';
-
-const SHOT_LAB_URL = '/?team=ANA&model=moneypuck#/shot-lab';
-
-function selectByLabel(page: import('@playwright/test').Page, label: string) {
-  return page.getByRole('combobox', { name: label, exact: true });
-}
-
-async function chooseSegment(
-  page: import('@playwright/test').Page,
-  groupName: string,
-  optionName: string,
-) {
-  await page
-    .getByRole('group', { name: groupName })
-    .getByText(optionName, { exact: true })
-    .click();
-}
+import {
+  SHOT_LAB_URL,
+  VIEWPORTS,
+  chooseSegment,
+  collectPageErrors,
+  expectNoDocumentOverflow,
+  selectByLabel,
+} from './helpers';
 
 for (const viewport of VIEWPORTS) {
   test(`Shot Lab filters render and wrap at ${viewport.width}px`, async ({ page }) => {

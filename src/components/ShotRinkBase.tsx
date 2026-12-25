@@ -1,4 +1,4 @@
-import { OFFENSIVE_ZONE_RINK } from '../lib/rinkGeometry';
+import { OFFENSIVE_ZONE_RINK, RINK_GEOMETRY } from '../lib/rinkGeometry';
 
 export interface ShotRinkBaseProps {
   clipId?: string;
@@ -41,7 +41,11 @@ export default function ShotRinkBase({
       {showAttackCue && (
         <g className="shot-map__attack-cue">
           <path className="shot-map__attack-arrow" d={rink.attackArrow} />
-          <text className="shot-map__attack-label" x="30" y="-38.6">
+          <text
+            className="shot-map__attack-label"
+            x={RINK_GEOMETRY.attackArrowStartX}
+            y={RINK_GEOMETRY.attackArrowY - RINK_GEOMETRY.attackArrowLabelOffsetY}
+          >
             Attack
           </text>
         </g>

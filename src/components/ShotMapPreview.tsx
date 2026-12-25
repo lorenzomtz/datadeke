@@ -22,6 +22,7 @@ import {
 } from '../lib/shotMapPreview';
 import { formatXgValue } from '../lib/teamOverview';
 import { formatXgShare } from '../lib/teamDirectory';
+import { rinkPointFromClientPoint } from '../lib/shotMap';
 import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import ShotRinkBase from './ShotRinkBase';
@@ -96,16 +97,18 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
     if (!surface) {
       return;
     }
-    const rect = surface.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) {
+    const point = rinkPointFromClientPoint(
+      event.clientX,
+      event.clientY,
+      surface.getBoundingClientRect(),
+    );
+    if (!point) {
       return;
     }
-    const x = ((event.clientX - rect.left) / rect.width) * 100;
-    const y = ((event.clientY - rect.top) / rect.height) * 85 - 42.5;
     let nearest: ShotMapBin | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
     for (const bin of data.bins) {
-      const distance = Math.hypot(bin.x - x, bin.y - y);
+      const distance = Math.hypot(bin.x - point.x, bin.y - point.y);
       if (distance < nearestDistance) {
         nearest = bin;
         nearestDistance = distance;

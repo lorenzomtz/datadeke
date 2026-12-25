@@ -406,7 +406,6 @@ function ShotLabWorkspace() {
 
       <ShotMapPanel
         shots={filteredShots}
-        teamAbbrev={activeTeamAbbrev}
         teamName={selectedTeam.team.name}
         perspectiveLabel={SHOT_LAB_PERSPECTIVE_LABELS[filters.perspective]}
         metadata={metadata}

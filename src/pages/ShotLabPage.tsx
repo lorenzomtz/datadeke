@@ -412,6 +412,7 @@ function ShotLabWorkspace() {
         players={players}
         gameDates={gameDates}
         datesStatus={datesStatus}
+        viewMode={filters.viewMode}
         datesError={datesError}
         onRetryDates={() => setDatesReload((version) => version + 1)}
       />

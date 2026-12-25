@@ -22,6 +22,7 @@ import {
 } from '../lib/shotMapPreview';
 import { formatXgValue } from '../lib/teamOverview';
 import { formatXgShare } from '../lib/teamDirectory';
+import { SHOT_HEAT_RAMP, shotHeatFill } from '../lib/shotHeat';
 import { rinkPointFromClientPoint } from '../lib/shotMap';
 import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
@@ -37,33 +38,6 @@ import {
 
 function formatInteger(value: number): string {
   return String(Math.round(value));
-}
-
-const HEAT_STOPS = [
-  { token: '--dd-heat-low', at: 0 },
-  { token: '--dd-heat-mid', at: 0.5 },
-  { token: '--dd-heat-high', at: 1 },
-] as const;
-
-const HEAT_RAMP = `linear-gradient(90deg, ${HEAT_STOPS.map(
-  (stop) => `var(${stop.token})`,
-).join(', ')})`;
-
-function heatFill(intensity: number): string {
-  const clamped = Math.max(0, Math.min(1, intensity));
-  const upperIndex = clamped <= 0.5 ? 1 : 2;
-  const lower = HEAT_STOPS[upperIndex - 1];
-  const upper = HEAT_STOPS[upperIndex];
-  if (clamped <= lower.at) {
-    return `var(${lower.token})`;
-  }
-  if (clamped >= upper.at) {
-    return `var(${upper.token})`;
-  }
-  const pct = Math.round(
-    ((clamped - lower.at) / (upper.at - lower.at)) * 100,
-  );
-  return `color-mix(in srgb, var(${upper.token}) ${pct}%, var(${lower.token}))`;
 }
 
 function formatDistance(value: number): string {
@@ -181,7 +155,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
                     d={data.hexPath}
                     transform={`translate(${bin.x} ${bin.y})`}
                     fillOpacity={bin.opacity}
-                    style={{ fill: heatFill(bin.intensity) }}
+                    style={{ fill: shotHeatFill(bin.intensity) }}
                   />
                 ))}
               </g>
@@ -238,7 +212,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
               <span>Low xG</span>
               <span
                 className="shot-map__legend-ramp"
-                style={{ background: HEAT_RAMP }}
+                style={{ background: SHOT_HEAT_RAMP }}
                 aria-hidden="true"
               />
               <span>High xG</span>

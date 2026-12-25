@@ -15,6 +15,19 @@ import type {
   Shot,
 } from '../types/data';
 import { SHOT_MAP_RINK_VIEWBOX } from '../lib/rinkGeometry';
+import type { ShotLabViewMode } from '../lib/shotLabFilters';
+import type { ShotPoint } from '../lib/shotGeometry';
+import {
+  SHOT_HEAT_RAMP,
+  buildShotHeatData,
+  findShotHeatBinAtPoint,
+  formatShotHeatBinDetails,
+  shotHeatFill,
+  shotHeatFillOpacity,
+  type ShotHeatBin,
+  type ShotHeatBinDetails,
+  type ShotHeatData,
+} from '../lib/shotHeat';
 import {
   SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT,
   SHOT_MAP_TOOLTIP_WIDTH,
@@ -54,9 +67,15 @@ export interface ShotMapPanelProps {
   players: readonly PlayerRef[] | null;
   gameDates: ReadonlyMap<number, string> | null;
   datesStatus: ShotMapDatesStatus;
+  viewMode: ShotLabViewMode;
   datesError?: string | null;
   onRetryDates?: () => void;
 }
+
+type ActiveSelection =
+  | { kind: 'marker'; id: string }
+  | { kind: 'bin'; id: string }
+  | null;
 
 interface MeasuredElementBox {
   width: number;
@@ -212,6 +231,36 @@ const ShotMarkersLayer = memo(function ShotMarkersLayer({
   );
 });
 
+const ShotHeatBinsLayer = memo(function ShotHeatBinsLayer({
+  bins,
+  hexPath,
+  viewMode,
+}: {
+  bins: readonly ShotHeatBin[];
+  hexPath: string;
+  viewMode: 'xgHeat' | 'both';
+}) {
+  return (
+    <>
+      {bins.map((bin) => (
+        <path
+          key={bin.id}
+          className="shot-map__heat-bin"
+          data-bin-id={bin.id}
+          data-attempts={bin.attempts}
+          data-xg={bin.xg}
+          data-bin-x={bin.x}
+          data-bin-y={bin.y}
+          d={hexPath}
+          transform={`translate(${bin.x} ${bin.y})`}
+          fillOpacity={shotHeatFillOpacity(bin, viewMode)}
+          style={{ fill: shotHeatFill(bin.intensity) }}
+        />
+      ))}
+    </>
+  );
+});
+
 function ShotMapLegend() {
   return (
     <div className="shot-map__legend" aria-label="Shot map legend">
@@ -246,6 +295,23 @@ function ShotMapLegend() {
   );
 }
 
+function ShotHeatLegend({ colorCeiling }: { colorCeiling: number }) {
+  return (
+    <div className="shot-map__legend shot-map__heat-legend" aria-label="xG heat legend">
+      <span className="shot-map__legend-item">Low</span>
+      <span
+        className="shot-map__legend-ramp"
+        style={{ background: SHOT_HEAT_RAMP }}
+        aria-hidden="true"
+      />
+      <span className="shot-map__legend-item">High</span>
+      <span className="shot-map__legend-scale">
+        0–{formatShotXg(colorCeiling)} summed xG per bin
+      </span>
+    </div>
+  );
+}
+
 function tooltipItems(details: ShotMarkerDetails): ChartTooltipItem[] {
   return [
     { key: 'period', label: 'Period / time', value: details.periodTime },
@@ -259,36 +325,65 @@ function tooltipItems(details: ShotMarkerDetails): ChartTooltipItem[] {
   ];
 }
 
+function binTooltipItems(details: ShotHeatBinDetails): ChartTooltipItem[] {
+  return [
+    { key: 'attempts', label: 'Attempts', value: details.attempts },
+    { key: 'xg', label: 'Summed xG', value: details.xg },
+    { key: 'leading', label: 'Leading shooter', value: details.leadingShooter },
+    { key: 'provider', label: 'Provider', value: details.provider },
+  ];
+}
+
 function formatSourceCredit(text: string): string {
   const trimmed = text.trim();
   return /^source:/i.test(trimmed) ? trimmed : `Source: ${trimmed}`;
 }
 
+function buildHeatNote(heat: ShotHeatData): string {
+  if (heat.bins.length === 0) {
+    return `No offensive-zone heat bins: none of the ${formatAttemptCount(heat.totalAttempts)} filtered attempts have active-model xG and offensive-zone coordinates.`;
+  }
+  const coverage = heat.thinningApplied
+    ? ` One-off bins were thinned for readability: showing ${formatAttemptCount(heat.bins.length)} of ${formatAttemptCount(heat.rawBinCount)} bins (${formatAttemptCount(heat.binnedAttempts)} of ${formatAttemptCount(heat.eligibleAttempts)} eligible attempts).`
+    : ` All ${formatAttemptCount(heat.bins.length)} bins are shown.`;
+  return `Heat bins use ${formatAttemptCount(heat.eligibleAttempts)} of ${formatAttemptCount(heat.totalAttempts)} filtered attempts with active-model xG in the offensive zone.${coverage} Bin color uses a square-root transform of summed xG capped at the 90th-percentile bin xG (${formatShotXg(heat.colorCeiling)} xG), with opacity scaling with summed xG. Attempts without active-model xG or outside the offensive zone are excluded from heat bins.`;
+}
+
 function ShotMapContent({
   data,
+  heat,
+  viewMode,
   teamName,
   perspectiveLabel,
 }: {
   data: ShotMapData;
+  heat: ShotHeatData;
+  viewMode: ShotLabViewMode;
   teamName: string;
   perspectiveLabel: string;
 }) {
   const clipId = useId().replace(/:/g, '');
+  const heatClipId = useId().replace(/:/g, '');
   const instructionsId = useId();
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const activeIdRef = useRef<string | null>(null);
+  const showMarkers = viewMode !== 'xgHeat';
+  const showHeat = viewMode !== 'shots' && heat.bins.length > 0;
+  const [activeSelection, setActiveSelection] = useState<ActiveSelection>(null);
+  const activeSelectionRef = useRef<ActiveSelection>(null);
   const pointerDownFocusRef = useRef(false);
-  const activeMarker = useMemo(
-    () =>
-      activeId === null
-        ? null
-        : data.markers.find((marker) => marker.id === activeId) ?? null,
-    [activeId, data.markers],
-  );
+  const activeMarker =
+    activeSelection?.kind === 'marker' && showMarkers
+      ? data.markers.find((marker) => marker.id === activeSelection.id) ?? null
+      : null;
+  const activeBin =
+    activeSelection?.kind === 'bin' && showHeat
+      ? heat.bins.find((bin) => bin.id === activeSelection.id) ?? null
+      : null;
   const activeDetails = activeMarker
     ? shotMarkerDetails(activeMarker, data.metadata)
     : null;
-  const activeIndex = activeMarker ? data.markers.indexOf(activeMarker) : -1;
+  const activeBinDetails = activeBin
+    ? formatShotHeatBinDetails(activeBin, data.metadata)
+    : null;
   const [setFrameNode, frameSize] =
     useMeasuredElement<HTMLDivElement>(FRAME_FALLBACK_SIZE);
   const [setTooltipNode, tooltipSize] = useMeasuredElement<HTMLDivElement>(
@@ -296,13 +391,29 @@ function ShotMapContent({
   );
 
   useEffect(() => {
-    activeIdRef.current = null;
-    setActiveId(null);
-  }, [data.markers]);
+    activeSelectionRef.current = null;
+    setActiveSelection(null);
+  }, [data.markers, heat.bins, viewMode]);
 
-  const selectMarker = (id: string | null) => {
-    activeIdRef.current = id;
-    setActiveId(id);
+  const selectTarget = (next: ActiveSelection) => {
+    activeSelectionRef.current = next;
+    setActiveSelection(next);
+  };
+
+  const selectionAtPoint = (point: ShotPoint): ActiveSelection => {
+    if (showMarkers) {
+      const marker = findShotMarkerAtPoint(data.markers, point);
+      if (marker) {
+        return { kind: 'marker', id: marker.id };
+      }
+    }
+    if (showHeat) {
+      const bin = findShotHeatBinAtPoint(heat.bins, point);
+      if (bin) {
+        return { kind: 'bin', id: bin.id };
+      }
+    }
+    return null;
   };
 
   const handlePointer = (event: PointerEvent<HTMLDivElement>) => {
@@ -314,19 +425,39 @@ function ShotMapContent({
     if (!point) {
       return;
     }
-    const nearest = findShotMarkerAtPoint(data.markers, point);
-    selectMarker(nearest?.id ?? null);
+    selectTarget(selectionAtPoint(point));
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (data.markers.length === 0) {
-      return;
-    }
-    const lastIndex = data.markers.length - 1;
     if (event.key === 'Escape') {
-      selectMarker(null);
+      selectTarget(null);
       return;
     }
+    const preferBins =
+      activeBin !== null || viewMode === 'xgHeat' || !showMarkers;
+    const collection = preferBins && showHeat && heat.bins.length > 0
+      ? {
+          kind: 'bin' as const,
+          items: heat.bins,
+          activeIndex: activeBin ? heat.bins.indexOf(activeBin) : -1,
+        }
+      : showMarkers && data.markers.length > 0
+        ? {
+            kind: 'marker' as const,
+            items: data.markers,
+            activeIndex: activeMarker ? data.markers.indexOf(activeMarker) : -1,
+          }
+        : showHeat && heat.bins.length > 0
+          ? {
+              kind: 'bin' as const,
+              items: heat.bins,
+              activeIndex: activeBin ? heat.bins.indexOf(activeBin) : -1,
+            }
+          : null;
+    if (!collection) {
+      return;
+    }
+    const lastIndex = collection.items.length - 1;
     let nextIndex: number;
     if (event.key === 'Home') {
       nextIndex = 0;
@@ -338,24 +469,41 @@ function ShotMapContent({
       if (!forward && !backward) {
         return;
       }
-      if (activeIndex < 0) {
+      if (collection.activeIndex < 0) {
         nextIndex = lastIndex;
       } else {
         nextIndex = Math.min(
           lastIndex,
-          Math.max(0, activeIndex + (forward ? 1 : -1)),
+          Math.max(0, collection.activeIndex + (forward ? 1 : -1)),
         );
       }
     }
     event.preventDefault();
-    selectMarker(data.markers[nextIndex].id);
+    selectTarget({
+      kind: collection.kind,
+      id: collection.items[nextIndex].id,
+    });
   };
 
+  const initialSelection = (): ActiveSelection => {
+    if (viewMode === 'xgHeat' && heat.bins.length > 0) {
+      return { kind: 'bin', id: heat.bins[heat.bins.length - 1].id };
+    }
+    if (showMarkers && data.markers.length > 0) {
+      return { kind: 'marker', id: data.markers[data.markers.length - 1].id };
+    }
+    if (showHeat && heat.bins.length > 0) {
+      return { kind: 'bin', id: heat.bins[heat.bins.length - 1].id };
+    }
+    return null;
+  };
+
+  const activePosition = activeMarker ?? activeBin;
   const placement =
-    activeMarker === null
+    activePosition === null
       ? null
       : placeShotMapTooltip({
-          marker: activeMarker,
+          marker: activePosition,
           frame: { width: frameSize.width, height: frameSize.height },
           tooltip: {
             width: tooltipSize.width,
@@ -380,9 +528,28 @@ function ShotMapContent({
     data.unmappedAttempts > 0
       ? ` ${formatAttemptPhrase(data.unmappedAttempts)} lacked valid rink coordinates and cannot be plotted.`
       : '';
+  const markerNote = showMarkers
+    ? `${coordinateNote} Marker size uses a square-root scale of active-model xG (0.000–${formatShotXg(data.maxXg)} xG). Attempts missing active-model xG use a fixed-size marker and never invent xG.${unmappedNote} The attack-direction cue points toward the net.`
+    : '';
+  const heatNote = viewMode !== 'shots' ? buildHeatNote(heat) : '';
+  const note = [markerNote, heatNote].filter(Boolean).join(' ');
+  const instructions =
+    viewMode === 'xgHeat'
+      ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect xG heat bins.'
+      : viewMode === 'shots'
+        ? 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot attempts.'
+        : 'Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to inspect shot markers and xG heat bins.';
+  const selectionText =
+    activeMarker && activeDetails
+      ? shotMarkerSummary(activeMarker, data.metadata)
+      : activeBin && activeBinDetails
+        ? activeBinDetails.summary
+        : viewMode === 'xgHeat'
+          ? 'No heat bin selected. Hover, tap, or focus the rink and use the arrow keys to inspect a bin.'
+          : 'No shot selected. Hover, tap, or focus the rink and use the arrow keys to inspect an attempt.';
 
   return (
-    <figure className="shot-map-panel">
+    <figure className="shot-map-panel" data-view-mode={viewMode}>
       <div className="shot-map__plot-frame">
         <svg
           className="shot-map__rink"
@@ -390,20 +557,52 @@ function ShotMapContent({
           role="img"
           aria-label={`Offensive-zone shot map rink for ${teamName} · ${perspectiveLabel}`}
         >
-          <ShotRinkBase clipId={clipId} showHashes showAttackCue />
-          <g clipPath={`url(#${clipId})`} className="shot-map__markers" aria-hidden="true">
-            <ShotMarkersLayer markers={data.markers} />
-            {activeMarker && (
-              <g className="shot-map__active-marker">
-                <circle
-                  className="shot-map__marker-focus"
-                  cx={activeMarker.x}
-                  cy={activeMarker.y}
-                  r={activeMarker.radius + 0.55}
+          <ShotRinkBase
+            clipId={clipId}
+            offensiveZoneClipId={heatClipId}
+            showHashes
+            showAttackCue
+          />
+          {showHeat && (
+            <g
+              clipPath={`url(#${heatClipId})`}
+              className="shot-map__heat-bins"
+              aria-hidden="true"
+            >
+              <ShotHeatBinsLayer
+                bins={heat.bins}
+                hexPath={heat.hexPath}
+                viewMode={viewMode === 'both' ? 'both' : 'xgHeat'}
+              />
+              {activeBin && (
+                <path
+                  className="shot-map__heat-bin-active"
+                  data-active-bin-id={activeBin.id}
+                  d={heat.hexPath}
+                  transform={`translate(${activeBin.x} ${activeBin.y})`}
                 />
-              </g>
-            )}
-          </g>
+              )}
+            </g>
+          )}
+          {showMarkers && (
+            <g
+              clipPath={`url(#${clipId})`}
+              className="shot-map__markers"
+              aria-hidden="true"
+            >
+              <ShotMarkersLayer markers={data.markers} />
+              {activeMarker && (
+                <g className="shot-map__active-marker">
+                  <circle
+                    className="shot-map__marker-focus"
+                    cx={activeMarker.x}
+                    cy={activeMarker.y}
+                    r={activeMarker.radius + 0.55}
+                  />
+                </g>
+              )}
+            </g>
+          )}
         </svg>
         <div
           ref={setFrameNode}
@@ -428,7 +627,7 @@ function ShotMapContent({
               event.pointerType === 'mouse' &&
               document.activeElement !== event.currentTarget
             ) {
-              selectMarker(null);
+              selectTarget(null);
             }
           }}
           onFocus={() => {
@@ -436,17 +635,17 @@ function ShotMapContent({
               pointerDownFocusRef.current = false;
               return;
             }
-            if (activeIdRef.current === null && data.markers.length > 0) {
-              selectMarker(data.markers[data.markers.length - 1].id);
+            if (activeSelectionRef.current === null) {
+              selectTarget(initialSelection());
             }
           }}
           onBlur={() => {
             pointerDownFocusRef.current = false;
-            selectMarker(null);
+            selectTarget(null);
           }}
           onKeyDown={handleKeyDown}
         >
-          {activeMarker && activeDetails && placement && (
+          {placement && (activeMarker || activeBin) && (
             <div
               ref={setTooltipNode}
               className="shot-map__tooltip"
@@ -458,19 +657,28 @@ function ShotMapContent({
                 width: placement.width,
               }}
             >
-              <ChartTooltip
-                title={`${activeDetails.player} · ${activeDetails.team}`}
-                items={tooltipItems(activeDetails)}
-              />
+              {activeMarker && activeDetails ? (
+                <ChartTooltip
+                  title={`${activeDetails.player} · ${activeDetails.team}`}
+                  items={tooltipItems(activeDetails)}
+                />
+              ) : activeBin && activeBinDetails ? (
+                <ChartTooltip
+                  title={activeBinDetails.title}
+                  items={binTooltipItems(activeBinDetails)}
+                />
+              ) : null}
             </div>
           )}
         </div>
       </div>
       <figcaption className="shot-map__caption">
-        <ShotMapLegend />
+        <div className="shot-map__legends">
+          {showMarkers && <ShotMapLegend />}
+          {showHeat && <ShotHeatLegend colorCeiling={heat.colorCeiling} />}
+        </div>
         <p className="shot-map__instructions" id={instructionsId}>
-          Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to
-          inspect shot attempts.
+          {instructions}
         </p>
         <p
           className="shot-map__selection"
@@ -478,16 +686,9 @@ function ShotMapContent({
           aria-live="polite"
           aria-atomic="true"
         >
-          {activeMarker
-            ? shotMarkerSummary(activeMarker, data.metadata)
-            : 'No shot selected. Hover, tap, or focus the rink and use the arrow keys to inspect an attempt.'}
+          {selectionText}
         </p>
-        <p className="shot-map__note">
-          {coordinateNote} Marker size uses a square-root scale of active-model xG (0.000–
-          {formatShotXg(data.maxXg)} xG). Attempts missing active-model xG use a
-          fixed-size marker and never invent xG.{unmappedNote} The attack-direction cue
-          points toward the net.
-        </p>
+        <p className="shot-map__note">{note}</p>
         <p className="shot-map__source">
           {formatSourceCredit(data.metadata.attribution.text)} · model{' '}
           {data.metadata.modelVersion} · synced{' '}
@@ -506,6 +707,7 @@ export default function ShotMapPanel({
   players,
   gameDates,
   datesStatus,
+  viewMode,
   datesError,
   onRetryDates,
 }: ShotMapPanelProps) {
@@ -515,6 +717,13 @@ export default function ShotMapPanel({
         ? buildShotMapData(shots, metadata, { players, gameDates })
         : null,
     [datesStatus, gameDates, metadata, players, shots],
+  );
+  const heat = useMemo(
+    () =>
+      shots.length > 0 && datesStatus === 'ready'
+        ? buildShotHeatData(shots, metadata, { players })
+        : null,
+    [datesStatus, metadata, players, shots],
   );
 
   let content: ReactNode;
@@ -554,7 +763,17 @@ export default function ShotMapPanel({
         }
       />
     );
-  } else if (!data || data.markers.length === 0) {
+  } else if (viewMode === 'xgHeat' && (!heat || heat.bins.length === 0)) {
+    const totalAttempts = heat?.totalAttempts ?? shots.length;
+    content = (
+      <StatePanel
+        className="shot-map-panel__state"
+        state="empty"
+        title="No heat bins for these filters"
+        description={`None of the ${formatAttemptCount(totalAttempts)} filtered attempts have active-model xG and offensive-zone coordinates.`}
+      />
+    );
+  } else if (!data || !heat || data.markers.length === 0) {
     const totalAttempts = data?.totalAttempts ?? shots.length;
     content = (
       <StatePanel
@@ -570,6 +789,8 @@ export default function ShotMapPanel({
     content = (
       <ShotMapContent
         data={data}
+        heat={heat}
+        viewMode={viewMode}
         teamName={teamName}
         perspectiveLabel={perspectiveLabel}
       />
@@ -588,7 +809,7 @@ export default function ShotMapPanel({
         eyebrow="Shot map"
         title="Interactive shot map"
         titleId="shot-lab-shot-map-title"
-        description={`${teamName} · ${perspectiveLabel}: filtered active-model shot attempts plotted on an offensive-zone rink, sized by xG, and styled by outcome.`}
+        description={`${teamName} · ${perspectiveLabel}: filtered active-model shot attempts on an offensive-zone rink, with xG hexbin heat and xG-sized outcome markers.`}
       />
       <div className="shot-map-panel__body">{content}</div>
     </Card>

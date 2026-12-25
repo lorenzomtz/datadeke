@@ -162,6 +162,18 @@ for (const viewport of VIEWPORTS) {
     const rinkBox = await rink.boundingBox();
     expect(rinkBox).not.toBeNull();
     expect(rinkBox!.width / rinkBox!.height).toBeCloseTo(100 / 85, 1);
+    const frameBox = await page.locator('.shot-map__plot-frame').boundingBox();
+    expect(frameBox).not.toBeNull();
+    expect(frameBox!.height).toBeLessThanOrEqual(viewport.height * 0.6);
+    if (viewport.width >= 1024) {
+      const topbarBox = await page.locator('.topbar').boundingBox();
+      const figureBox = await page.locator('.shot-map-panel').boundingBox();
+      expect(topbarBox).not.toBeNull();
+      expect(figureBox).not.toBeNull();
+      expect(topbarBox!.height + figureBox!.height).toBeLessThanOrEqual(
+        viewport.height + 0.5,
+      );
+    }
     await expectNoDocumentOverflow(page);
     expect(errors).toEqual([]);
   });
@@ -280,7 +292,7 @@ test('clicking empty ice on the first interaction does not select a marker', asy
   expect(errors).toEqual([]);
 });
 
-test('shot tooltip stays inside the viewport when the tall rink is scrolled', async ({
+test('shot tooltip stays inside the viewport when the rink is scrolled near the topbar', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
@@ -293,15 +305,17 @@ test('shot tooltip stays inside the viewport when the tall rink is scrolled', as
     '.shot-map__markers .shot-map__marker[data-shot-id="49991"]',
   );
   await expect(target).toBeVisible();
+  const topbarBox = await page.locator('.topbar').boundingBox();
+  const scrollOffset = (topbarBox?.height ?? 0) + 24;
   await scrollElementToViewportTop(
     page,
     '.shot-map__markers .shot-map__marker[data-shot-id="49991"]',
-    120,
+    scrollOffset,
   );
   const box = await target.boundingBox();
   expect(box).not.toBeNull();
-  expect(box!.y).toBeGreaterThanOrEqual(90);
-  expect(box!.y).toBeLessThan(200);
+  expect(box!.y).toBeGreaterThanOrEqual(scrollOffset - 2);
+  expect(box!.y).toBeLessThan(scrollOffset + 100);
 
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   const tooltip = page.getByRole('tooltip');

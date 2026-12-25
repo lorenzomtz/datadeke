@@ -130,7 +130,6 @@ const SHOTS: Shot[] = [
 function renderShotMap(overrides: Partial<ShotMapPanelProps> = {}) {
   const props: ShotMapPanelProps = {
     shots: SHOTS,
-    teamAbbrev: 'ANA',
     teamName: 'Anaheim Ducks',
     perspectiveLabel: 'For',
     metadata: METADATA,
@@ -216,7 +215,7 @@ describe('ShotMapPanel', () => {
       '1 filtered attempt lacked valid rink coordinates and cannot be plotted.',
     );
     expect(container.textContent).toContain(
-      'Blocked or missing-xG attempts use a fixed-size marker and never invent xG.',
+      'Attempts missing active-model xG use a fixed-size marker and never invent xG.',
     );
     expect(container.textContent).toContain('xG data: MoneyPuck.com');
     expect(container.textContent).toContain('model shot-map-model-1');
@@ -233,7 +232,6 @@ describe('ShotMapPanel', () => {
     rerender(
       <ShotMapPanel
         shots={SHOTS}
-        teamAbbrev="ANA"
         teamName="Anaheim Ducks"
         perspectiveLabel="For"
         metadata={METADATA}
@@ -252,7 +250,6 @@ describe('ShotMapPanel', () => {
     rerender(
       <ShotMapPanel
         shots={[]}
-        teamAbbrev="ANA"
         teamName="Anaheim Ducks"
         perspectiveLabel="For"
         metadata={METADATA}
@@ -267,7 +264,6 @@ describe('ShotMapPanel', () => {
     rerender(
       <ShotMapPanel
         shots={[shot({ xCordAdjusted: undefined, yCordAdjusted: undefined, xCord: undefined, yCord: undefined })]}
-        teamAbbrev="ANA"
         teamName="Anaheim Ducks"
         perspectiveLabel="For"
         metadata={METADATA}
@@ -312,9 +308,10 @@ describe('ShotMapPanel', () => {
     expect(tooltip.textContent).toContain('Oct 2, 2026');
     expect(tooltip.textContent).toContain('xG data: MoneyPuck.com');
     const tooltipElement = tooltip.parentElement as HTMLElement;
+    const selection = () => document.querySelector('.shot-map__selection');
     expect(tooltipElement.getAttribute('data-placement')).toMatch(/^(left|right|inside)$/);
-    expect(surface.textContent).toContain('Cutter Gauthier (ANA)');
-    expect(surface.textContent).toContain('xG 0.500');
+    expect(selection()?.textContent).toContain('Cutter Gauthier (ANA)');
+    expect(selection()?.textContent).toContain('xG 0.500');
     const left = Number.parseFloat(tooltipElement.style.left);
     const top = Number.parseFloat(tooltipElement.style.top);
     const width = Number.parseFloat(tooltipElement.style.width);
@@ -336,7 +333,7 @@ describe('ShotMapPanel', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('Blocked');
     expect(screen.getByRole('tooltip').textContent).toContain('Unavailable');
     expect(screen.getByRole('tooltip').textContent).toContain('xGUnavailable');
-    expect(surface.textContent).toContain('xG unavailable');
+    expect(selection()?.textContent).toContain('xG unavailable');
 
     fireEvent.keyDown(surface, { key: 'End' });
     await waitFor(() =>
@@ -345,7 +342,58 @@ describe('ShotMapPanel', () => {
 
     fireEvent.keyDown(surface, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-    expect(surface.textContent).not.toContain('Cutter Gauthier (ANA)');
+    expect(selection()?.textContent).not.toContain('Cutter Gauthier (ANA)');
+    expect(selection()?.textContent).toContain('No shot selected.');
+  });
+
+  it('does not select a marker when the first click or tap is on empty ice', () => {
+    renderShotMap();
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    const rect = {
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 850,
+      right: 1000,
+      bottom: 850,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect;
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue(rect);
+
+    fireEvent.pointerDown(surface, { clientX: 400, clientY: 200, pointerType: 'mouse' });
+    fireEvent.focus(surface);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(document.querySelector('.shot-map__selection')?.textContent).toContain(
+      'No shot selected.',
+    );
+
+    fireEvent.keyDown(surface, { key: 'ArrowLeft' });
+    expect(screen.getByRole('tooltip').textContent).toContain('Cutter Gauthier · ANA');
+  });
+
+  it('does not double-prefix attribution that already starts with Source', () => {
+    const puckMeta: ProviderValueMetadata = {
+      ...METADATA,
+      providerId: 'pucknightly',
+      attribution: {
+        text: 'Source: Puck Nightly (pucknightly.com)',
+        url: 'https://pucknightly.com/',
+      },
+    };
+    const { container } = renderShotMap({ metadata: puckMeta });
+    expect(container.textContent).toContain('Source: Puck Nightly (pucknightly.com)');
+    expect(container.textContent).not.toContain('Source: Source:');
+    fireEvent.focus(
+      screen.getByRole('group', { name: 'Inspect shot map for Anaheim Ducks' }),
+    );
+    expect(screen.getByRole('tooltip').textContent).toContain(
+      'Source: Puck Nightly (pucknightly.com)',
+    );
+    expect(screen.getByRole('tooltip').textContent).not.toContain('Source: Source:');
   });
 
   it('selects markers on pointer hover and clears the tooltip on pointer leave', () => {
@@ -403,7 +451,6 @@ describe('ShotMapPanel', () => {
     rerender(
       <ShotMapPanel
         shots={[SHOTS[1]]}
-        teamAbbrev="ANA"
         teamName="Anaheim Ducks"
         perspectiveLabel="For"
         metadata={METADATA}
@@ -417,5 +464,8 @@ describe('ShotMapPanel', () => {
       within(screen.getByLabelText('Shot map legend')).queryByText('Goal'),
     ).not.toBeNull();
     expect(screen.queryByText(/Cutter Gauthier \(ANA\)/)).toBeNull();
+    expect(document.querySelector('.shot-map__selection')?.textContent).toContain(
+      'No shot selected.',
+    );
   });
 });

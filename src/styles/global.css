@@ -3521,8 +3521,8 @@ ul {
 }
 
 .shot-map-panel .shot-map__tooltip {
-  max-width: calc(100% - 16px);
-  max-height: calc(100% - 16px);
+  max-width: calc(100% - var(--dd-space-4));
+  max-height: calc(100% - var(--dd-space-4));
   overflow-y: auto;
 }
 
@@ -3569,6 +3569,19 @@ ul {
 
 .shot-map__note {
   max-width: 70rem;
+}
+
+.shot-map__selection {
+  margin: 0;
+  padding: var(--dd-space-2) var(--dd-space-3);
+  border: 1px solid var(--dd-line);
+  border-radius: var(--dd-radius-xs);
+  background: var(--dd-surface-muted);
+  color: var(--dd-slate);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .shot-map__source {

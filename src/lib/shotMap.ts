@@ -354,22 +354,55 @@ export function formatShotMapDate(value: string | null | undefined): string {
   }).format(date);
 }
 
+export interface ShotMarkerDetails {
+  player: string;
+  team: string;
+  outcome: string;
+  periodTime: string;
+  situation: string;
+  shotType: string;
+  distance: string;
+  xg: string;
+  xgSummary: string;
+  date: string;
+  provider: string;
+}
+
+export function shotMarkerDetails(
+  marker: ShotMapMarker,
+  metadata: ProviderValueMetadata,
+): ShotMarkerDetails {
+  const xg = marker.xg === null ? 'Unavailable' : formatShotXg(marker.xg);
+  return {
+    player: marker.playerName,
+    team: marker.teamAbbrev,
+    outcome: SHOT_OUTCOME_LABELS[marker.outcome],
+    periodTime: formatShotClock(marker.period, marker.timeSeconds),
+    situation: formatShotSituation(marker.situation),
+    shotType: formatShotType(marker.shotType),
+    distance: formatShotDistance(marker.distanceFeet, marker.shotDistance),
+    xg,
+    xgSummary: marker.xg === null ? 'xG unavailable' : `xG ${xg}`,
+    date: formatShotMapDate(marker.date),
+    provider: metadata.attribution.text,
+  };
+}
+
 export function shotMarkerSummary(
   marker: ShotMapMarker,
   metadata: ProviderValueMetadata,
 ): string {
-  const xgLabel =
-    marker.xg === null ? 'xG unavailable' : `xG ${formatShotXg(marker.xg)}`;
+  const details = shotMarkerDetails(marker, metadata);
   return [
-    `${marker.playerName} (${marker.teamAbbrev})`,
-    SHOT_OUTCOME_LABELS[marker.outcome],
-    formatShotClock(marker.period, marker.timeSeconds),
-    `Situation: ${formatShotSituation(marker.situation)}`,
-    `Shot type: ${formatShotType(marker.shotType)}`,
-    `Distance: ${formatShotDistance(marker.distanceFeet, marker.shotDistance)}`,
-    xgLabel,
-    `Date: ${formatShotMapDate(marker.date)}`,
-    `Provider: ${metadata.attribution.text}`,
+    `${details.player} (${details.team})`,
+    details.outcome,
+    details.periodTime,
+    `Situation: ${details.situation}`,
+    `Shot type: ${details.shotType}`,
+    `Distance: ${details.distance}`,
+    details.xgSummary,
+    `Date: ${details.date}`,
+    `Provider: ${details.provider}`,
   ].join('. ');
 }
 
@@ -416,10 +449,18 @@ export function findShotMarkerAtPoint(
   return nearest;
 }
 
+export interface ShotMapViewport {
+  width: number;
+  height: number;
+  frameLeft: number;
+  frameTop: number;
+}
+
 export interface ShotMapTooltipPlacementInput {
   marker: ShotPoint;
   frame: { width: number; height: number };
   tooltip: { width: number; height: number };
+  viewport?: ShotMapViewport;
   gap?: number;
   edge?: number;
 }
@@ -440,6 +481,7 @@ export function placeShotMapTooltip({
   marker,
   frame,
   tooltip,
+  viewport,
   gap = SHOT_MAP_TOOLTIP_GAP,
   edge = SHOT_MAP_TOOLTIP_EDGE,
 }: ShotMapTooltipPlacementInput): ShotMapTooltipPlacement {
@@ -458,22 +500,40 @@ export function placeShotMapTooltip({
     Math.max(0, frameHeight - edge * 2),
   );
 
+  let minLeft = edge;
+  let maxLeft = Math.max(edge, frameWidth - width - edge);
+  let minTop = edge;
+  let maxTop = Math.max(edge, frameHeight - height - edge);
+
+  if (viewport) {
+    const viewportWidth = Math.max(0, viewport.width);
+    const viewportHeight = Math.max(0, viewport.height);
+    const viewportMinLeft = edge - viewport.frameLeft;
+    const viewportMaxLeft = viewportWidth - edge - width - viewport.frameLeft;
+    if (Math.max(minLeft, viewportMinLeft) <= Math.min(maxLeft, viewportMaxLeft)) {
+      minLeft = Math.max(minLeft, viewportMinLeft);
+      maxLeft = Math.min(maxLeft, viewportMaxLeft);
+    }
+    const viewportMinTop = edge - viewport.frameTop;
+    const viewportMaxTop = viewportHeight - edge - height - viewport.frameTop;
+    if (Math.max(minTop, viewportMinTop) <= Math.min(maxTop, viewportMaxTop)) {
+      minTop = Math.max(minTop, viewportMinTop);
+      maxTop = Math.min(maxTop, viewportMaxTop);
+    }
+  }
+
   const right = markerX + gap;
   const leftSide = markerX - gap - width;
   let left: number;
   let placement: ShotMapTooltipPlacement['placement'];
-  if (right + width <= frameWidth - edge) {
+  if (right >= minLeft && right <= maxLeft) {
     left = right;
     placement = 'right';
-  } else if (leftSide >= edge) {
+  } else if (leftSide >= minLeft && leftSide <= maxLeft) {
     left = leftSide;
     placement = 'left';
   } else {
-    left = clamp(
-      markerX - width / 2,
-      edge,
-      Math.max(edge, frameWidth - width - edge),
-    );
+    left = clamp(markerX - width / 2, minLeft, maxLeft);
     placement = 'inside';
   }
 
@@ -481,18 +541,14 @@ export function placeShotMapTooltip({
   const below = markerY + gap;
   let top: number;
   let vertical: ShotMapTooltipPlacement['vertical'];
-  if (above >= edge) {
+  if (above >= minTop && above <= maxTop) {
     top = above;
     vertical = 'above';
-  } else if (below + height <= frameHeight - edge) {
+  } else if (below >= minTop && below <= maxTop) {
     top = below;
     vertical = 'below';
   } else {
-    top = clamp(
-      markerY - height / 2,
-      edge,
-      Math.max(edge, frameHeight - height - edge),
-    );
+    top = clamp(markerY - height / 2, minTop, maxTop);
     vertical = 'middle';
   }
 

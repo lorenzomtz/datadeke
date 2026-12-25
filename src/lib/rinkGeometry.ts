@@ -30,6 +30,7 @@ export const RINK_GEOMETRY = {
   attackArrowY: -37,
   attackArrowHeadHalfHeight: 2.5,
   attackArrowHeadLength: 4.5,
+  attackArrowLabelOffsetY: 1.6,
 } as const;
 
 export interface OffensiveZoneRinkPaths {

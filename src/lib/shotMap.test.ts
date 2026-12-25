@@ -209,6 +209,26 @@ describe('shot map data', () => {
     );
   });
 
+  it('sizes blocked attempts by provider xG while keeping missing-xG blocked markers fixed', () => {
+    const data = buildShotMapData(
+      [
+        shot({ shotId: 1, xg: 0.5, outcome: 'blocked', onGoal: false }),
+        shot({ shotId: 2, xg: 0.1, outcome: 'blocked', onGoal: false }),
+        shot({ shotId: 3, xg: null, outcome: 'blocked', onGoal: false }),
+      ],
+      METADATA,
+    );
+    expect(data.markers.find((marker) => marker.shotId === 1)!.radius).toBe(
+      SHOT_MAP_MAX_MARKER_RADIUS,
+    );
+    const lowerBlocked = data.markers.find((marker) => marker.shotId === 2)!;
+    expect(lowerBlocked.radius).toBeGreaterThan(SHOT_MAP_MIN_MARKER_RADIUS);
+    expect(lowerBlocked.radius).toBeLessThan(SHOT_MAP_MAX_MARKER_RADIUS);
+    expect(data.markers.find((marker) => marker.shotId === 3)!.radius).toBe(
+      SHOT_MAP_UNKNOWN_XG_RADIUS,
+    );
+  });
+
   it('falls back to raw attack-right coordinates and normalizes team abbreviations', () => {
     const data = buildShotMapData(
       [
@@ -388,5 +408,26 @@ describe('shot map interaction geometry', () => {
     expect(narrow.left + Math.min(304, 320 - 16)).toBeLessThanOrEqual(320 - 8);
     expect(narrow.top).toBeGreaterThanOrEqual(8);
     expect(narrow.top + 190).toBeLessThanOrEqual(272 - 8);
+  });
+
+  it('clamps the tooltip inside the visible viewport when the tall frame is scrolled', () => {
+    const scrolled = placeShotMapTooltip({
+      marker: { x: 50, y: -12.14 },
+      frame: { width: 700, height: 700 },
+      tooltip: { width: 250, height: 190 },
+      viewport: {
+        width: 1024,
+        height: 600,
+        frameLeft: 0,
+        frameTop: -100,
+      },
+    });
+    // Frame-relative "above" would be 50px, which lands above the viewport
+    // because the frame top is scrolled 100px out of view.
+    expect(scrolled.vertical).toBe('below');
+    expect(scrolled.top).toBeGreaterThanOrEqual(108);
+    expect(scrolled.top + 190).toBeLessThanOrEqual(700 - 8);
+    expect(-100 + scrolled.top).toBeGreaterThanOrEqual(8);
+    expect(-100 + scrolled.top + 190).toBeLessThanOrEqual(600 - 8);
   });
 });

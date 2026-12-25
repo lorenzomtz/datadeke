@@ -22,17 +22,14 @@ import {
   SHOT_OUTCOMES,
   buildShotMapData,
   findShotMarkerAtPoint,
-  formatShotClock,
-  formatShotDistance,
-  formatShotMapDate,
-  formatShotSituation,
-  formatShotType,
   formatShotXg,
   placeShotMapTooltip,
   rinkPointFromClientPoint,
+  shotMarkerDetails,
   shotMarkerSummary,
   type ShotMapData,
   type ShotMapMarker,
+  type ShotMarkerDetails,
   type ShotOutcome,
 } from '../lib/shotMap';
 import { formatSyncedDate } from '../lib/teamDirectory';
@@ -51,7 +48,6 @@ export type ShotMapDatesStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface ShotMapPanelProps {
   shots: readonly Shot[];
-  teamAbbrev: string;
   teamName: string;
   perspectiveLabel: string;
   metadata: ProviderValueMetadata;
@@ -62,22 +58,33 @@ export interface ShotMapPanelProps {
   onRetryDates?: () => void;
 }
 
-const FRAME_FALLBACK_SIZE = { width: 720, height: 612 };
-const TOOLTIP_FALLBACK_SIZE = {
-  width: SHOT_MAP_TOOLTIP_WIDTH,
-  height: SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT,
-};
-
-function useMeasuredElement<T extends HTMLElement>(fallback: {
+interface MeasuredElementBox {
   width: number;
   height: number;
-}) {
+  top: number;
+  left: number;
+}
+
+const FRAME_FALLBACK_SIZE: MeasuredElementBox = {
+  width: 720,
+  height: 612,
+  top: 0,
+  left: 0,
+};
+const TOOLTIP_FALLBACK_SIZE: MeasuredElementBox = {
+  width: SHOT_MAP_TOOLTIP_WIDTH,
+  height: SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT,
+  top: 0,
+  left: 0,
+};
+
+function useMeasuredElement<T extends HTMLElement>(fallback: MeasuredElementBox) {
   const [node, setNode] = useState<T | null>(null);
-  const [size, setSize] = useState(fallback);
+  const [box, setBox] = useState(fallback);
 
   useEffect(() => {
     if (!node) {
-      setSize(fallback);
+      setBox(fallback);
       return;
     }
     const measure = () => {
@@ -87,23 +94,31 @@ function useMeasuredElement<T extends HTMLElement>(fallback: {
       if (width <= 0 || height <= 0) {
         return;
       }
-      setSize((current) =>
-        Math.abs(current.width - width) < 0.5 && Math.abs(current.height - height) < 0.5
+      setBox((current) =>
+        Math.abs(current.width - width) < 0.5 &&
+        Math.abs(current.height - height) < 0.5 &&
+        Math.abs(current.top - rect.top) < 0.5 &&
+        Math.abs(current.left - rect.left) < 0.5
           ? current
-          : { width, height },
+          : { width, height, top: rect.top, left: rect.left },
       );
     };
     measure();
+    let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(measure);
+      observer = new ResizeObserver(measure);
       observer.observe(node);
-      return () => observer.disconnect();
     }
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
   }, [fallback, node]);
 
-  return [setNode, size] as const;
+  return [setNode, box] as const;
 }
 
 const INTEGER_FORMAT = new Intl.NumberFormat('en-US');
@@ -231,52 +246,22 @@ function ShotMapLegend() {
   );
 }
 
-function tooltipItems(
-  marker: ShotMapMarker,
-  metadata: ProviderValueMetadata,
-): ChartTooltipItem[] {
+function tooltipItems(details: ShotMarkerDetails): ChartTooltipItem[] {
   return [
-    {
-      key: 'period',
-      label: 'Period / time',
-      value: formatShotClock(marker.period, marker.timeSeconds),
-    },
-    {
-      key: 'situation',
-      label: 'Situation',
-      value: formatShotSituation(marker.situation),
-    },
-    {
-      key: 'shotType',
-      label: 'Shot type',
-      value: formatShotType(marker.shotType),
-    },
-    {
-      key: 'distance',
-      label: 'Distance',
-      value: formatShotDistance(marker.distanceFeet, marker.shotDistance),
-    },
-    {
-      key: 'xg',
-      label: 'xG',
-      value: marker.xg === null ? 'Unavailable' : formatShotXg(marker.xg),
-    },
-    {
-      key: 'outcome',
-      label: 'Outcome',
-      value: SHOT_OUTCOME_LABELS[marker.outcome],
-    },
-    {
-      key: 'date',
-      label: 'Date',
-      value: formatShotMapDate(marker.date),
-    },
-    {
-      key: 'provider',
-      label: 'Provider',
-      value: metadata.attribution.text,
-    },
+    { key: 'period', label: 'Period / time', value: details.periodTime },
+    { key: 'situation', label: 'Situation', value: details.situation },
+    { key: 'shotType', label: 'Shot type', value: details.shotType },
+    { key: 'distance', label: 'Distance', value: details.distance },
+    { key: 'xg', label: 'xG', value: details.xg },
+    { key: 'outcome', label: 'Outcome', value: details.outcome },
+    { key: 'date', label: 'Date', value: details.date },
+    { key: 'provider', label: 'Provider', value: details.provider },
   ];
+}
+
+function formatSourceCredit(text: string): string {
+  const trimmed = text.trim();
+  return /^source:/i.test(trimmed) ? trimmed : `Source: ${trimmed}`;
 }
 
 function ShotMapContent({
@@ -292,6 +277,7 @@ function ShotMapContent({
   const instructionsId = useId();
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
+  const pointerDownFocusRef = useRef(false);
   const activeMarker = useMemo(
     () =>
       activeId === null
@@ -299,6 +285,9 @@ function ShotMapContent({
         : data.markers.find((marker) => marker.id === activeId) ?? null,
     [activeId, data.markers],
   );
+  const activeDetails = activeMarker
+    ? shotMarkerDetails(activeMarker, data.metadata)
+    : null;
   const activeIndex = activeMarker ? data.markers.indexOf(activeMarker) : -1;
   const [setFrameNode, frameSize] =
     useMeasuredElement<HTMLDivElement>(FRAME_FALLBACK_SIZE);
@@ -367,8 +356,20 @@ function ShotMapContent({
       ? null
       : placeShotMapTooltip({
           marker: activeMarker,
-          frame: frameSize,
-          tooltip: tooltipSize,
+          frame: { width: frameSize.width, height: frameSize.height },
+          tooltip: {
+            width: tooltipSize.width,
+            height: tooltipSize.height,
+          },
+          viewport:
+            typeof window === 'undefined'
+              ? undefined
+              : {
+                  width: window.innerWidth,
+                  height: window.innerHeight,
+                  frameLeft: frameSize.left,
+                  frameTop: frameSize.top,
+                },
         });
   const totalAttempts = data.totalAttempts;
   const coordinateNote =
@@ -412,7 +413,16 @@ function ShotMapContent({
           aria-label={`Inspect shot map for ${teamName}`}
           aria-describedby={instructionsId}
           onPointerMove={handlePointer}
-          onPointerDown={handlePointer}
+          onPointerDown={(event) => {
+            pointerDownFocusRef.current = true;
+            handlePointer(event);
+          }}
+          onPointerCancel={() => {
+            pointerDownFocusRef.current = false;
+          }}
+          onClick={() => {
+            pointerDownFocusRef.current = false;
+          }}
           onPointerLeave={(event) => {
             if (
               event.pointerType === 'mouse' &&
@@ -422,14 +432,21 @@ function ShotMapContent({
             }
           }}
           onFocus={() => {
+            if (pointerDownFocusRef.current) {
+              pointerDownFocusRef.current = false;
+              return;
+            }
             if (activeIdRef.current === null && data.markers.length > 0) {
               selectMarker(data.markers[data.markers.length - 1].id);
             }
           }}
-          onBlur={() => selectMarker(null)}
+          onBlur={() => {
+            pointerDownFocusRef.current = false;
+            selectMarker(null);
+          }}
           onKeyDown={handleKeyDown}
         >
-          {activeMarker && placement && (
+          {activeMarker && activeDetails && placement && (
             <div
               ref={setTooltipNode}
               className="shot-map__tooltip"
@@ -442,19 +459,11 @@ function ShotMapContent({
               }}
             >
               <ChartTooltip
-                title={`${activeMarker.playerName} · ${activeMarker.teamAbbrev}`}
-                items={tooltipItems(activeMarker, data.metadata)}
+                title={`${activeDetails.player} · ${activeDetails.team}`}
+                items={tooltipItems(activeDetails)}
               />
             </div>
           )}
-          <p
-            className="sr-only"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {activeMarker ? shotMarkerSummary(activeMarker, data.metadata) : ''}
-          </p>
         </div>
       </div>
       <figcaption className="shot-map__caption">
@@ -463,15 +472,26 @@ function ShotMapContent({
           Hover, tap, or focus the rink and use Left and Right arrows, Home, and End to
           inspect shot attempts.
         </p>
+        <p
+          className="shot-map__selection"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {activeMarker
+            ? shotMarkerSummary(activeMarker, data.metadata)
+            : 'No shot selected. Hover, tap, or focus the rink and use the arrow keys to inspect an attempt.'}
+        </p>
         <p className="shot-map__note">
           {coordinateNote} Marker size uses a square-root scale of active-model xG (0.000–
-          {formatShotXg(data.maxXg)} xG). Blocked or missing-xG attempts use a fixed-size
-          marker and never invent xG.{unmappedNote} The attack-direction cue points toward
-          the net.
+          {formatShotXg(data.maxXg)} xG). Attempts missing active-model xG use a
+          fixed-size marker and never invent xG.{unmappedNote} The attack-direction cue
+          points toward the net.
         </p>
         <p className="shot-map__source">
-          Source: {data.metadata.attribution.text} · model {data.metadata.modelVersion} ·
-          synced {formatSyncedDate(data.metadata.syncedAt)}.
+          {formatSourceCredit(data.metadata.attribution.text)} · model{' '}
+          {data.metadata.modelVersion} · synced{' '}
+          {formatSyncedDate(data.metadata.syncedAt)}.
         </p>
       </figcaption>
     </figure>
@@ -480,7 +500,6 @@ function ShotMapContent({
 
 export default function ShotMapPanel({
   shots,
-  teamAbbrev,
   teamName,
   perspectiveLabel,
   metadata,
@@ -571,9 +590,7 @@ export default function ShotMapPanel({
         titleId="shot-lab-shot-map-title"
         description={`${teamName} · ${perspectiveLabel}: filtered active-model shot attempts plotted on an offensive-zone rink, sized by xG, and styled by outcome.`}
       />
-      <div className="shot-map-panel__body" data-team={teamAbbrev}>
-        {content}
-      </div>
+      <div className="shot-map-panel__body">{content}</div>
     </Card>
   );
 }

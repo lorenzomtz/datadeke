@@ -1,10 +1,27 @@
 import { expect, type Page } from '@playwright/test';
 
+export const SHOT_LAB_URL = '/?team=ANA&model=moneypuck#/shot-lab';
+
 export const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'tablet', width: 1024, height: 768 },
   { name: 'desktop', width: 1440, height: 900 },
 ] as const;
+
+export function selectByLabel(page: Page, label: string) {
+  return page.getByRole('combobox', { name: label, exact: true });
+}
+
+export async function chooseSegment(
+  page: Page,
+  groupName: string,
+  optionName: string,
+) {
+  await page
+    .getByRole('group', { name: groupName })
+    .getByText(optionName, { exact: true })
+    .click();
+}
 
 export function collectPageErrors(page: Page): string[] {
   const errors: string[] = [];

@@ -1,7 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { VIEWPORTS, collectPageErrors, expectNoDocumentOverflow } from './helpers';
-
-const SHOT_LAB_URL = '/?team=ANA&model=moneypuck#/shot-lab';
+import {
+  SHOT_LAB_URL,
+  VIEWPORTS,
+  chooseSegment,
+  collectPageErrors,
+  expectNoDocumentOverflow,
+  selectByLabel,
+} from './helpers';
 
 function rinkFor(page: Page, teamName: string, perspective = 'For') {
   return page.getByRole('img', {
@@ -9,15 +14,25 @@ function rinkFor(page: Page, teamName: string, perspective = 'For') {
   });
 }
 
-function selectByLabel(page: Page, label: string) {
-  return page.getByRole('combobox', { name: label, exact: true });
-}
-
-async function chooseSegment(page: Page, groupName: string, optionName: string) {
-  await page
-    .getByRole('group', { name: groupName })
-    .getByText(optionName, { exact: true })
-    .click();
+async function scrollElementToViewportTop(
+  page: Page,
+  selector: string,
+  offset: number,
+) {
+  await page.evaluate(
+    ({ targetSelector, topOffset }) => {
+      const root = document.documentElement;
+      const previousBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      const element = document.querySelector(targetSelector);
+      if (!element) {
+        throw new Error(`missing element ${targetSelector}`);
+      }
+      window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - topOffset);
+      root.style.scrollBehavior = previousBehavior;
+    },
+    { targetSelector: selector, topOffset: offset },
+  );
 }
 
 for (const viewport of VIEWPORTS) {
@@ -103,7 +118,7 @@ for (const viewport of VIEWPORTS) {
       '1,624 of 1,624 filtered attempts have valid rink coordinates.',
     );
     await expect(page.locator('.shot-map__note')).toContainText(
-      'Blocked or missing-xG attempts use a fixed-size marker and never invent xG.',
+      'Attempts missing active-model xG use a fixed-size marker and never invent xG.',
     );
     await expect(page.locator('.shot-map__note')).toContainText(
       'The attack-direction cue points toward the net.',
@@ -195,7 +210,7 @@ test('shot tooltip shows attributed details and stays inside the chart card', as
   await expect(tooltip).toContainText('0.001');
   await expect(tooltip).toContainText('Shot on goal');
   await expect(tooltip).toContainText('Oct 10, 2026');
-  await expect(surface.getByRole('status')).toContainText('Tyson Hinds (ANA)');
+  await expect(page.locator('.shot-map__selection')).toContainText('Tyson Hinds (ANA)');
 
   await page.keyboard.press('End');
   await expect(tooltip).toContainText('Leo Carlsson · ANA');
@@ -207,6 +222,77 @@ test('shot tooltip shows attributed details and stays inside the chart card', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   await expect(rink.locator('.shot-map__marker-focus')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('clicking empty ice on the first interaction does not select a marker', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const frame = page.locator('.shot-map__plot-frame');
+  await expect(frame).toBeVisible();
+  await expect(page.locator('.shot-map__selection')).toContainText('No shot selected.');
+  await scrollElementToViewportTop(page, '.shot-map__plot-frame', 240);
+  const frameBox = await frame.boundingBox();
+  expect(frameBox).not.toBeNull();
+  // The rounded top-right corner of the offensive-zone rink is empty ice.
+  await page.mouse.click(frameBox!.x + frameBox!.width - 8, frameBox!.y + 8);
+
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(page.locator('.shot-map__selection')).toContainText('No shot selected.');
+  await page.keyboard.press('Home');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await expect(page.locator('.shot-map__selection')).toContainText('Tyson Hinds (ANA)');
+  expect(errors).toEqual([]);
+});
+
+test('shot tooltip stays inside the viewport when the tall rink is scrolled', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const rink = rinkFor(page, 'Anaheim Ducks');
+  await expect(rink).toBeVisible();
+  const target = rink.locator(
+    '.shot-map__markers .shot-map__marker[data-shot-id="49991"]',
+  );
+  await expect(target).toBeVisible();
+  await scrollElementToViewportTop(
+    page,
+    '.shot-map__markers .shot-map__marker[data-shot-id="49991"]',
+    120,
+  );
+  const box = await target.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(90);
+  expect(box!.y).toBeLessThan(200);
+
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('Leo Carlsson · ANA');
+  await expect
+    .poll(async () => {
+      const tooltipBox = await page.locator('.shot-map__tooltip').boundingBox();
+      return tooltipBox ? Math.round(tooltipBox.y) : -1;
+    })
+    .toBeGreaterThanOrEqual(8);
+
+  const tooltipBox = await page.locator('.shot-map__tooltip').boundingBox();
+  const frameBox = await page.locator('.shot-map__plot-frame').boundingBox();
+  expect(tooltipBox).not.toBeNull();
+  expect(frameBox).not.toBeNull();
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(8 - 0.5);
+  expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(600 + 0.5);
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(frameBox!.y - 0.5);
+  expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(
+    frameBox!.y + frameBox!.height + 0.5,
+  );
   expect(errors).toEqual([]);
 });
 
@@ -310,6 +396,7 @@ test('Shot map resets on team and model changes and never mixes model data', asy
   await expect(page.locator('.shot-map__source')).toContainText(
     'Source: Puck Nightly (pucknightly.com)',
   );
+  await expect(page.locator('.shot-map__source')).not.toContainText('Source: Source:');
   await expect(page.getByRole('button', { name: 'Reset filters' })).toBeDisabled();
 
   await page
@@ -321,6 +408,7 @@ test('Shot map resets on team and model changes and never mixes model data', asy
   await expect(page.getByRole('tooltip')).toContainText(
     'Source: Puck Nightly (pucknightly.com)',
   );
+  await expect(page.getByRole('tooltip')).not.toContainText('Source: Source:');
   await expectNoDocumentOverflow(page);
   expect(errors).toEqual([]);
 });
@@ -362,10 +450,6 @@ test('Shot map renders for all 32 teams at 390, 1024, and 1440 px without overfl
       expect(
         await rink.locator('.shot-map__markers .shot-map__marker').count(),
       ).toBeGreaterThan(1000);
-      await expect(page.locator('.shot-map-panel__body')).toHaveAttribute(
-        'data-team',
-        team.abbrev,
-      );
     }
     await expectNoDocumentOverflow(page);
   }

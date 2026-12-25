@@ -254,12 +254,12 @@ export interface Shot extends ProviderValueMetadata {
   playerId?: number;
   period?: number;
   timeSeconds?: number;
-  xg: number;
+  xg?: number | null;
   distanceFeet?: number;
   shotDistance?: number;
   onGoal?: boolean;
   goal?: boolean;
-  outcome?: 'goal' | 'shot-on-goal' | 'miss';
+  outcome?: 'goal' | 'shot-on-goal' | 'miss' | 'blocked';
   shotType?: string | null;
   strength?: string;
   situation?: '5on5' | '5on4' | '4on5' | 'other';

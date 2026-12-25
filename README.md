@@ -14,7 +14,8 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > (#10), the onice.dev free-plan aggregate-only adapter (#11), the Puck Nightly shot-level open-data
 > adapter (#12), and the active-model selector, persistence, and capability gating (#13). Overview is
 > live, Model Hub includes active-model selection plus the live formula and provenance reference, Shot
-> Lab has a live filter and perspective workspace, and Players and Standings are Placeholder Pages. The
+> Lab has a live filter and perspective workspace with an interactive D3 offensive-zone shot map, and
+> Players and Standings are Placeholder Pages. The
 > analysis Page milestones remain. Track work in
 > [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
@@ -143,7 +144,7 @@ visualization responsibilities, and Model Hub behavior.
 | Page | Route | Current state | Planned content |
 | --- | --- | --- | --- |
 | Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card; brand/principles/provider landing content |
-| Shot Lab | `#/shot-lab` | Live filter workspace | Perspective, situation, period, shooter search, view mode, reset/attempt count, and page-level capability state are live; planned D3 rink shot map, xG hexbin heat map, summary panel, xG-by-period chart, top shooters, and shot log with attribution |
+| Shot Lab | `#/shot-lab` | Live filter and shot-map workspace | Perspective, situation, period, shooter search, view mode, reset/attempt count, page-level capability state, and an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, blocked/missing-xG handling, keyboard/touch tooltips, legend, and provider attribution are live; planned xG hexbin heat map, summary panel, xG-by-period chart, top shooters, and shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
 | Model Hub | `#/models` | Live selector and formula reference | Active-model selector, derived-analytics formula table, provenance labels, active-model attribution; planned Provider cards, setup guidance, Capability matrix, and model comparison |
@@ -298,8 +299,10 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
 3. **M3 — Overview** — Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map
    xG density preview, goaltending (GSAx) card, and recent-form card are live.
 4. **M4 — Shot Lab** — **In progress.** Filter/perspective workspace, shooter search, reset
-   behavior, attempt count, and aggregate-only capability state (#22) are live. Planned: D3 rink,
-   xG heat map, summary metrics, period chart, top shooters, and shot log with attribution.
+   behavior, attempt count, aggregate-only capability state (#22), and the interactive D3
+   offensive-zone shot map with xG-scaled outcome markers, tooltips, and legend (#23) are live.
+   Planned: xG hexbin heat map, summary metrics, period chart, top shooters, and shot log with
+   attribution.
 5. **M5 — Players** — Planned: finishing scatter, player card with mini shot map, and league leaderboard.
 6. **M6 — Standings & Quality** — Planned: pace map, conference tables, cut-line insights, cross-page QA,
    responsive smoke checks, and accessibility QA.

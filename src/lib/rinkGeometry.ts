@@ -23,6 +23,13 @@ export const RINK_GEOMETRY = {
   trapezoidEndHalfWidth: 14,
   netDepth: 4,
   netHalfWidth: 3,
+  hashMarkLength: 2,
+  hashMarkGap: 5 + 7 / 12,
+  attackArrowStartX: 30,
+  attackArrowEndX: 46,
+  attackArrowY: -37,
+  attackArrowHeadHalfHeight: 2.5,
+  attackArrowHeadLength: 4.5,
 } as const;
 
 export interface OffensiveZoneRinkPaths {
@@ -33,9 +40,11 @@ export interface OffensiveZoneRinkPaths {
   centerCircle: string;
   faceoffCircles: readonly [string, string];
   faceoffDots: readonly [string, string];
+  faceoffHashes: readonly string[];
   crease: string;
   net: string;
   trapezoid: readonly [string, string];
+  attackArrow: string;
 }
 
 function segment(x1: number, y1: number, x2: number, y2: number): string {
@@ -91,6 +100,13 @@ function buildRinkPaths(): OffensiveZoneRinkPaths {
     trapezoidEndHalfWidth,
     netDepth,
     netHalfWidth,
+    hashMarkLength,
+    hashMarkGap,
+    attackArrowStartX,
+    attackArrowEndX,
+    attackArrowY,
+    attackArrowHeadHalfHeight,
+    attackArrowHeadLength,
   } = RINK_GEOMETRY;
 
   const cornerStartX = SHOT_MAP_RINK_VIEWBOX.width - cornerRadius;
@@ -132,6 +148,35 @@ function buildRinkPaths(): OffensiveZoneRinkPaths {
   creasePen.lineTo(goalLineX, creaseHalfWidth);
   creasePen.closePath();
 
+  const hashMarkOffset = hashMarkGap / 2;
+  const hashOffsets = [
+    [-hashMarkOffset - hashMarkLength, -hashMarkOffset],
+    [hashMarkOffset, hashMarkOffset + hashMarkLength],
+  ] as const;
+  const faceoffHashes: string[] = [];
+  for (const centerY of [-faceoffY, faceoffY]) {
+    for (const hashX of [faceoffX - faceoffRadius, faceoffX + faceoffRadius]) {
+      for (const [startOffset, endOffset] of hashOffsets) {
+        faceoffHashes.push(
+          segment(hashX, centerY + startOffset, hashX, centerY + endOffset),
+        );
+      }
+    }
+  }
+
+  const attackArrowPen = pathRound(2);
+  attackArrowPen.moveTo(attackArrowStartX, attackArrowY);
+  attackArrowPen.lineTo(attackArrowEndX, attackArrowY);
+  attackArrowPen.moveTo(
+    attackArrowEndX - attackArrowHeadLength,
+    attackArrowY - attackArrowHeadHalfHeight,
+  );
+  attackArrowPen.lineTo(attackArrowEndX, attackArrowY);
+  attackArrowPen.lineTo(
+    attackArrowEndX - attackArrowHeadLength,
+    attackArrowY + attackArrowHeadHalfHeight,
+  );
+
   return {
     boards: boardsPen.toString(),
     centerLine: segment(0, -halfWidth, 0, halfWidth),
@@ -143,6 +188,7 @@ function buildRinkPaths(): OffensiveZoneRinkPaths {
       circle(faceoffX, faceoffY, faceoffRadius),
     ],
     faceoffDots: [circle(faceoffX, -faceoffY, 1), circle(faceoffX, faceoffY, 1)],
+    faceoffHashes,
     crease: creasePen.toString(),
     net: roundedRect(
       goalLineX,
@@ -165,6 +211,7 @@ function buildRinkPaths(): OffensiveZoneRinkPaths {
         trapezoidEndHalfWidth,
       ),
     ],
+    attackArrow: attackArrowPen.toString(),
   };
 }
 

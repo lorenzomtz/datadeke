@@ -138,11 +138,11 @@ describe('buildShotMapPreview', () => {
     const low = data.bins[0];
     const high = data.bins[data.bins.length - 1];
     expect(low.xg).toBeLessThan(high.xg);
-    expect(low.opacity).toBeGreaterThanOrEqual(0.15);
+    expect(low.opacity).toBeGreaterThanOrEqual(0.35);
     expect(high.opacity).toBeLessThanOrEqual(0.95);
     expect(high.opacity - low.opacity).toBeGreaterThan(0.5);
     expect(
-      data.bins.every((bin) => bin.opacity >= 0.15 && bin.opacity <= 0.95),
+      data.bins.every((bin) => bin.opacity >= 0.35 && bin.opacity <= 0.95),
     ).toBe(true);
   });
 

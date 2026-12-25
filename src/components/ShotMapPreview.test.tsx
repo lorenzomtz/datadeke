@@ -204,7 +204,7 @@ describe('ShotMapPreview', () => {
     const binOpacities = Array.from(bins).map((bin) =>
       Number(bin.getAttribute('fill-opacity')),
     );
-    expect(binOpacities.every((opacity) => opacity >= 0.15 && opacity <= 0.95)).toBe(true);
+    expect(binOpacities.every((opacity) => opacity >= 0.35 && opacity <= 0.95)).toBe(true);
     expect(Math.max(...binOpacities) - Math.min(...binOpacities)).toBeGreaterThan(0.5);
 
     expect(screen.getByText('Low xG')).toBeTruthy();

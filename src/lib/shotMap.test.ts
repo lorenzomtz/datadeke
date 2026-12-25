@@ -6,20 +6,27 @@ import type {
 } from '../types/data';
 import {
   SHOT_MAP_MAX_MARKER_RADIUS,
+  SHOT_MAP_MAX_ZOOM,
   SHOT_MAP_MIN_MARKER_RADIUS,
+  SHOT_MAP_MIN_ZOOM,
   SHOT_MAP_UNKNOWN_XG_RADIUS,
+  SHOT_MAP_ZOOM_STEP,
   buildShotMapData,
   buildShotMapGameDates,
+  clampShotMapZoom,
   findShotMarkerAtPoint,
   formatShotClock,
   formatShotDistance,
   formatShotMapDate,
+  formatShotMapZoom,
   formatShotSituation,
   formatShotType,
   formatShotXg,
+  isShotMapPointVisible,
   placeShotMapTooltip,
   resolveShotOutcome,
   rinkPointFromClientPoint,
+  shotMapViewBoxForZoom,
   shotMarkerSummary,
 } from './shotMap';
 
@@ -429,5 +436,92 @@ describe('shot map interaction geometry', () => {
     expect(scrolled.top + 190).toBeLessThanOrEqual(700 - 8);
     expect(-100 + scrolled.top).toBeGreaterThanOrEqual(8);
     expect(-100 + scrolled.top + 190).toBeLessThanOrEqual(600 - 8);
+  });
+});
+
+describe('shot map zoom', () => {
+  it('clamps zoom between the configured min and max levels and formats labels', () => {
+    expect(SHOT_MAP_MIN_ZOOM).toBe(1);
+    expect(SHOT_MAP_MAX_ZOOM).toBe(4);
+    expect(SHOT_MAP_ZOOM_STEP).toBe(0.5);
+    expect(clampShotMapZoom(0)).toBe(1);
+    expect(clampShotMapZoom(-3)).toBe(1);
+    expect(clampShotMapZoom(Number.NaN)).toBe(1);
+    expect(clampShotMapZoom(2.5)).toBe(2.5);
+    expect(clampShotMapZoom(10)).toBe(4);
+    expect(formatShotMapZoom(1)).toBe('1×');
+    expect(formatShotMapZoom(1.5)).toBe('1.5×');
+    expect(formatShotMapZoom(4)).toBe('4×');
+  });
+
+  it('zooms toward the offensive slot while staying inside the rink bounds', () => {
+    expect(shotMapViewBoxForZoom(1)).toEqual({ x: 0, y: -42.5, width: 100, height: 85 });
+    expect(shotMapViewBoxForZoom(2)).toEqual({ x: 50, y: -21.25, width: 50, height: 42.5 });
+    expect(shotMapViewBoxForZoom(4)).toEqual({
+      x: 67.5,
+      y: -10.625,
+      width: 25,
+      height: 21.25,
+    });
+    expect(shotMapViewBoxForZoom(1.5)).toEqual({
+      x: 33.333,
+      y: -28.333,
+      width: 66.667,
+      height: 56.667,
+    });
+    expect(shotMapViewBoxForZoom(99)).toEqual(shotMapViewBoxForZoom(4));
+    expect(shotMapViewBoxForZoom(0)).toEqual(shotMapViewBoxForZoom(1));
+    const zoomed = shotMapViewBoxForZoom(1.5);
+    expect(zoomed.width / zoomed.height).toBeCloseTo(100 / 85, 2);
+  });
+
+  it('maps pointer coordinates and tooltip anchors through the zoomed viewBox', () => {
+    const viewBox = shotMapViewBoxForZoom(2);
+    expect(
+      rinkPointFromClientPoint(
+        0,
+        0,
+        { left: 0, top: 0, width: 100, height: 85 },
+        viewBox,
+      ),
+    ).toEqual({ x: 50, y: -21.25 });
+    expect(
+      rinkPointFromClientPoint(
+        100,
+        85,
+        { left: 0, top: 0, width: 100, height: 85 },
+        viewBox,
+      ),
+    ).toEqual({ x: 100, y: 21.25 });
+
+    const centered = placeShotMapTooltip({
+      marker: { x: 75, y: 0 },
+      frame: { width: 700, height: 595 },
+      tooltip: { width: 250, height: 190 },
+      viewBox,
+    });
+    expect(centered.placement).toBe('right');
+    expect(centered.vertical).toBe('above');
+    expect(centered.left).toBeCloseTo(360);
+    expect(centered.top).toBeCloseTo(97.5);
+
+    const zoomedEdge = placeShotMapTooltip({
+      marker: { x: 90, y: 0 },
+      frame: { width: 700, height: 595 },
+      tooltip: { width: 250, height: 190 },
+      viewBox,
+    });
+    expect(zoomedEdge.placement).toBe('left');
+    expect(zoomedEdge.left).toBeCloseTo(300);
+    expect(zoomedEdge.top).toBeCloseTo(97.5);
+  });
+
+  it('detects points visible inside the zoomed viewBox with an optional margin', () => {
+    const viewBox = shotMapViewBoxForZoom(2);
+    expect(isShotMapPointVisible({ x: 50, y: 0 }, viewBox)).toBe(true);
+    expect(isShotMapPointVisible({ x: 49, y: 0 }, viewBox)).toBe(false);
+    expect(isShotMapPointVisible({ x: 48.5, y: 0 }, viewBox, 2)).toBe(true);
+    expect(isShotMapPointVisible({ x: 100, y: 21.25 }, viewBox)).toBe(true);
+    expect(isShotMapPointVisible({ x: 101, y: 0 }, viewBox)).toBe(false);
   });
 });

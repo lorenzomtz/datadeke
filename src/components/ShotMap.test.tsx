@@ -697,6 +697,108 @@ describe('ShotMapPanel', () => {
     expect(screen.getByLabelText('xG heat legend')).toBeTruthy();
   });
 
+  it('zooms the rink through bounded levels with reset controls', () => {
+    const { container } = renderShotMap();
+    const rink = screen.getByRole('img', {
+      name: 'Offensive-zone shot map rink for Anaheim Ducks · For',
+    });
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' }) as HTMLButtonElement;
+    const zoomOut = screen.getByRole('button', {
+      name: 'Zoom out',
+    }) as HTMLButtonElement;
+    const reset = screen.getByRole('button', {
+      name: 'Reset zoom',
+    }) as HTMLButtonElement;
+    const level = screen.getByLabelText('Shot map zoom level');
+    expect(screen.getByRole('group', { name: 'Shot map zoom controls' })).toBeTruthy();
+    expect(rink.getAttribute('viewBox')).toBe('0 -42.5 100 85');
+    expect(level.textContent).toBe('1×');
+    expect(zoomOut.disabled).toBe(true);
+    expect(reset.disabled).toBe(true);
+    expect(zoomIn.disabled).toBe(false);
+
+    fireEvent.click(zoomIn);
+    expect(level.textContent).toBe('1.5×');
+    expect(rink.getAttribute('viewBox')).toBe('33.333 -28.333 66.667 56.667');
+    expect(container.querySelector('.shot-map-panel')?.getAttribute('data-zoom')).toBe(
+      '1.5',
+    );
+    expect(zoomOut.disabled).toBe(false);
+    expect(reset.disabled).toBe(false);
+
+    for (let step = 0; step < 10; step += 1) {
+      fireEvent.click(zoomIn);
+    }
+    expect(level.textContent).toBe('4×');
+    expect(rink.getAttribute('viewBox')).toBe('67.5 -10.625 25 21.25');
+    expect(zoomIn.disabled).toBe(true);
+
+    fireEvent.click(zoomOut);
+    expect(level.textContent).toBe('3.5×');
+    expect(zoomIn.disabled).toBe(false);
+
+    fireEvent.click(reset);
+    expect(level.textContent).toBe('1×');
+    expect(rink.getAttribute('viewBox')).toBe('0 -42.5 100 85');
+    expect(zoomOut.disabled).toBe(true);
+    expect(reset.disabled).toBe(true);
+  });
+
+  it('maps pointer selection through the zoomed viewBox and clears stale selection on zoom', () => {
+    renderShotMap();
+    const rink = screen.getByRole('img', {
+      name: 'Offensive-zone shot map rink for Anaheim Ducks · For',
+    });
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    const rect = {
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 850,
+      right: 1000,
+      bottom: 850,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect;
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue(rect);
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+
+    fireEvent.click(zoomIn);
+    fireEvent.click(zoomIn);
+    expect(rink.getAttribute('viewBox')).toBe('50 -21.25 50 42.5');
+    // Goal marker at rink (80, -5) inside the zoomed viewBox.
+    fireEvent.pointerMove(surface, {
+      clientX: 600,
+      clientY: 325,
+      pointerType: 'mouse',
+    });
+    expect(screen.getByRole('tooltip').textContent).toContain('Cutter Gauthier · ANA');
+    expect(
+      document.querySelector('.shot-map__selection')?.textContent,
+    ).toContain('Cutter Gauthier (ANA)');
+
+    fireEvent.click(zoomIn);
+    expect(rink.getAttribute('viewBox')).toBe('60 -17 40 34');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(
+      document.querySelector('.shot-map__selection')?.textContent,
+    ).toContain('No shot selected.');
+
+    // Leo Carlsson's shot at rink (75, 8) inside the 2.5× viewBox.
+    fireEvent.pointerMove(surface, {
+      clientX: 375,
+      clientY: 625,
+      pointerType: 'mouse',
+    });
+    expect(screen.getByRole('tooltip').textContent).toContain('Leo Carlsson · ANA');
+
+    fireEvent.keyDown(surface, { key: 'Home' });
+    expect(screen.getByRole('tooltip').textContent).toContain('Blocked');
+  });
+
   it('shows a clear empty state when no filtered attempts qualify for heat bins', () => {
     const noHeatShots = [
       shot({ shotId: 1, xCordAdjusted: 10, yCordAdjusted: 0, xg: 0.4 }),

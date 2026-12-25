@@ -18,6 +18,70 @@ export const SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT = 198;
 export const SHOT_MAP_TOOLTIP_GAP = 10;
 export const SHOT_MAP_TOOLTIP_EDGE = 8;
 
+export const SHOT_MAP_MIN_ZOOM = 1;
+export const SHOT_MAP_MAX_ZOOM = 4;
+export const SHOT_MAP_ZOOM_STEP = 0.5;
+export const SHOT_MAP_ZOOM_FOCUS_X = 80;
+export const SHOT_MAP_ZOOM_FOCUS_Y = 0;
+
+export interface ShotMapViewBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function roundViewBoxValue(value: number): number {
+  return Number(value.toFixed(3));
+}
+
+export function clampShotMapZoom(value: number): number {
+  if (!Number.isFinite(value)) {
+    return SHOT_MAP_MIN_ZOOM;
+  }
+  return Number(
+    Math.min(SHOT_MAP_MAX_ZOOM, Math.max(SHOT_MAP_MIN_ZOOM, value)).toFixed(2),
+  );
+}
+
+export function shotMapViewBoxForZoom(
+  zoom: number,
+  base: ShotMapViewBox = SHOT_MAP_RINK_VIEWBOX,
+): ShotMapViewBox {
+  const safeZoom = clampShotMapZoom(zoom);
+  const width = Math.min(base.width, base.width / safeZoom);
+  const height = Math.min(base.height, base.height / safeZoom);
+  const rawX = SHOT_MAP_ZOOM_FOCUS_X - width / 2;
+  const rawY = SHOT_MAP_ZOOM_FOCUS_Y - height / 2;
+  const x = Math.min(base.x + base.width - width, Math.max(base.x, rawX));
+  const y = Math.min(base.y + base.height - height, Math.max(base.y, rawY));
+  return {
+    x: roundViewBoxValue(x),
+    y: roundViewBoxValue(y),
+    width: roundViewBoxValue(width),
+    height: roundViewBoxValue(height),
+  };
+}
+
+export function formatShotMapZoom(zoom: number): string {
+  const safeZoom = clampShotMapZoom(zoom);
+  const text = Number.isInteger(safeZoom) ? String(safeZoom) : safeZoom.toFixed(1);
+  return `${text}×`;
+}
+
+export function isShotMapPointVisible(
+  point: ShotPoint,
+  viewBox: ShotMapViewBox,
+  margin = 0,
+): boolean {
+  return (
+    point.x + margin >= viewBox.x &&
+    point.x - margin <= viewBox.x + viewBox.width &&
+    point.y + margin >= viewBox.y &&
+    point.y - margin <= viewBox.y + viewBox.height
+  );
+}
+
 export const SHOT_OUTCOMES = ['goal', 'shot-on-goal', 'miss', 'blocked'] as const;
 export type ShotOutcome = (typeof SHOT_OUTCOMES)[number];
 
@@ -410,17 +474,14 @@ export function rinkPointFromClientPoint(
   clientX: number,
   clientY: number,
   rect: { left: number; top: number; width: number; height: number },
+  viewBox: ShotMapViewBox = SHOT_MAP_RINK_VIEWBOX,
 ): ShotPoint | null {
   if (rect.width <= 0 || rect.height <= 0) {
     return null;
   }
   return {
-    x:
-      SHOT_MAP_RINK_VIEWBOX.x +
-      ((clientX - rect.left) / rect.width) * SHOT_MAP_RINK_VIEWBOX.width,
-    y:
-      SHOT_MAP_RINK_VIEWBOX.y +
-      ((clientY - rect.top) / rect.height) * SHOT_MAP_RINK_VIEWBOX.height,
+    x: viewBox.x + ((clientX - rect.left) / rect.width) * viewBox.width,
+    y: viewBox.y + ((clientY - rect.top) / rect.height) * viewBox.height,
   };
 }
 
@@ -461,6 +522,7 @@ export interface ShotMapTooltipPlacementInput {
   frame: { width: number; height: number };
   tooltip: { width: number; height: number };
   viewport?: ShotMapViewport;
+  viewBox?: ShotMapViewBox;
   gap?: number;
   edge?: number;
 }
@@ -482,15 +544,14 @@ export function placeShotMapTooltip({
   frame,
   tooltip,
   viewport,
+  viewBox = SHOT_MAP_RINK_VIEWBOX,
   gap = SHOT_MAP_TOOLTIP_GAP,
   edge = SHOT_MAP_TOOLTIP_EDGE,
 }: ShotMapTooltipPlacementInput): ShotMapTooltipPlacement {
   const frameWidth = Math.max(0, frame.width);
   const frameHeight = Math.max(0, frame.height);
-  const markerX =
-    ((marker.x - SHOT_MAP_RINK_VIEWBOX.x) / SHOT_MAP_RINK_VIEWBOX.width) * frameWidth;
-  const markerY =
-    ((marker.y - SHOT_MAP_RINK_VIEWBOX.y) / SHOT_MAP_RINK_VIEWBOX.height) * frameHeight;
+  const markerX = ((marker.x - viewBox.x) / viewBox.width) * frameWidth;
+  const markerY = ((marker.y - viewBox.y) / viewBox.height) * frameHeight;
   const width = Math.min(
     Math.max(0, tooltip.width),
     Math.max(0, frameWidth - edge * 2),

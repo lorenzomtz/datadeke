@@ -15,6 +15,7 @@ import {
   buildShotHeatData,
   findShotHeatBinAtPoint,
   formatShotHeatBinDetails,
+  isOffensiveZonePoint,
   shotHeatFill,
   shotHeatFillOpacity,
 } from './shotHeat';
@@ -225,6 +226,33 @@ describe('shot heat data', () => {
     expect(excluded.eligibleAttempts).toBe(0);
     expect(excluded.bins).toEqual([]);
     expect(excluded.binnedAttempts).toBe(0);
+  });
+
+  it('confines offensive-zone eligibility and hit testing to the rounded rink boards', () => {
+    expect(isOffensiveZonePoint({ x: 25, y: 0 })).toBe(true);
+    expect(isOffensiveZonePoint({ x: 24.9, y: 0 })).toBe(false);
+    expect(isOffensiveZonePoint({ x: 72, y: 42.5 })).toBe(true);
+    expect(isOffensiveZonePoint({ x: 99, y: 14.5 })).toBe(true);
+    expect(isOffensiveZonePoint({ x: 100, y: 14.5 })).toBe(true);
+    expect(isOffensiveZonePoint({ x: 100, y: 42.5 })).toBe(false);
+    expect(isOffensiveZonePoint({ x: 99, y: 42 })).toBe(false);
+    expect(isOffensiveZonePoint({ x: 95, y: 30 })).toBe(true);
+
+    const data = buildShotHeatData(
+      [
+        shot({ shotId: 1, xCordAdjusted: 95, yCordAdjusted: 30, xg: 0.3 }),
+        shot({ shotId: 2, xCordAdjusted: 99, yCordAdjusted: 42, xg: 0.4 }),
+      ],
+      METADATA,
+      { players: PLAYERS },
+    );
+    expect(data.totalAttempts).toBe(2);
+    expect(data.eligibleAttempts).toBe(1);
+    expect(data.excludedAttempts).toBe(1);
+    expect(data.bins).toHaveLength(1);
+    expect(data.bins[0].xg).toBeCloseTo(0.3);
+    expect(findShotHeatBinAtPoint(data.bins, { x: 99, y: 42 })).toBeNull();
+    expect(findShotHeatBinAtPoint(data.bins, { x: 95, y: 30 })).toBe(data.bins[0]);
   });
 
   it('uses a shared yellow-to-red heat ramp and reduces opacity in combined view', () => {

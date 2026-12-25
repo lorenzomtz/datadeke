@@ -653,6 +653,16 @@ describe('ShotMapPanel', () => {
     expect(markerTooltip.textContent).toContain('Cutter Gauthier · ANA');
     expect(markerTooltip.textContent).toContain('Goal');
     expect(container.querySelector('.shot-map__heat-bin-active')).toBeNull();
+
+    fireEvent.keyDown(surface, { key: 'Enter' });
+    expect(screen.getByRole('tooltip').textContent).toContain('Shot bin');
+    expect(container.querySelector('.shot-map__heat-bin-active')).not.toBeNull();
+    expect(
+      document.querySelector('.shot-map__selection')?.textContent,
+    ).toContain('Shot bin:');
+    fireEvent.keyDown(surface, { key: ' ' });
+    expect(screen.getByRole('tooltip').textContent).toContain('Cutter Gauthier · ANA');
+    expect(container.querySelector('.shot-map__heat-bin-active')).toBeNull();
   });
 
   it('switches view modes cleanly without stale layers or selection', async () => {

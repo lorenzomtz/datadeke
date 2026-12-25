@@ -17,16 +17,26 @@ import {
 import {
   isHighDangerShot,
   normalizeShotCoordinates,
-  type ShotPoint,
 } from './shotGeometry';
+import {
+  SHOT_HEAT_BIN_RADIUS,
+  SHOT_HEAT_HALF_WIDTH,
+  SHOT_HEAT_LOW_COUNT_THRESHOLD,
+  SHOT_HEAT_MAX_OPACITY,
+  SHOT_HEAT_MAX_X,
+  SHOT_HEAT_MIN_OPACITY,
+  SHOT_HEAT_MIN_X,
+  isOffensiveZonePoint,
+  resolveShotPlayerName,
+} from './shotHeat';
 
-export const SHOT_MAP_HEX_RADIUS = 3;
-export const SHOT_MAP_LOW_COUNT_THRESHOLD = 900;
-export const SHOT_MAP_MIN_OPACITY = 0.35;
-export const SHOT_MAP_MAX_OPACITY = 0.95;
-export const SHOT_MAP_OFFENSIVE_ZONE_X = 25;
-export const SHOT_MAP_MAX_X = 100;
-export const SHOT_MAP_HALF_WIDTH = 42.5;
+export const SHOT_MAP_HEX_RADIUS = SHOT_HEAT_BIN_RADIUS;
+export const SHOT_MAP_LOW_COUNT_THRESHOLD = SHOT_HEAT_LOW_COUNT_THRESHOLD;
+export const SHOT_MAP_MIN_OPACITY = SHOT_HEAT_MIN_OPACITY;
+export const SHOT_MAP_MAX_OPACITY = SHOT_HEAT_MAX_OPACITY;
+export const SHOT_MAP_OFFENSIVE_ZONE_X = SHOT_HEAT_MIN_X;
+export const SHOT_MAP_MAX_X = SHOT_HEAT_MAX_X;
+export const SHOT_MAP_HALF_WIDTH = SHOT_HEAT_HALF_WIDTH;
 
 export interface ShotMapLeadingShooter {
   playerId: number | null;
@@ -81,30 +91,12 @@ interface MappedShot {
   playerId: number | null;
 }
 
-function isOffensiveZone(point: ShotPoint): boolean {
-  return (
-    point.x >= SHOT_MAP_OFFENSIVE_ZONE_X &&
-    point.x <= SHOT_MAP_MAX_X &&
-    Math.abs(point.y) <= SHOT_MAP_HALF_WIDTH
-  );
-}
-
-function playerName(
-  playersById: ReadonlyMap<number, PlayerRef>,
-  playerId: number | null,
-): string {
-  if (playerId === null) {
-    return 'Unknown shooter';
-  }
-  return playersById.get(playerId)?.name ?? `Player ${playerId}`;
-}
-
 function collectMappedShots(teamShots: readonly Shot[]): MappedShot[] {
   const mapped: MappedShot[] = [];
   for (const shot of teamShots) {
     const xg = nonNegativeNumber(shot.xg);
     const coords = normalizeShotCoordinates(shot);
-    if (xg === null || !coords || !isOffensiveZone(coords)) {
+    if (xg === null || !coords || !isOffensiveZonePoint(coords)) {
       continue;
     }
     mapped.push({
@@ -168,7 +160,7 @@ function aggregateBin(
     xg,
     leadingShooter: {
       playerId: leading.playerId,
-      name: playerName(playersById, leading.playerId),
+      name: resolveShotPlayerName(playersById, leading.playerId),
       attempts: leading.attempts,
       xg: leading.xg,
     },

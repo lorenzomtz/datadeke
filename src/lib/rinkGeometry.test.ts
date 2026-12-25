@@ -28,4 +28,22 @@ describe('offensive-zone rink geometry', () => {
       'M89,11L100,14',
     ]);
   });
+
+  it('marks faceoff hash marks and an attack-direction arrow', () => {
+    expect(RINK_GEOMETRY.hashMarkLength).toBe(2);
+    expect(RINK_GEOMETRY.hashMarkGap).toBeCloseTo(5 + 7 / 12);
+    expect(OFFENSIVE_ZONE_RINK.faceoffHashes).toEqual([
+      'M54,-26.79L54,-24.79',
+      'M54,-19.21L54,-17.21',
+      'M84,-26.79L84,-24.79',
+      'M84,-19.21L84,-17.21',
+      'M54,17.21L54,19.21',
+      'M54,24.79L54,26.79',
+      'M84,17.21L84,19.21',
+      'M84,24.79L84,26.79',
+    ]);
+    expect(OFFENSIVE_ZONE_RINK.attackArrow).toBe(
+      'M30,-37L46,-37M41.5,-39.5L46,-37L41.5,-34.5',
+    );
+  });
 });

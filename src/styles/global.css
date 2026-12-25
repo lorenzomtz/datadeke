@@ -3372,7 +3372,7 @@ ul {
 }
 
 .shot-lab__controls-card,
-.shot-lab__panel-placeholder {
+.shot-lab__shot-map-panel {
   display: flex;
   flex-direction: column;
   gap: var(--dd-space-4);
@@ -3382,6 +3382,17 @@ ul {
 .shot-lab__header,
 .shot-lab__panel-head {
   margin-bottom: 0;
+}
+
+.shot-lab__shot-map-panel > div,
+.shot-map-panel__body {
+  min-width: 0;
+}
+
+.shot-map-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
 }
 
 .shot-lab__controls {
@@ -3423,14 +3434,156 @@ ul {
   border-top: 1px solid var(--dd-line);
 }
 
-.shot-lab__panel-note {
+.shot-map-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
   margin: 0;
-  color: var(--dd-slate);
-  font-size: var(--dd-text-sm);
-  line-height: 1.5;
 }
 
-.shot-lab__empty-state,
+.shot-map__hash-mark {
+  fill: none;
+  stroke: var(--dd-muted);
+  stroke-width: 0.35;
+}
+
+.shot-map__attack-cue {
+  pointer-events: none;
+}
+
+.shot-map__attack-arrow {
+  fill: none;
+  stroke: var(--dd-accent-deep);
+  stroke-width: 0.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shot-map__attack-label {
+  fill: var(--dd-accent-deep);
+  font-family: var(--dd-font-mono);
+  font-size: 2.2px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shot-map__markers {
+  pointer-events: none;
+}
+
+.shot-map__marker-shape {
+  paint-order: stroke fill;
+  stroke: var(--dd-surface);
+  stroke-width: 0.36;
+  transition: stroke var(--dd-duration-fast) var(--dd-ease-standard),
+    stroke-width var(--dd-duration-fast) var(--dd-ease-standard);
+}
+
+.shot-map__marker--goal .shot-map__marker-shape {
+  fill: var(--dd-accent-deep);
+  stroke: var(--dd-surface);
+  stroke-width: 0.46;
+}
+
+.shot-map__marker--goal .shot-map__marker-core {
+  fill: var(--dd-ink);
+  pointer-events: none;
+}
+
+.shot-map__marker--shot-on-goal .shot-map__marker-shape {
+  fill: var(--dd-accent);
+  stroke: var(--dd-surface);
+  stroke-width: 0.36;
+}
+
+.shot-map__marker--miss .shot-map__marker-shape {
+  fill: var(--dd-surface);
+  stroke: var(--dd-ink-2);
+  stroke-width: 0.3;
+  stroke-dasharray: 0.75 0.45;
+}
+
+.shot-map__marker--blocked .shot-map__marker-shape {
+  fill: var(--dd-surface);
+  stroke: var(--dd-slate);
+  stroke-width: 0.32;
+  stroke-dasharray: 0.55 0.35;
+}
+
+.shot-map__marker-focus {
+  fill: none;
+  stroke: var(--dd-ink);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.shot-map-panel .shot-map__tooltip {
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+}
+
+.shot-map-panel .shot-map__tooltip .dd-chart-tooltip {
+  min-width: 0;
+}
+
+.shot-map-panel .shot-map__caption {
+  margin-top: 0;
+}
+
+.shot-map-panel .shot-map__legend {
+  gap: var(--dd-space-2) var(--dd-space-4);
+}
+
+.shot-map__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.shot-map__legend-swatch {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+
+.shot-map__legend-swatch .shot-map__marker-shape {
+  stroke-width: 0.3;
+}
+
+.shot-map__legend-swatch .shot-map__marker--goal .shot-map__marker-shape {
+  stroke-width: 0.36;
+}
+
+.shot-map__legend-size-dot {
+  fill: var(--dd-accent);
+  stroke: var(--dd-surface);
+  stroke-width: 0.22;
+}
+
+.shot-map__note {
+  max-width: 70rem;
+}
+
+.shot-map__source {
+  margin: 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.shot-map-panel__state {
+  max-width: 44rem;
+}
+
 .shot-lab-state {
   max-width: 44rem;
 }

@@ -13,10 +13,7 @@ import {
   HIGH_DANGER_DISTANCE_FEET,
   HIGH_DANGER_HALF_ANGLE_DEGREES,
 } from '../lib/derivedAnalytics';
-import {
-  OFFENSIVE_ZONE_RINK,
-  SHOT_MAP_RINK_VIEWBOX,
-} from '../lib/rinkGeometry';
+import { SHOT_MAP_RINK_VIEWBOX } from '../lib/rinkGeometry';
 import {
   SHOT_MAP_HEX_RADIUS,
   buildShotMapPreview,
@@ -27,6 +24,7 @@ import { formatXgValue } from '../lib/teamOverview';
 import { formatXgShare } from '../lib/teamDirectory';
 import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
+import ShotRinkBase from './ShotRinkBase';
 import {
   ButtonLink,
   Card,
@@ -73,32 +71,6 @@ function formatDistance(value: number): string {
 
 function binTitle(bin: ShotMapBin): string {
   return `Shot bin: ${bin.attempts} attempts, ${formatXgValue(bin.xg)} xG · Leading shooter: ${bin.leadingShooter.name} (${bin.leadingShooter.attempts} attempts, ${formatXgValue(bin.leadingShooter.xg)} xG)`;
-}
-
-function RinkBase({ clipId }: { clipId: string }) {
-  const rink = OFFENSIVE_ZONE_RINK;
-  return (
-    <>
-      <defs>
-        <clipPath id={clipId}>
-          <path d={rink.boards} />
-        </clipPath>
-      </defs>
-      <path className="shot-map__boards" d={rink.boards} />
-      <path className="shot-map__center-line" d={rink.centerLine} />
-      <path className="shot-map__blue-line" d={rink.blueLine} />
-      <path className="shot-map__goal-line" d={rink.goalLine} />
-      <path className="shot-map__center-circle" d={rink.centerCircle} />
-      <path className="shot-map__faceoff-circle" d={rink.faceoffCircles[0]} />
-      <path className="shot-map__faceoff-circle" d={rink.faceoffCircles[1]} />
-      <path className="shot-map__faceoff-dot" d={rink.faceoffDots[0]} />
-      <path className="shot-map__faceoff-dot" d={rink.faceoffDots[1]} />
-      <path className="shot-map__crease" d={rink.crease} />
-      <path className="shot-map__net" d={rink.net} />
-      <path className="shot-map__trapezoid" d={rink.trapezoid[0]} />
-      <path className="shot-map__trapezoid" d={rink.trapezoid[1]} />
-    </>
-  );
 }
 
 function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName: string }) {
@@ -197,7 +169,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
               role="img"
               aria-label={`Offensive-zone shot xG density rink for ${teamName}`}
             >
-              <RinkBase clipId={clipId} />
+              <ShotRinkBase clipId={clipId} />
               <g clipPath={`url(#${clipId})`} className="shot-map__bins">
                 {data.bins.map((bin) => (
                   <path

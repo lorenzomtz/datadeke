@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ActiveModelCredit from '../components/ActiveModelCredit';
 import CapabilityGate from '../components/CapabilityGate';
 import PageScaffold from '../components/PageScaffold';
+import ShotMapPanel, { type ShotMapDatesStatus } from '../components/ShotMap';
 import {
   Button,
   Card,
@@ -14,6 +15,8 @@ import {
 } from '../components/ui';
 import { useTeamContext, useTeamScopedState } from '../context/TeamContext';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
+import { snapshotMetadata } from '../lib/derivedAnalytics';
+import { buildShotMapGameDates } from '../lib/shotMap';
 import {
   ALL_SHOOTERS,
   SHOT_LAB_DEFAULT_FILTERS,
@@ -47,14 +50,76 @@ function ShotLabWorkspace() {
     activeModelOption,
     activeModelStatus,
     activeProviderSnapshot,
+    loadTeamPayload,
   } = useTeamContext();
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const [filters, setFilters] = useTeamScopedState<ShotLabFilters>(() => ({
     ...SHOT_LAB_DEFAULT_FILTERS,
   }));
   const [shooterQuery, setShooterQuery] = useTeamScopedState('');
+  const [datesReload, setDatesReload] = useState(0);
+  const [datesState, setDatesState] = useState<{
+    teamAbbrev: string | null;
+    status: ShotMapDatesStatus;
+    dates: Map<number, string>;
+    error: string | null;
+  }>({
+    teamAbbrev: null,
+    status: 'idle',
+    dates: new Map(),
+    error: null,
+  });
 
   const teamAbbrev = selectedTeam?.team.abbrev ?? null;
+
+  useEffect(() => {
+    if (!teamAbbrev || leagueStatus !== 'ready') {
+      setDatesState({
+        teamAbbrev: null,
+        status: 'idle',
+        dates: new Map(),
+        error: null,
+      });
+      return;
+    }
+    const controller = new AbortController();
+    setDatesState({
+      teamAbbrev,
+      status: 'loading',
+      dates: new Map(),
+      error: null,
+    });
+    loadTeamPayload(teamAbbrev, controller.signal)
+      .then((payload) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setDatesState({
+          teamAbbrev,
+          status: 'ready',
+          dates: buildShotMapGameDates(payload?.games),
+          error: null,
+        });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setDatesState({
+          teamAbbrev,
+          status: 'error',
+          dates: new Map(),
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    return () => controller.abort();
+  }, [datesReload, leagueStatus, loadTeamPayload, teamAbbrev]);
+
+  const metadata = useMemo(
+    () => (activeProviderSnapshot ? snapshotMetadata(activeProviderSnapshot) : null),
+    [activeProviderSnapshot],
+  );
+
   const perspectiveOptions = useMemo(
     () =>
       teamAbbrev &&
@@ -114,7 +179,8 @@ function ShotLabWorkspace() {
     leagueStatus !== 'ready' ||
     !selectedTeam ||
     activeModelStatus !== 'ready' ||
-    !activeProviderSnapshot
+    !activeProviderSnapshot ||
+    !metadata
   ) {
     return (
       <StatePanel
@@ -137,6 +203,13 @@ function ShotLabWorkspace() {
     );
   }
 
+  const activeTeamAbbrev = selectedTeam.team.abbrev;
+  const datesForTeam =
+    datesState.teamAbbrev === activeTeamAbbrev ? datesState : null;
+  const datesStatus: ShotMapDatesStatus = datesForTeam?.status ?? 'loading';
+  const gameDates =
+    datesForTeam?.status === 'ready' ? datesForTeam.dates : null;
+  const datesError = datesForTeam?.error ?? null;
   const attemptLabel = formatShotLabAttemptCount(filteredShots.length);
   const resetDisabled =
     isDefaultShotLabFilters(filters) && shooterQuery.trim() === '';
@@ -331,33 +404,18 @@ function ShotLabWorkspace() {
         )}
       </Card>
 
-      <Card
-        as="section"
-        tone="subtle"
-        className="shot-lab__panel-placeholder"
-        aria-labelledby="shot-lab-panels-title"
-      >
-        <SectionHeader
-          className="shot-lab__panel-head"
-          eyebrow="Workspace panels"
-          title="Filtered shot workspace"
-          titleId="shot-lab-panels-title"
-          description="Shot map, xG heat map, summary, period chart, top shooters, and shot log panels render from this filtered active-model shot set."
-        />
-        {filteredShots.length === 0 ? (
-          <StatePanel
-            className="shot-lab__empty-state"
-            state="empty"
-            title="No shots match these filters"
-            description="Adjust perspective, situation, period, or shooter to see attempts."
-          />
-        ) : (
-          <p className="shot-lab__panel-note">
-            {attemptLabel} match the current filters and are ready for the Shot Lab
-            workspace panels.
-          </p>
-        )}
-      </Card>
+      <ShotMapPanel
+        shots={filteredShots}
+        teamAbbrev={activeTeamAbbrev}
+        teamName={selectedTeam.team.name}
+        perspectiveLabel={SHOT_LAB_PERSPECTIVE_LABELS[filters.perspective]}
+        metadata={metadata}
+        players={players}
+        gameDates={gameDates}
+        datesStatus={datesStatus}
+        datesError={datesError}
+        onRetryDates={() => setDatesReload((version) => version + 1)}
+      />
     </div>
   );
 }

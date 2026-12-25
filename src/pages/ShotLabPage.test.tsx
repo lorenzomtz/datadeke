@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import leagueJson from '../../public/data/league.json';
 import { TeamProvider, useTeamContext } from '../context/TeamContext';
@@ -10,6 +10,8 @@ import type {
   ProviderMeta,
   ProviderSnapshot,
   Shot,
+  TeamGame,
+  TeamPayload,
 } from '../types/data';
 import ShotLabPage from './ShotLabPage';
 
@@ -82,10 +84,15 @@ function shot(overrides: Partial<Shot> = {}): Shot {
     playerId: 101,
     period: 1,
     xg: 0.1,
-    situation: '5on5',
-    emptyNet: false,
+    distanceFeet: 18,
+    shotDistance: 18.4,
     onGoal: true,
     goal: false,
+    shotType: 'WRIST',
+    situation: '5on5',
+    emptyNet: false,
+    xCordAdjusted: 70,
+    yCordAdjusted: 0,
     ...overrides,
   };
 }
@@ -171,11 +178,32 @@ function snapshotFor(meta: ProviderMeta): ProviderSnapshot {
   };
 }
 
-function dataSource(): LeagueDataSource {
+function teamPayload(teamAbbrev: string): TeamPayload {
+  const team = league.teams.find((entry) => entry.abbrev === teamAbbrev) ?? league.teams[0];
+  const gameDate = teamAbbrev === 'EDM' ? '2026-10-04' : '2026-10-02';
+  return {
+    schemaVersion: 1,
+    season: league.season,
+    generatedAt: META.syncedAt,
+    snapshotDate: league.snapshotDate,
+    team,
+    standings:
+      league.standings.find((row) => row.teamAbbrev === teamAbbrev) ?? null,
+    roster: [],
+    games: [{ id: 2026020001, gameDate } as unknown as TeamGame],
+    providers: {},
+  };
+}
+
+function dataSource(
+  overrides: Partial<LeagueDataSource> = {},
+): LeagueDataSource {
   return {
     loadLeague: async () => league,
     loadProvider: async (meta) => snapshotFor(meta),
     loadPlayerIndex: async () => PLAYER_INDEX,
+    loadTeam: async (teamAbbrev) => teamPayload(teamAbbrev),
+    ...overrides,
   };
 }
 
@@ -455,6 +483,118 @@ describe('ShotLabPage', () => {
     expect(
       screen.getByRole('status', { name: 'Filtered attempt count' }).textContent,
     ).toBe('16 attempts');
+  });
+
+  it('renders the interactive shot map for the filtered set and keeps it in sync with filters', async () => {
+    renderShotLab();
+    await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
+
+    const rink = await screen.findByRole('img', {
+      name: 'Offensive-zone shot map rink for Anaheim Ducks · For',
+    });
+    expect(rink.querySelector('.shot-map__boards')).not.toBeNull();
+    const markerCount = () =>
+      document.querySelectorAll('.shot-map__markers .shot-map__marker').length;
+    await waitFor(() => expect(markerCount()).toBe(16));
+
+    const surface = screen.getByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    fireEvent.focus(surface);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent).toContain('Alex Shooter · ANA');
+    expect(tooltip.textContent).toContain('Oct 2, 2026');
+    expect(tooltip.textContent).toContain('xG data: MoneyPuck.com');
+    expect(tooltip.textContent).toContain('0.400');
+    expect(tooltip.textContent).toContain('Goal');
+
+    fireEvent.change(screen.getByLabelText('Situation'), { target: { value: '5on5' } });
+    await waitFor(() => expect(markerCount()).toBe(14));
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+
+    fireEvent.change(screen.getByLabelText('Period'), { target: { value: '1' } });
+    await waitFor(() => expect(markerCount()).toBe(13));
+
+    const perspective = screen.getByRole('group', { name: 'Perspective' });
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));
+    expect(
+      await screen.findByRole('img', {
+        name: 'Offensive-zone shot map rink for Anaheim Ducks · Against',
+      }),
+    ).toBeTruthy();
+    await waitFor(() => expect(markerCount()).toBe(11));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    await waitFor(() => expect(markerCount()).toBe(16));
+    expect(
+      screen.getByRole('img', {
+        name: 'Offensive-zone shot map rink for Anaheim Ducks · For',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('reloads shot map game dates when the selected team changes', async () => {
+    render(
+      <TeamProvider dataSource={dataSource()} activeModelId="moneypuck">
+        <TeamSwitchButton />
+        <ShotLabPage />
+      </TeamProvider>,
+    );
+    await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
+    const anaSurface = await screen.findByRole('group', {
+      name: 'Inspect shot map for Anaheim Ducks',
+    });
+    fireEvent.focus(anaSurface);
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip').textContent).toContain('Oct 2, 2026'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test switch team' }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Edmonton Oilers · For' }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole('img', {
+        name: 'Offensive-zone shot map rink for Edmonton Oilers · For',
+      }),
+    ).toBeTruthy();
+    const edmSurface = await screen.findByRole('group', {
+      name: 'Inspect shot map for Edmonton Oilers',
+    });
+    fireEvent.focus(edmSurface);
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip').textContent).toContain('Oct 4, 2026'),
+    );
+    expect(screen.getByRole('tooltip').textContent).toContain('Connor Opponent · EDM');
+    expect(screen.getByRole('tooltip').textContent).toContain('0.500');
+  });
+
+  it('shows a shot map error with retry when team game dates fail to load', async () => {
+    let calls = 0;
+    render(
+      <TeamProvider
+        dataSource={dataSource({
+          loadTeam: async () => {
+            calls += 1;
+            throw new Error('Team schedule unavailable.');
+          },
+        })}
+        activeModelId="moneypuck"
+      >
+        <ShotLabPage />
+      </TeamProvider>,
+    );
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Shot map unavailable');
+    expect(screen.getByText('Team schedule unavailable.')).toBeTruthy();
+    expect(
+      screen.queryByRole('img', { name: /Offensive-zone shot map rink/ }),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry shot map' }));
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
+    expect(await screen.findByText('Team schedule unavailable.')).toBeTruthy();
   });
 
   it('shows an effective page-level unavailable state when no active model is selected', async () => {

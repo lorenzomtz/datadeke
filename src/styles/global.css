@@ -3547,14 +3547,6 @@ ul {
   pointer-events: none;
 }
 
-.shot-map-panel .shot-map__plot-frame {
-  width: 100%;
-  /* Keep the 100:85 rink and its caption visible within one viewport height. */
-  max-width: min(100%, 46rem, max(20rem, calc((100vh - 24rem) * 1.1765)));
-  max-width: min(100%, 46rem, max(20rem, calc((100dvh - 24rem) * 1.1765)));
-  margin-inline: auto;
-}
-
 .shot-map-panel .shot-map__tooltip {
   max-width: calc(100% - var(--dd-space-4));
   max-height: calc(100% - var(--dd-space-4));

@@ -553,14 +553,14 @@ test('Shot map zoom controls clamp between min and max levels and reset', async 
   await expect(rink).toHaveAttribute('viewBox', '0 -42.5 100 85');
   await expect(level).toHaveText('1×');
   await expect(panel).toHaveAttribute('data-zoom', '1');
-  await expect(zoomOut).toBeDisabled();
+  await expect(zoomOut).toBeEnabled();
   await expect(reset).toBeDisabled();
   await expect(zoomIn).toBeEnabled();
 
   await zoomIn.click();
-  await expect(level).toHaveText('1.5×');
-  await expect(panel).toHaveAttribute('data-zoom', '1.5');
-  await expect(rink).toHaveAttribute('viewBox', '33.333 -28.333 66.667 56.667');
+  await expect(level).toHaveText('1.25×');
+  await expect(panel).toHaveAttribute('data-zoom', '1.25');
+  await expect(rink).toHaveAttribute('viewBox', '20 -34 80 68');
   await expect(zoomOut).toBeEnabled();
   await expect(reset).toBeEnabled();
 
@@ -604,14 +604,27 @@ test('Shot map zoom controls clamp between min and max levels and reset', async 
   await expect(zoomIn).toBeDisabled();
 
   await zoomOut.click();
-  await expect(level).toHaveText('3.5×');
-  await expect(panel).toHaveAttribute('data-zoom', '3.5');
+  await expect(level).toHaveText('3.75×');
+  await expect(panel).toHaveAttribute('data-zoom', '3.75');
   await expect(zoomIn).toBeEnabled();
 
   await reset.click();
   await expect(level).toHaveText('1×');
   await expect(rink).toHaveAttribute('viewBox', '0 -42.5 100 85');
+  await expect(zoomOut).toBeEnabled();
+  await expect(reset).toBeDisabled();
+
+  await zoomOut.click();
+  await expect(level).toHaveText('0.75×');
+  await expect(panel).toHaveAttribute('data-zoom', '0.75');
+  await expect(rink).toHaveAttribute('viewBox', '-16.667 -56.667 133.333 113.333');
   await expect(zoomOut).toBeDisabled();
+  await expect(reset).toBeEnabled();
+
+  await reset.click();
+  await expect(level).toHaveText('1×');
+  await expect(rink).toHaveAttribute('viewBox', '0 -42.5 100 85');
+  await expect(zoomOut).toBeEnabled();
   await expect(reset).toBeDisabled();
   await expectNoDocumentOverflow(page);
   expect(errors).toEqual([]);

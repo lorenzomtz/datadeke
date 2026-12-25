@@ -713,34 +713,43 @@ describe('ShotMapPanel', () => {
     expect(screen.getByRole('group', { name: 'Shot map zoom controls' })).toBeTruthy();
     expect(rink.getAttribute('viewBox')).toBe('0 -42.5 100 85');
     expect(level.textContent).toBe('1×');
-    expect(zoomOut.disabled).toBe(true);
+    expect(zoomOut.disabled).toBe(false);
     expect(reset.disabled).toBe(true);
     expect(zoomIn.disabled).toBe(false);
 
     fireEvent.click(zoomIn);
-    expect(level.textContent).toBe('1.5×');
-    expect(rink.getAttribute('viewBox')).toBe('33.333 -28.333 66.667 56.667');
+    expect(level.textContent).toBe('1.25×');
+    expect(rink.getAttribute('viewBox')).toBe('20 -34 80 68');
     expect(container.querySelector('.shot-map-panel')?.getAttribute('data-zoom')).toBe(
-      '1.5',
+      '1.25',
     );
-    expect(zoomOut.disabled).toBe(false);
     expect(reset.disabled).toBe(false);
 
-    for (let step = 0; step < 10; step += 1) {
+    fireEvent.click(zoomOut);
+    expect(level.textContent).toBe('1×');
+    expect(rink.getAttribute('viewBox')).toBe('0 -42.5 100 85');
+    expect(reset.disabled).toBe(true);
+
+    fireEvent.click(zoomOut);
+    expect(level.textContent).toBe('0.75×');
+    expect(rink.getAttribute('viewBox')).toBe(
+      '-16.667 -56.667 133.333 113.333',
+    );
+    expect(zoomOut.disabled).toBe(true);
+    expect(reset.disabled).toBe(false);
+
+    for (let step = 0; step < 20; step += 1) {
       fireEvent.click(zoomIn);
     }
     expect(level.textContent).toBe('4×');
     expect(rink.getAttribute('viewBox')).toBe('67.5 -10.625 25 21.25');
     expect(zoomIn.disabled).toBe(true);
 
-    fireEvent.click(zoomOut);
-    expect(level.textContent).toBe('3.5×');
-    expect(zoomIn.disabled).toBe(false);
-
     fireEvent.click(reset);
     expect(level.textContent).toBe('1×');
     expect(rink.getAttribute('viewBox')).toBe('0 -42.5 100 85');
-    expect(zoomOut.disabled).toBe(true);
+    expect(zoomIn.disabled).toBe(false);
+    expect(zoomOut.disabled).toBe(false);
     expect(reset.disabled).toBe(true);
   });
 
@@ -765,7 +774,10 @@ describe('ShotMapPanel', () => {
     } as DOMRect;
     vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue(rect);
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
 
+    fireEvent.click(zoomIn);
+    fireEvent.click(zoomIn);
     fireEvent.click(zoomIn);
     fireEvent.click(zoomIn);
     expect(rink.getAttribute('viewBox')).toBe('50 -21.25 50 42.5');
@@ -781,16 +793,18 @@ describe('ShotMapPanel', () => {
     ).toContain('Cutter Gauthier (ANA)');
 
     fireEvent.click(zoomIn);
-    expect(rink.getAttribute('viewBox')).toBe('60 -17 40 34');
+    expect(rink.getAttribute('viewBox')).toBe('55.556 -18.889 44.444 37.778');
     expect(screen.queryByRole('tooltip')).toBeNull();
     expect(
       document.querySelector('.shot-map__selection')?.textContent,
     ).toContain('No shot selected.');
 
-    // Leo Carlsson's shot at rink (75, 8) inside the 2.5× viewBox.
+    fireEvent.click(zoomOut);
+    expect(rink.getAttribute('viewBox')).toBe('50 -21.25 50 42.5');
+    // Leo Carlsson's shot at rink (75, 8) inside the 2× viewBox.
     fireEvent.pointerMove(surface, {
-      clientX: 375,
-      clientY: 625,
+      clientX: 500,
+      clientY: 585,
       pointerType: 'mouse',
     });
     expect(screen.getByRole('tooltip').textContent).toContain('Leo Carlsson · ANA');

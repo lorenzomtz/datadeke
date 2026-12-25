@@ -18,9 +18,10 @@ export const SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT = 198;
 export const SHOT_MAP_TOOLTIP_GAP = 10;
 export const SHOT_MAP_TOOLTIP_EDGE = 8;
 
-export const SHOT_MAP_MIN_ZOOM = 1;
+export const SHOT_MAP_MIN_ZOOM = 0.75;
+export const SHOT_MAP_DEFAULT_ZOOM = 1;
 export const SHOT_MAP_MAX_ZOOM = 4;
-export const SHOT_MAP_ZOOM_STEP = 0.5;
+export const SHOT_MAP_ZOOM_STEP = 0.25;
 export const SHOT_MAP_ZOOM_FOCUS_X = 80;
 export const SHOT_MAP_ZOOM_FOCUS_Y = 0;
 
@@ -49,24 +50,33 @@ export function shotMapViewBoxForZoom(
   base: ShotMapViewBox = SHOT_MAP_RINK_VIEWBOX,
 ): ShotMapViewBox {
   const safeZoom = clampShotMapZoom(zoom);
-  const width = Math.min(base.width, base.width / safeZoom);
-  const height = Math.min(base.height, base.height / safeZoom);
-  const rawX = SHOT_MAP_ZOOM_FOCUS_X - width / 2;
-  const rawY = SHOT_MAP_ZOOM_FOCUS_Y - height / 2;
-  const x = Math.min(base.x + base.width - width, Math.max(base.x, rawX));
-  const y = Math.min(base.y + base.height - height, Math.max(base.y, rawY));
+  const width = base.width / safeZoom;
+  const height = base.height / safeZoom;
+  if (safeZoom < 1) {
+    return {
+      x: roundViewBoxValue(base.x - (width - base.width) / 2),
+      y: roundViewBoxValue(base.y - (height - base.height) / 2),
+      width: roundViewBoxValue(width),
+      height: roundViewBoxValue(height),
+    };
+  }
+  const cappedWidth = Math.min(base.width, width);
+  const cappedHeight = Math.min(base.height, height);
+  const rawX = SHOT_MAP_ZOOM_FOCUS_X - cappedWidth / 2;
+  const rawY = SHOT_MAP_ZOOM_FOCUS_Y - cappedHeight / 2;
+  const x = Math.min(base.x + base.width - cappedWidth, Math.max(base.x, rawX));
+  const y = Math.min(base.y + base.height - cappedHeight, Math.max(base.y, rawY));
   return {
     x: roundViewBoxValue(x),
     y: roundViewBoxValue(y),
-    width: roundViewBoxValue(width),
-    height: roundViewBoxValue(height),
+    width: roundViewBoxValue(cappedWidth),
+    height: roundViewBoxValue(cappedHeight),
   };
 }
 
 export function formatShotMapZoom(zoom: number): string {
   const safeZoom = clampShotMapZoom(zoom);
-  const text = Number.isInteger(safeZoom) ? String(safeZoom) : safeZoom.toFixed(1);
-  return `${text}×`;
+  return `${Number(safeZoom.toFixed(2))}×`;
 }
 
 export function isShotMapPointVisible(

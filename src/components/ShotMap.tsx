@@ -29,6 +29,7 @@ import {
   type ShotHeatData,
 } from '../lib/shotHeat';
 import {
+  SHOT_MAP_DEFAULT_ZOOM,
   SHOT_MAP_MAX_ZOOM,
   SHOT_MAP_MIN_ZOOM,
   SHOT_MAP_TOOLTIP_FALLBACK_HEIGHT,
@@ -391,7 +392,7 @@ function ShotMapContent({
   const activeBinDetails = activeBin
     ? formatShotHeatBinDetails(activeBin, data.metadata)
     : null;
-  const [zoom, setZoom] = useState(SHOT_MAP_MIN_ZOOM);
+  const [zoom, setZoom] = useState(SHOT_MAP_DEFAULT_ZOOM);
   const viewBox = useMemo(() => shotMapViewBoxForZoom(zoom), [zoom]);
   const visibleMarkers = useMemo(
     () =>
@@ -783,8 +784,8 @@ function ShotMapContent({
           <Button
             variant="ghost"
             size="sm"
-            disabled={zoom <= SHOT_MAP_MIN_ZOOM}
-            onClick={() => applyZoom(SHOT_MAP_MIN_ZOOM)}
+            disabled={zoom === SHOT_MAP_DEFAULT_ZOOM}
+            onClick={() => applyZoom(SHOT_MAP_DEFAULT_ZOOM)}
           >
             Reset zoom
           </Button>

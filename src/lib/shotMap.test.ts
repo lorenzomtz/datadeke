@@ -5,6 +5,7 @@ import type {
   Shot,
 } from '../types/data';
 import {
+  SHOT_MAP_DEFAULT_ZOOM,
   SHOT_MAP_MAX_MARKER_RADIUS,
   SHOT_MAP_MAX_ZOOM,
   SHOT_MAP_MIN_MARKER_RADIUS,
@@ -441,20 +442,29 @@ describe('shot map interaction geometry', () => {
 
 describe('shot map zoom', () => {
   it('clamps zoom between the configured min and max levels and formats labels', () => {
-    expect(SHOT_MAP_MIN_ZOOM).toBe(1);
+    expect(SHOT_MAP_MIN_ZOOM).toBe(0.75);
+    expect(SHOT_MAP_DEFAULT_ZOOM).toBe(1);
     expect(SHOT_MAP_MAX_ZOOM).toBe(4);
-    expect(SHOT_MAP_ZOOM_STEP).toBe(0.5);
-    expect(clampShotMapZoom(0)).toBe(1);
-    expect(clampShotMapZoom(-3)).toBe(1);
-    expect(clampShotMapZoom(Number.NaN)).toBe(1);
-    expect(clampShotMapZoom(2.5)).toBe(2.5);
+    expect(SHOT_MAP_ZOOM_STEP).toBe(0.25);
+    expect(clampShotMapZoom(0)).toBe(0.75);
+    expect(clampShotMapZoom(-3)).toBe(0.75);
+    expect(clampShotMapZoom(Number.NaN)).toBe(0.75);
+    expect(clampShotMapZoom(2.25)).toBe(2.25);
     expect(clampShotMapZoom(10)).toBe(4);
+    expect(formatShotMapZoom(0.75)).toBe('0.75×');
     expect(formatShotMapZoom(1)).toBe('1×');
+    expect(formatShotMapZoom(1.25)).toBe('1.25×');
     expect(formatShotMapZoom(1.5)).toBe('1.5×');
     expect(formatShotMapZoom(4)).toBe('4×');
   });
 
   it('zooms toward the offensive slot while staying inside the rink bounds', () => {
+    expect(shotMapViewBoxForZoom(0.75)).toEqual({
+      x: -16.667,
+      y: -56.667,
+      width: 133.333,
+      height: 113.333,
+    });
     expect(shotMapViewBoxForZoom(1)).toEqual({ x: 0, y: -42.5, width: 100, height: 85 });
     expect(shotMapViewBoxForZoom(2)).toEqual({ x: 50, y: -21.25, width: 50, height: 42.5 });
     expect(shotMapViewBoxForZoom(4)).toEqual({
@@ -469,8 +479,14 @@ describe('shot map zoom', () => {
       width: 66.667,
       height: 56.667,
     });
+    expect(shotMapViewBoxForZoom(2.25)).toEqual({
+      x: 55.556,
+      y: -18.889,
+      width: 44.444,
+      height: 37.778,
+    });
     expect(shotMapViewBoxForZoom(99)).toEqual(shotMapViewBoxForZoom(4));
-    expect(shotMapViewBoxForZoom(0)).toEqual(shotMapViewBoxForZoom(1));
+    expect(shotMapViewBoxForZoom(0)).toEqual(shotMapViewBoxForZoom(0.75));
     const zoomed = shotMapViewBoxForZoom(1.5);
     expect(zoomed.width / zoomed.height).toBeCloseTo(100 / 85, 2);
   });

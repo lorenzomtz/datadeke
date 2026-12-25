@@ -8,6 +8,7 @@ import { resolveHashRoute } from './lib/router';
 import OverviewPage from './pages/OverviewPage';
 import ModelHubPage from './pages/ModelHubPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import ShotLabPage from './pages/ShotLabPage';
 
 const TEAM_CONTEXT_PAGES: ReadonlySet<PageKey> = new Set(['overview', 'shotLab', 'players']);
 
@@ -38,6 +39,8 @@ function AppRoutes() {
       {TEAM_CONTEXT_PAGES.has(page) && <TeamContextBar />}
       {page === 'overview' ? (
         <OverviewPage />
+      ) : page === 'shotLab' ? (
+        <ShotLabPage />
       ) : page === 'modelHub' ? (
         <ModelHubPage />
       ) : (

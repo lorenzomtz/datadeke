@@ -18,11 +18,10 @@ import {
   Button,
   ButtonLink,
   Card,
-  Chip,
-  Eyebrow,
   InlineAlert,
   MetricValue,
   ModelCredit,
+  ProvenanceBadge,
   Sparkline,
   StatePanel,
   TeamLogo,
@@ -37,20 +36,6 @@ function formatCoverage(denominator: LeagueCoverage): string {
       ? ` · missing ${denominator.missingTeamAbbrevs.join(', ')}`
       : '';
   return `${base}${missing}`;
-}
-
-function CardCredit({ overview }: { overview: TeamOverview }) {
-  const { metadata } = overview.analytics;
-  return (
-    <p className="overview-kpi-card__credit">
-      Derived from{' '}
-      <ModelCredit
-        attribution={metadata.attribution}
-        modelVersion={metadata.modelVersion}
-        syncedAt={metadata.syncedAt}
-      />
-    </p>
-  );
 }
 
 function XgShareDonut({ overview }: { overview: TeamOverview }) {
@@ -245,12 +230,10 @@ function OverviewUnavailable({
 }
 
 function KpiCard({
-  overview,
   title,
   headingAdornment,
   children,
 }: {
-  overview: TeamOverview;
   title: string;
   headingAdornment?: ReactNode;
   children: ReactNode;
@@ -258,13 +241,10 @@ function KpiCard({
   return (
     <Card as="li" className="overview-kpi-card">
       <div className="overview-kpi-card__head">
-        <Eyebrow as="h2" dot={false} className="overview-kpi-card__title">
-          {title}
-        </Eyebrow>
+        <h2 className="overview-kpi-card__title">{title}</h2>
         {headingAdornment}
       </div>
       {children}
-      <CardCredit overview={overview} />
     </Card>
   );
 }
@@ -272,12 +252,14 @@ function KpiCard({
 function KpiCards({ overview }: { overview: TeamOverview }) {
   const { metrics, leagueAverages, trends } = overview;
   return (
-    <ul className="overview-kpi-grid" aria-label="Team KPI snapshot">
-      <KpiCard overview={overview} title="xG share">
+    <>
+      <ul className="overview-kpi-grid" aria-label="Team KPI snapshot">
+      <KpiCard title="xG share">
         <MetricValue
           result={metrics.xgShare}
           format={(value) => `${Math.round(value * 100)}%`}
           showMetadata={false}
+          showProvenance={false}
           size="display"
         />
         <div className="overview-share-body">
@@ -286,11 +268,12 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
         </div>
       </KpiCard>
 
-      <KpiCard overview={overview} title="xGF per game">
+      <KpiCard title="xGF per game">
         <MetricValue
           result={metrics.xgForPerGame}
           format={formatPerGame}
           showMetadata={false}
+          showProvenance={false}
           size="display"
         />
         <LeagueDelta
@@ -308,14 +291,14 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
       </KpiCard>
 
       <KpiCard
-        overview={overview}
         title="xGA per game"
-        headingAdornment={<Badge tone="neutral">Lower is better</Badge>}
+        headingAdornment={<span className="overview-kpi-card__flag">Lower is better</span>}
       >
         <MetricValue
           result={metrics.xgAgainstPerGame}
           format={formatPerGame}
           showMetadata={false}
+          showProvenance={false}
           size="display"
         />
         <LeagueDelta
@@ -333,12 +316,13 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
         />
       </KpiCard>
 
-      <KpiCard overview={overview} title="Finishing">
+      <KpiCard title="Finishing">
         <p className="overview-kpi-definition">Official goals − provider xG</p>
         <MetricValue
           result={metrics.finishing}
           format={formatFinishing}
           showMetadata={false}
+          showProvenance={false}
           size="display"
         />
         <SparklineBlock
@@ -351,6 +335,11 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
         />
       </KpiCard>
     </ul>
+    <p className="overview-kpi-provenance">
+      <ProvenanceBadge provenance="derived" />
+      <span>Derived from active-model xG and official goals.</span>
+    </p>
+    </>
   );
 }
 
@@ -360,7 +349,6 @@ export default function OverviewSnapshot() {
     leagueError,
     league,
     selectedTeam,
-    directory,
     activeModel,
     activeModelOption,
     activeModelStatus,
@@ -516,7 +504,6 @@ export default function OverviewSnapshot() {
               className="overview-team-header__logo"
             />
             <div className="overview-team-header__copy">
-              <Eyebrow className="overview-team-header__eyebrow">Team overview</Eyebrow>
               <h1 id="overview-team-title" className="overview-team-header__name">
                 {selectedTeam.team.name}
               </h1>
@@ -542,7 +529,6 @@ export default function OverviewSnapshot() {
             </div>
           </div>
           <div className="overview-team-header__side">
-            <Chip dot>League snapshot · {directory?.snapshotDate ?? league.snapshotDate}</Chip>
             {headerModel ? (
               <ActiveModelCredit
                 className="overview-team-header__model"

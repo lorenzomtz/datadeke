@@ -4,7 +4,9 @@ export const SHOT_LAB_URL = '/?team=ANA&model=moneypuck#/shot-lab';
 
 export const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
+  { name: 'small-tablet', width: 768, height: 900 },
   { name: 'tablet', width: 1024, height: 768 },
+  { name: 'laptop', width: 1280, height: 800 },
   { name: 'desktop', width: 1440, height: 900 },
 ] as const;
 

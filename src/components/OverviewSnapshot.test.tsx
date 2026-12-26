@@ -142,8 +142,10 @@ describe('OverviewSnapshot', () => {
     expect(screen.getByText('18-18-3')).toBeTruthy();
     expect(screen.getByText('39 pts')).toBeTruthy();
     expect(screen.getByText('#21 of 32')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThanOrEqual(5);
-    expect(screen.getAllByText(/model overview-model-1 · synced 2026-12-23/).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('model overview-model-1').length).toBeGreaterThan(0);
+    expect(screen.getByText('Derived from active-model xG and official goals.')).toBeTruthy();
+    expect(screen.getByText('derived')).toBeTruthy();
 
     const kpiList = await screen.findByRole('list', { name: 'Team KPI snapshot' });
     const cards = within(kpiList).getAllByRole('listitem');

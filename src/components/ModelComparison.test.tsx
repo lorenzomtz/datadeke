@@ -275,8 +275,11 @@ describe('ModelComparison', () => {
     expect(document.querySelector('.comparison-legend')?.textContent).toContain(
       'Natural Stat Trick',
     );
-    expect(screen.getByText(/not “correct vs\. wrong”/)).toBeTruthy();
+    expect(
+      screen.getByText(/Differences are descriptive and reflect each model’s methodology/),
+    ).toBeTruthy();
     expect(screen.getByText(/never interpolated, blended, or filled/)).toBeTruthy();
+    expect(screen.getAllByText(/^(provider|derived)$/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy();
   });
 
@@ -339,7 +342,7 @@ describe('ModelComparison', () => {
     });
     const scopeGroup = screen.getByRole('group', { name: 'Scope' });
     fireEvent.click(
-      within(scopeGroup).getByRole('radio', { name: 'Selected team · ANA' }),
+      within(scopeGroup).getByRole('radio', { name: 'Selected team (ANA)' }),
     );
     await waitFor(() =>
       expect(within(teamTable).getAllByRole('row')).toHaveLength(2),

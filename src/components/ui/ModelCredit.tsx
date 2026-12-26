@@ -23,14 +23,15 @@ export function ModelCredit({
     status === 'loading'
       ? 'loading…'
       : status === 'error'
-        ? `sync failed · synced ${formatSyncedAt(syncedAt)}`
+        ? `sync failed, synced ${formatSyncedAt(syncedAt)}`
         : `synced ${formatSyncedAt(syncedAt)}`;
   return (
     <span className={cx('dd-model-credit', className)}>
       <a href={attribution.url} target="_blank" rel="noreferrer">
         {attribution.text}
       </a>{' '}
-      · model {modelVersion} · {syncText}
+      <span className="dd-model-credit__detail">model {modelVersion}</span>{' '}
+      <span className="dd-model-credit__detail">{syncText}</span>
     </span>
   );
 }

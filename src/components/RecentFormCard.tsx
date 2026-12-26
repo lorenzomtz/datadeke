@@ -9,7 +9,6 @@ import {
 import { formatPerGame } from '../lib/teamOverview';
 import { formatTrendDate } from '../lib/teamTrends';
 import type { TeamPayload } from '../types/data';
-import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
   Badge,
@@ -178,8 +177,6 @@ export default function RecentFormCard() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModel,
-    activeModelOption,
     activeModelStatus,
     activeProviderSnapshot,
     loadTeamPayload,
@@ -251,13 +248,6 @@ export default function RecentFormCard() {
     return null;
   }
 
-  const modelCredit = activeModel ?? activeModelOption;
-  const modelCreditStatus =
-    activeModelStatus === 'loading'
-      ? 'loading'
-      : activeModelStatus === 'error'
-        ? 'error'
-        : 'ready';
   const recentData = recentResult?.value ?? null;
   let content: ReactNode;
 
@@ -313,10 +303,9 @@ export default function RecentFormCard() {
         <Card className="recent-form__card">
           <SectionHeader
             className="recent-form__section-head"
-            eyebrow="Form guide"
             title="Recent form"
             titleId="recent-form-title"
-            description="Last five completed games with results, opponent context, final scores, and active-model expected goals."
+            description="Last five games with results, scores, and active-model xG."
             actions={
               recentData ? (
                 <Chip dot>Last 5 · {recentData.recordLabel}</Chip>
@@ -326,16 +315,6 @@ export default function RecentFormCard() {
           <CapabilityGate capability="team" title="Recent form unavailable">
             {content}
           </CapabilityGate>
-          {modelCredit && (
-            <ActiveModelCredit
-              className="recent-form__credit"
-              name={modelCredit.name}
-              attribution={modelCredit.attribution}
-              modelVersion={modelCredit.modelVersion}
-              syncedAt={modelCredit.syncedAt}
-              status={modelCreditStatus}
-            />
-          )}
         </Card>
       </div>
     </section>

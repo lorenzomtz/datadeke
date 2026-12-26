@@ -166,7 +166,8 @@ describe('TeamSwitcher', () => {
     expect(within(mapleLeafs).getByText('xG 45%')).toBeTruthy();
 
     expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
-    expect(screen.getByText(/model money-model-1/).textContent).toContain('synced 2026-12-22');
+    expect(screen.getByText('model money-model-1')).toBeTruthy();
+    expect(screen.getByText('synced 2026-12-22')).toBeTruthy();
     expect(screen.getByText(`League snapshot ${baseLeague.snapshotDate}`)).toBeTruthy();
     expect(screen.getByText('xG 60%')).toBeTruthy();
     expect(screen.getAllByText('xG —').length).toBeGreaterThan(0);

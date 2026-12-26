@@ -67,20 +67,23 @@ export default function DesignSystemPreview() {
 
   return (
     <main className="shell-content">
-      <section className="hero" aria-labelledby="preview-title">
+      <section className="page-scaffold" aria-labelledby="preview-title">
         <div className="container">
-          <Eyebrow>Design system preview</Eyebrow>
-          <h1 id="preview-title">Design system preview</h1>
-          <p className="lead">
-            A committed preview of the shared DataDeke primitives for responsive browser smoke checks.
-          </p>
-          <div className="hero-actions">
-            <Button>Preview primary action</Button>
-            <Button variant="ghost">Preview ghost action</Button>
-            <ButtonLink href="#/overview" variant="ghost">
-              Preview link action
-            </ButtonLink>
-          </div>
+          <header className="page-scaffold__header">
+            <Eyebrow>Design system preview</Eyebrow>
+            <h1 id="preview-title">Design system preview</h1>
+            <p className="page-scaffold__description">
+              A committed preview of the shared DataDeke primitives for responsive browser smoke
+              checks.
+            </p>
+            <div className="dd-section-header__actions">
+              <Button>Preview primary action</Button>
+              <Button variant="ghost">Preview ghost action</Button>
+              <ButtonLink href="#/overview" variant="ghost">
+                Preview link action
+              </ButtonLink>
+            </div>
+          </header>
         </div>
       </section>
 
@@ -92,7 +95,7 @@ export default function DesignSystemPreview() {
             titleId="preview-layout-title"
             description="Shared surfaces and actions inherit Glacier tokens, focus rings, and interaction states."
           />
-          <div className="principles-grid">
+          <div className="dd-card-grid">
             <Card>
               <Eyebrow>Default card</Eyebrow>
               <h3>Card title</h3>
@@ -104,7 +107,7 @@ export default function DesignSystemPreview() {
               <p>Muted surface for secondary details and state panels.</p>
             </Card>
             <Card>
-              <div className="hero-actions">
+              <div className="dd-action-row">
                 <Button size="sm">Small primary</Button>
                 <Button variant="danger" size="sm">
                   Danger action
@@ -157,7 +160,7 @@ export default function DesignSystemPreview() {
               </li>
             ))}
           </ul>
-          <div className="hero-actions">
+          <div className="dd-action-row">
             <Pill selected={selectedPill} onClick={() => setSelectedPill((selected) => !selected)}>
               All 32 teams
             </Pill>
@@ -176,7 +179,7 @@ export default function DesignSystemPreview() {
             title="Native controls with shared states."
             titleId="preview-controls-title"
           />
-          <div className="principles-grid">
+          <div className="dd-card-grid">
             <Card>
               <SegmentedControl
                 label="Perspective"
@@ -227,7 +230,7 @@ export default function DesignSystemPreview() {
             rows={TABLE_ROWS}
             getRowKey={(row) => row.id}
           />
-          <div className="principles-grid">
+          <div className="dd-card-grid">
             <StatePanel state="loading" title="Loading league snapshot" description="Fetching rows." />
             <StatePanel state="empty" title="No rows" description="Try widening the filter." />
             <StatePanel
@@ -252,7 +255,7 @@ export default function DesignSystemPreview() {
             title="Attribution and chart details."
             titleId="preview-notices-title"
           />
-          <div className="principles-grid">
+          <div className="dd-card-grid">
             <ProviderNotice provider="MoneyPuck">
               xG data: MoneyPuck.com · synced Dec 20
             </ProviderNotice>

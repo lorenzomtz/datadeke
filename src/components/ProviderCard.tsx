@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   Chip,
+  Disclosure,
   ModelStatusBadge,
 } from './ui';
 
@@ -75,7 +76,6 @@ export default function ProviderCard({
         <div className="provider-card__badges">
           <ModelStatusBadge status={option.status} />
           {active && <Badge tone="success">Active model</Badge>}
-          {option.isDefault && <Badge tone="info">Default</Badge>}
           {!provider.capabilities.shotLevel && <AggregateOnlyBadge />}
         </div>
       </div>
@@ -105,8 +105,7 @@ export default function ProviderCard({
         <p className="provider-card__status-help">
           {option.reason ? `${option.reason} ` : ''}Add{' '}
           <code>{provider.credentials.envVar}</code> or{' '}
-          <code>{provider.credentials.fileEnvVar}</code> to configure this provider. Credential
-          values are never displayed here.
+          <code>{provider.credentials.fileEnvVar}</code> to configure this provider.
         </p>
       ) : option.reason ? (
         <p className="provider-card__status-help">{option.reason}</p>
@@ -131,28 +130,31 @@ export default function ProviderCard({
         )}
       </div>
 
-      <div className="provider-card__validation">
-        <div className="provider-card__validation-head">
+      <Disclosure
+        variant="plain"
+        className="provider-card__details"
+        summary="Validation & access details"
+      >
+        <div className="provider-card__validation">
           <p className="provider-card__label">Published validation &amp; metrics</p>
-          <Badge tone="info">Provider-reported</Badge>
+          <p>
+            {provider.validation.note}{' '}
+            <a href={provider.validation.url} target="_blank" rel="noreferrer">
+              {provider.validation.label} <span aria-hidden="true">↗</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
         </div>
-        <p>
-          {provider.validation.note}{' '}
-          <a href={provider.validation.url} target="_blank" rel="noreferrer">
-            {provider.validation.label} <span aria-hidden="true">↗</span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </p>
-      </div>
 
-      <div className="provider-card__access">
-        <p className="provider-card__label">Access &amp; limitations</p>
-        <ul className="provider-card__notes">
-          {provider.accessNotes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-      </div>
+        <div className="provider-card__access">
+          <p className="provider-card__label">Access &amp; limitations</p>
+          <ul className="provider-card__notes">
+            {provider.accessNotes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      </Disclosure>
 
       <div className="provider-card__links">
         <a href={provider.methodology.url} target="_blank" rel="noreferrer">
@@ -202,8 +204,7 @@ export default function ProviderCard({
         {provider.credentials && (
           <p className="provider-card__credentials">
             Credential names: <code>{provider.credentials.envVar}</code> or{' '}
-            <code>{provider.credentials.fileEnvVar}</code>. DataDeke never displays credential
-            values.
+            <code>{provider.credentials.fileEnvVar}</code>.
           </p>
         )}
         <p className="provider-card__label">
@@ -215,9 +216,8 @@ export default function ProviderCard({
           </code>
         </p>
         <p className="provider-card__guide-note">
-          Provider configuration is local to the data sync. After changing providers or
-          credentials, run <code>pnpm data</code> again so the Model Hub reflects the new
-          status. Setup steps and credential names are documented in{' '}
+          After changing providers or credentials, run <code>pnpm data</code> so the Model Hub
+          reflects the new status. See{' '}
           <a
             href="https://github.com/lorenzomtz/datadeke/blob/main/docs/providers.md"
             target="_blank"

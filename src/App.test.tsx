@@ -46,9 +46,6 @@ describe('App shell and routing', () => {
     ).toBe('Anaheim Ducks');
     expect(document.querySelector('[data-slot="team-switcher"]')).not.toBeNull();
     expect(document.querySelector('[data-slot="model-selector"]')).not.toBeNull();
-    await waitFor(() =>
-      expect(screen.getByText(`Snapshot · ${leagueJson.snapshotDate}`)).toBeTruthy(),
-    );
     expect(document.title).toBe('Overview · DataDeke');
 
     const teamButton = await screen.findByRole('button', {
@@ -60,7 +57,7 @@ describe('App shell and routing', () => {
     expect(modelSlot?.textContent).toContain('MoneyPuck');
 
     const sidebar = screen.getByLabelText('Workspace sidebar');
-    await waitFor(() => expect(sidebar.textContent).toContain('League snapshot loaded'));
+    await waitFor(() => expect(sidebar.textContent).toContain('League snapshot'));
     expect(sidebar.textContent).toContain('All 32 teams');
     expect(sidebar.textContent).toContain('1344 games');
     expect(sidebar.textContent).toContain('934 players');
@@ -154,22 +151,6 @@ describe('App shell and routing', () => {
     expect(screen.getByRole('status', { name: 'Page change announcement' }).textContent).toBe('Overview');
   });
 
-  it('renders capability labels from normalized provider metadata on Overview', async () => {
-    render(<App />);
-    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
-
-    const capabilityLists = screen.getAllByRole('list', { name: /capabilities$/i });
-    expect(capabilityLists).toHaveLength(4);
-    const naturalStatTrick = screen.getByRole('list', {
-      name: 'Natural Stat Trick capabilities',
-    });
-    expect(within(naturalStatTrick).queryByText('Shot-level xG')).toBeNull();
-    expect(within(naturalStatTrick).getByText('Game log')).not.toBeNull();
-    expect(within(naturalStatTrick).getByText('Situation splits')).not.toBeNull();
-    const moneyPuck = screen.getByRole('list', { name: 'MoneyPuck capabilities' });
-    expect(within(moneyPuck).getByText('Shot-level xG')).not.toBeNull();
-  });
-
   it('exposes all five page links in desktop and mobile navigation', async () => {
     render(<App />);
     await waitFor(() => expect(window.location.hash).toBe('#/overview'));
@@ -184,31 +165,6 @@ describe('App shell and routing', () => {
         '#/standings',
         '#/models',
       ]);
-    }
-  });
-
-  it('shows the selected team context on Overview, Shot Lab, and Players but not Standings or Model Hub', async () => {
-    render(<App />);
-    await waitFor(() => expect(window.location.hash).toBe('#/overview'));
-    await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
-
-    for (const hash of ['#/overview', '#/shot-lab', '#/players']) {
-      act(() => {
-        navigateTo(hash);
-      });
-      const bar = screen.getByRole('region', { name: 'Selected team context' });
-      expect(within(bar).getByText('Anaheim Ducks')).not.toBeNull();
-      expect(within(bar).getByText(/18-18-3 · 39 pts/)).not.toBeNull();
-      expect(
-        within(bar).getByText(new RegExp(`League snapshot ${leagueJson.snapshotDate}`)),
-      ).not.toBeNull();
-    }
-
-    for (const hash of ['#/standings', '#/models']) {
-      act(() => {
-        navigateTo(hash);
-      });
-      expect(screen.queryByRole('region', { name: 'Selected team context' })).toBeNull();
     }
   });
 
@@ -268,20 +224,13 @@ describe('App shell and routing', () => {
     );
     expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
     expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
-    const attribution = document.querySelector('[data-slot="model-attribution"]');
-    expect(attribution?.textContent).toContain('Model: MoneyPuck');
-    expect(attribution?.textContent).toContain('money-model-1');
-    expect(attribution?.textContent).toContain('synced Dec 22');
     expect(
-      screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' })[0].getAttribute('href'),
-    ).toBe('https://moneypuck.com/');
+      screen.getByRole('button', { name: /Model: MoneyPuck/ }).textContent,
+    ).toContain('money-model-1');
 
     act(() => {
       navigateTo('#/models');
     });
-    expect(document.querySelector('[data-slot="model-attribution"]')?.textContent).toContain(
-      'MoneyPuck',
-    );
     const group = screen.getByRole('group', { name: 'Active model' });
     await waitFor(() =>
       expect(
@@ -311,23 +260,21 @@ describe('App shell and routing', () => {
     );
     expect(new URLSearchParams(window.location.search).get('team')).toBe('EDM');
     expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
-    const overviewBar = screen.getByRole('region', { name: 'Selected team context' });
-    expect(within(overviewBar).getByText('Edmonton Oilers')).not.toBeNull();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Edmonton Oilers' }),
+    ).toBeTruthy();
 
     act(() => {
       navigateTo('#/shot-lab');
     });
     expect(screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' })).toBeTruthy();
-    expect(
-      within(screen.getByRole('region', { name: 'Selected team context' })).getByText(
-        'Edmonton Oilers',
-      ),
-    ).not.toBeNull();
 
     act(() => {
       navigateTo('#/standings');
     });
     expect(screen.getByText(/League-wide standings, pace, and cut-line insights/i)).not.toBeNull();
-    expect(screen.queryByRole('region', { name: 'Selected team context' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+    ).toBeTruthy();
   });
 });

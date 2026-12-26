@@ -52,7 +52,6 @@ describe('design tokens', () => {
       '--dd-radius-card',
       '--dd-radius-pill',
       '--dd-shadow-card',
-      '--dd-shadow-plate',
       '--dd-shadow-popover',
       '--dd-focus-ring',
       '--dd-chart-grid',
@@ -76,6 +75,13 @@ describe('design tokens', () => {
       expect(tokens[`--dd-${state}-bg`], `${state} background`).toMatch(/^#[0-9a-f]{6}$/i);
       expect(tokens[`--dd-${state}-fg`], `${state} foreground`).toMatch(/^#[0-9a-f]{6}$/i);
     }
+  });
+
+  it('publishes the compact type and radius scale used by shared primitives', () => {
+    expect(tokens['--dd-text-xs']).toBe('11px');
+    expect(tokens['--dd-text-sm']).toBe('13px');
+    expect(tokens['--dd-radius-card']).toBe('16px');
+    expect(tokens['--dd-radius-md']).toBe('12px');
   });
 
   it('publishes distinct warm heatmap colour tokens', () => {

@@ -34,6 +34,7 @@ export interface MetricValueProps<T> {
   unavailableLabel?: string;
   showReason?: boolean;
   showMetadata?: boolean;
+  showProvenance?: boolean;
   size?: 'default' | 'display';
   tone?: MetricValueTone;
   className?: string;
@@ -45,6 +46,7 @@ export function MetricValue<T>({
   unavailableLabel = 'Unavailable',
   showReason = true,
   showMetadata = true,
+  showProvenance = true,
   size = 'default',
   tone = 'default',
   className,
@@ -68,7 +70,7 @@ export function MetricValue<T>({
       <span className="dd-metric__value" title={detail}>
         {valueText}
       </span>
-      <ProvenanceBadge provenance={result.provenance} />
+      {showProvenance && <ProvenanceBadge provenance={result.provenance} />}
       {showMetadata && (
         <ModelCredit
           attribution={metadata.attribution}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import AppShell from './components/AppShell';
-import TeamContextBar from './components/TeamContextBar';
 import { TeamProvider } from './context/TeamContext';
 import { applyPageMetadata } from './lib/documentMeta';
 import type { PageKey } from './lib/pageMeta';
@@ -9,8 +8,6 @@ import OverviewPage from './pages/OverviewPage';
 import ModelHubPage from './pages/ModelHubPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import ShotLabPage from './pages/ShotLabPage';
-
-const TEAM_CONTEXT_PAGES: ReadonlySet<PageKey> = new Set(['overview', 'shotLab', 'players']);
 
 function AppRoutes() {
   const [page, setPage] = useState<PageKey>(() => resolveHashRoute(window.location.hash).page);
@@ -36,7 +33,6 @@ function AppRoutes() {
 
   return (
     <AppShell page={page}>
-      {TEAM_CONTEXT_PAGES.has(page) && <TeamContextBar />}
       {page === 'overview' ? (
         <OverviewPage />
       ) : page === 'shotLab' ? (

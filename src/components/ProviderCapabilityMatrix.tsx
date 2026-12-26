@@ -70,11 +70,10 @@ export default function ProviderCapabilityMatrix({
         getRowKey={(row) => row.provider.id}
       />
       <p className="provider-matrix__note">
-        Capability flags come from the Provider registry.{' '}
         {aggregateOnlyNames.length > 0
-          ? `Aggregate-only providers (${aggregateOnlyNames.join(', ')}) do not publish shot-level xG or period splits; `
-          : 'No provider is aggregate-only in this registry; '}
-        missing Capabilities never fall back to another provider&rsquo;s values.
+          ? `${aggregateOnlyNames.join(', ')} publish aggregate tables only and do not provide shot-level xG or period splits. `
+          : ''}
+        Missing capabilities never fall back to another provider&rsquo;s values.
       </p>
     </div>
   );

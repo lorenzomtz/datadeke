@@ -30,7 +30,6 @@ import {
 import { formatPerGame } from '../lib/teamOverview';
 import { formatXgShare as formatShare } from '../lib/teamDirectory';
 import type { TeamPayload } from '../types/data';
-import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
   Button,
@@ -216,21 +215,18 @@ function TrendChartBody({
           y: 'xgFor',
           fill: 'var(--dd-chart-1)',
           fillOpacity: 0.14,
-          curve: 'monotone-x',
         }),
         areaY(chartRows, {
           x: 'dateValue',
           y: 'xgAgainst',
           fill: 'var(--dd-chart-2)',
           fillOpacity: 0.12,
-          curve: 'monotone-x',
         }),
         lineY(chartRows, {
           x: 'dateValue',
           y: 'xgFor',
           stroke: 'var(--dd-chart-1)',
           strokeWidth: 2.5,
-          curve: 'monotone-x',
         }),
         lineY(chartRows, {
           x: 'dateValue',
@@ -238,7 +234,6 @@ function TrendChartBody({
           stroke: 'var(--dd-chart-2)',
           strokeWidth: 2.5,
           strokeDasharray: '6 4',
-          curve: 'monotone-x',
         }),
         dot([lastRow], {
           x: 'dateValue',
@@ -247,6 +242,7 @@ function TrendChartBody({
           stroke: 'var(--dd-surface)',
           strokeWidth: 2,
           r: 5,
+          symbol: 'square',
         }),
         dot([lastRow], {
           x: 'dateValue',
@@ -431,18 +427,19 @@ function TrendChartBody({
                   y1={geometry.plotTop}
                   y2={geometry.plotBottom}
                 />
-                <circle
+                <rect
                   className="trend-chart__focus-dot trend-chart__focus-dot--for"
-                  cx={activePosition.x}
-                  cy={activePosition.yFor}
-                  r="5"
+                  x={activePosition.x - 5}
+                  y={activePosition.yFor - 5}
+                  width="10"
+                  height="10"
                 />
                 <rect
                   className="trend-chart__focus-dot trend-chart__focus-dot--against"
-                  x={activePosition.x - 4.5}
-                  y={activePosition.yAgainst - 4.5}
-                  width="9"
-                  height="9"
+                  x={activePosition.x - 5}
+                  y={activePosition.yAgainst - 5}
+                  width="10"
+                  height="10"
                 />
               </svg>
             )}
@@ -511,8 +508,7 @@ function TrendChartBody({
             </span>
           </div>
           <p className="trend-chart__instructions" id={instructionsId}>
-            Hover or drag to inspect a game. Focus the chart and use Left and Right arrows, Home,
-            and End to step through games.
+            Hover or use Arrow keys to inspect a game; Home and End jump to the first and last games.
           </p>
         </figcaption>
       </figure>
@@ -526,6 +522,7 @@ function TrendChartBody({
                 result={item.result}
                 format={item.format}
                 showMetadata={false}
+                showProvenance={false}
               />
             </dd>
           </div>
@@ -549,7 +546,6 @@ export default function TeamTrendChart() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModel,
     activeModelOption,
     activeModelStatus,
     activeModelError,
@@ -616,13 +612,6 @@ export default function TeamTrendChart() {
     return null;
   }
 
-  const modelCredit = activeModel ?? activeModelOption;
-  const modelCreditStatus =
-    activeModelStatus === 'loading'
-      ? 'loading'
-      : activeModelStatus === 'error'
-        ? 'error'
-        : 'ready';
   const trends = trendResult?.value ?? null;
   let content: ReactNode;
 
@@ -699,10 +688,9 @@ export default function TeamTrendChart() {
         <Card className="team-trends__card">
           <SectionHeader
             className="trend-chart__section-head"
-            eyebrow="Expected goals"
             title="Expected-goals trend"
             titleId="team-trends-title"
-            description={`${selectedTeam.team.name} xGF and xGA per game from the active public model’s game log, with official game dates, opponents, and results.`}
+            description={`${selectedTeam.team.name} xGF and xGA per game from the active model’s game log.`}
             actions={
               <SegmentedControl
                 label="Trend mode"
@@ -729,16 +717,6 @@ export default function TeamTrendChart() {
               {content}
             </CapabilityGate>
           </CapabilityGate>
-          {modelCredit && (
-            <ActiveModelCredit
-              className="team-trends__credit"
-              name={modelCredit.name}
-              attribution={modelCredit.attribution}
-              modelVersion={modelCredit.modelVersion}
-              syncedAt={modelCredit.syncedAt}
-              status={modelCreditStatus}
-            />
-          )}
         </Card>
       </div>
     </section>

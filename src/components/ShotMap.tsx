@@ -923,10 +923,8 @@ export default function ShotMapPanel({
     >
       <SectionHeader
         className="shot-lab__panel-head"
-        eyebrow="Shot map"
         title="Interactive shot map"
         titleId="shot-lab-shot-map-title"
-        description={`${teamName} · ${perspectiveLabel}: filtered active-model shot attempts on an offensive-zone rink, with xG hexbin heat and xG-sized outcome markers.`}
       />
       <div className="shot-map-panel__body">{content}</div>
     </Card>

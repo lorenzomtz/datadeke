@@ -288,9 +288,6 @@ describe('RecentFormCard', () => {
         /Official results, dates, and standings: NHL snapshot · 2026-12-24\. xGF–xGA: active model game log\./,
       ),
     ).toBeTruthy();
-    expect(
-      screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length,
-    ).toBeGreaterThan(0);
   });
 
   it('keeps scores and results and shows a note when active-model xG is unavailable', async () => {

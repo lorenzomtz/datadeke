@@ -20,11 +20,9 @@ import {
   type GoaltendingRow,
 } from '../lib/goaltendingCard';
 import type { PlayerRef } from '../types/data';
-import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
   Avatar,
-  Badge,
   Button,
   ButtonLink,
   Card,
@@ -101,7 +99,7 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
         <div className="goaltending-goalie__identity">
           <div className="goaltending-goalie__name-line">
             <h3 className="goaltending-goalie__name">{row.name}</h3>
-            <Badge tone={row.role === 'Starter' ? 'info' : 'neutral'}>{row.role}</Badge>
+            <span className="goaltending-goalie__role">{row.role}</span>
           </div>
           <p className="goaltending-goalie__meta">
             {row.sweaterNumber === null ? '' : `#${row.sweaterNumber} · `}
@@ -117,6 +115,7 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
             result={row.gsax}
             format={formatGsax}
             showMetadata={false}
+            showProvenance={false}
             size={row.gsax.value === null ? 'default' : 'display'}
             tone={tone}
             className="goaltending-goalie__gsax"
@@ -129,6 +128,7 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
             result={row.xgAgainst}
             format={formatGoalieXgAgainst}
             showMetadata={false}
+            showProvenance={false}
           />
         </div>
       </div>
@@ -183,8 +183,6 @@ export default function GoaltendingCard() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModel,
-    activeModelOption,
     activeModelStatus,
     activeModelError,
     activeProviderSnapshot,
@@ -294,13 +292,6 @@ export default function GoaltendingCard() {
     return null;
   }
 
-  const modelCredit = activeModel ?? activeModelOption;
-  const modelCreditStatus =
-    activeModelStatus === 'loading'
-      ? 'loading'
-      : activeModelStatus === 'error'
-        ? 'error'
-        : 'ready';
   let content: ReactNode;
 
   if (activeModelStatus === 'loading') {
@@ -383,26 +374,15 @@ export default function GoaltendingCard() {
         <Card className="goaltending__card">
           <SectionHeader
             className="goaltending__section-head"
-            eyebrow="Between the pipes"
             title="Goaltending (GSAx)"
             titleId="goaltending-title"
-            description="Top two active roster goalies by games played, with starter/backup or goalie roles, GSAx, xGA faced, and traditional official stats."
+            description="Top two roster goalies by games played, with GSAx and official stats."
           />
           <CapabilityGate capability="team" title="Goaltending unavailable">
             <CapabilityGate capability="goalie" title="Goaltending unavailable">
               {content}
             </CapabilityGate>
           </CapabilityGate>
-          {modelCredit && (
-            <ActiveModelCredit
-              className="goaltending__credit"
-              name={modelCredit.name}
-              attribution={modelCredit.attribution}
-              modelVersion={modelCredit.modelVersion}
-              syncedAt={modelCredit.syncedAt}
-              status={modelCreditStatus}
-            />
-          )}
         </Card>
       </div>
     </section>

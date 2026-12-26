@@ -41,7 +41,6 @@ export function ModelOptionDetails({ option, active }: ModelOptionDetailsProps) 
       <span className="dd-option__head">
         <Badge tone={`provider-${option.providerId}`}>{option.name}</Badge>
         <ModelStatusBadge status={option.status} />
-        {option.isDefault && <Badge tone="info">Default</Badge>}
         {active && (
           <span className="dd-option__selected" aria-hidden="true">
             Selected
@@ -50,18 +49,19 @@ export function ModelOptionDetails({ option, active }: ModelOptionDetailsProps) 
       </span>
       <span className="dd-option__meta">
         <span>model {option.modelVersion}</span>
-        <span aria-hidden="true">·</span>
         <span>{formatAccessTier(option.accessTier)}</span>
-        <span aria-hidden="true">·</span>
         <span>synced {formatModelSyncDate(option.syncedAt)}</span>
       </span>
       <span className="dd-option__capabilities" aria-label={`${option.name} capabilities`}>
         {CAPABILITY_KEYS.map((key) => {
           const supported = option.capabilities[key];
           return (
-            <Badge key={key} tone={supported ? 'neutral' : 'unavailable'}>
-              {supported ? CAPABILITY_LABELS[key] : `${CAPABILITY_LABELS[key]} · unavailable`}
-            </Badge>
+            <span
+              key={key}
+              className={supported ? 'dd-option__capability' : 'dd-option__capability is-unavailable'}
+            >
+              {supported ? CAPABILITY_LABELS[key] : `${CAPABILITY_LABELS[key]} unavailable`}
+            </span>
           );
         })}
       </span>

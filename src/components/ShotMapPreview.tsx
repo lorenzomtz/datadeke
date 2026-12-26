@@ -24,13 +24,13 @@ import { formatXgValue } from '../lib/teamOverview';
 import { formatXgShare } from '../lib/teamDirectory';
 import { SHOT_HEAT_RAMP, shotHeatFill } from '../lib/shotHeat';
 import { rinkPointFromClientPoint } from '../lib/shotMap';
-import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import ShotRinkBase from './ShotRinkBase';
 import {
   ButtonLink,
   Card,
   ChartTooltip,
+  Disclosure,
   MetricValue,
   SectionHeader,
   StatePanel,
@@ -225,14 +225,20 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
               Hover, tap, or focus the rink and use Left/Right arrows, Home, and End to inspect
               bins.
             </p>
-            <p className="shot-map__note">
-              Mapped {data.mappedAttempts} of {data.totalAttempts} shot attempts in the offensive
-              zone. Bin color and opacity scale with bin xG and cap at the 90th-percentile bin xG (
-              {formatXgValue(data.colorCeiling)}) so the slot stays readable; low-count bins are
-              thinned for large samples. Summary metrics are derived from active-model shot
-              records; high danger uses DataDeke’s under {HIGH_DANGER_DISTANCE_FEET} ft and ±
-              {HIGH_DANGER_HALF_ANGLE_DEGREES}° center-angle rule.
-            </p>
+            <Disclosure
+              variant="plain"
+              className="shot-map__methodology"
+              summary="About this map"
+            >
+              <p className="shot-map__note">
+                Mapped {data.mappedAttempts} of {data.totalAttempts} shot attempts in the
+                offensive zone. Bin color and opacity scale with bin xG and cap at the
+                90th-percentile bin xG ({formatXgValue(data.colorCeiling)}) so the slot stays
+                readable; low-count bins are thinned for large samples. High-danger uses DataDeke’s
+                under {HIGH_DANGER_DISTANCE_FEET} ft and ±{HIGH_DANGER_HALF_ANGLE_DEGREES}°
+                center-angle rule.
+              </p>
+            </Disclosure>
           </figcaption>
         </figure>
 
@@ -241,7 +247,12 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
             <div className="shot-map__stat" key={stat.key}>
               <dt>{stat.label}</dt>
               <dd>
-                <MetricValue result={stat.result} format={stat.format} showMetadata={false} />
+                <MetricValue
+                  result={stat.result}
+                  format={stat.format}
+                  showMetadata={false}
+                  showProvenance={false}
+                />
               </dd>
             </div>
           ))}
@@ -255,7 +266,6 @@ export default function ShotMapPreview() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModel,
     activeModelOption,
     activeModelStatus,
     activeProviderSnapshot,
@@ -286,13 +296,6 @@ export default function ShotMapPreview() {
     return null;
   }
 
-  const modelCredit = activeModel ?? activeModelOption;
-  const modelCreditStatus =
-    activeModelStatus === 'loading'
-      ? 'loading'
-      : activeModelStatus === 'error'
-        ? 'error'
-        : 'ready';
   const canOpenShotLab =
     previewResult?.value != null &&
     activeModelOption?.capabilities?.shotLevel === true &&
@@ -340,10 +343,9 @@ export default function ShotMapPreview() {
         <Card className="shot-map-preview__card">
           <SectionHeader
             className="shot-map-preview__section-head"
-            eyebrow="Shot quality"
             title="Shot-map xG density preview"
             titleId="shot-map-preview-title"
-            description="Where the selected team generates shot quality across the offensive zone, using active-model shot xG."
+            description={`Where ${selectedTeam.team.name} generates shot quality in the offensive zone.`}
             actions={
               canOpenShotLab ? (
                 <ButtonLink href="#/shot-lab" variant="ghost" size="sm">
@@ -357,16 +359,6 @@ export default function ShotMapPreview() {
               {content}
             </CapabilityGate>
           </CapabilityGate>
-          {modelCredit && (
-            <ActiveModelCredit
-              className="shot-map-preview__credit"
-              name={modelCredit.name}
-              attribution={modelCredit.attribution}
-              modelVersion={modelCredit.modelVersion}
-              syncedAt={modelCredit.syncedAt}
-              status={modelCreditStatus}
-            />
-          )}
         </Card>
       </div>
     </section>

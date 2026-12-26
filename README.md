@@ -143,11 +143,11 @@ visualization responsibilities, and Model Hub behavior.
 
 | Page | Route | Current state | Planned content |
 | --- | --- | --- | --- |
-| Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card; brand/principles/provider landing content |
+| Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card |
 | Shot Lab | `#/shot-lab` | Live filter, shot-map, and heat-map workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, visible shot summary, legend, and provider attribution, plus a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips are live; planned summary panel, xG-by-period chart, top shooters, and shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
-| Model Hub | `#/models` | Live selector and formula reference | Active-model selector, derived-analytics formula table, provenance labels, active-model attribution; planned Provider cards, setup guidance, Capability matrix, and model comparison |
+| Model Hub | `#/models` | Live selector, provider cards, capability matrix, comparison, and formula reference | Active-model selector, provider cards with setup guidance, Capability matrix, side-by-side comparison, derived-analytics formula table, provenance labels, and active-model attribution |
 
 Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and keeps all 32 NHL teams in
 scope. The top-bar Team switcher lists every club grouped by conference/division, supports name/common
@@ -263,7 +263,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   │   ├── providerRegistry.mjs/.d.mts     # provider metadata, validation, status, Capability labels
 │   │   └── router.ts                 # canonical hash Route resolution
 │   ├── pages/
-│   │   ├── OverviewPage.tsx          # live landing Page and provider cards
+│   │   ├── OverviewPage.tsx          # live team Overview Page
 │   │   └── PlaceholderPage.tsx       # Placeholder Pages for upcoming milestones
 │   ├── preview/
 │   │   ├── main.tsx                  # design-system preview entry

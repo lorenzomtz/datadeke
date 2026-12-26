@@ -156,7 +156,7 @@ afterEach(() => {
 });
 
 describe('Model Hub provider documentation', () => {
-  it('renders all four provider cards with status, links, capabilities, and provider-reported validation', async () => {
+  it('renders all four provider cards with status, links, capabilities, and published validation', async () => {
     renderModelHub();
 
     const cards = await screen.findAllByRole('article');
@@ -168,7 +168,7 @@ describe('Model Hub provider documentation', () => {
     expect(within(moneyPuck).getByText('Public download')).toBeTruthy();
     expect(within(moneyPuck).getByText('money-model-3')).toBeTruthy();
     expect(within(moneyPuck).getByText('Dec 22')).toBeTruthy();
-    expect(within(moneyPuck).getByText('Provider-reported')).toBeTruthy();
+    expect(within(moneyPuck).getByText('Published validation & metrics')).toBeTruthy();
     expectAttribute(
       within(moneyPuck).getByRole('link', { name: /MoneyPuck — About & How It Works/ }),
       'href',
@@ -245,7 +245,6 @@ describe('Model Hub provider documentation', () => {
     });
     expect(within(oniceGuide).getByText('ONICE_API_KEY')).toBeTruthy();
     expect(within(oniceGuide).getByText('ONICE_API_KEY_FILE')).toBeTruthy();
-    expect(oniceGuide.textContent).toMatch(/never displays credential values/i);
     expect(oniceGuide.textContent).not.toMatch(/secret|password/i);
 
     const puckNightly = screen.getByRole('article', { name: 'Puck Nightly' });
@@ -297,7 +296,7 @@ describe('Model Hub provider documentation', () => {
     renderModelHub();
 
     expect(
-      screen.getByRole('heading', { name: 'A model consumer, not a model author' }),
+      screen.getByRole('heading', { name: 'How DataDeke uses public models' }),
     ).toBeTruthy();
     expect(screen.getByText(/does not fit, train, tune, calibrate, or publish/i)).toBeTruthy();
     expect(screen.getByText(/never scrapes human-facing pages/i)).toBeTruthy();
@@ -310,7 +309,8 @@ describe('Model Hub provider documentation', () => {
       'https://pucknightly.com/methodology/',
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Compare public models/ }));
+    const compareButton = screen.getByRole('button', { name: /Compare public models/ });
+    fireEvent.click(compareButton);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
     expect(
       screen.getByRole('heading', { name: 'How DataDeke derives comparison metrics' }),

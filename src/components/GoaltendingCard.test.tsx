@@ -381,9 +381,6 @@ describe('GoaltendingCard', () => {
       screen.getByText(/gsax, goalsSavedAboveExpected, gsaa fields; DataDeke derived values use/i),
     ).toBeTruthy();
     expect(screen.getByText(/Traditional stats \(GP, GAA, SV%/i)).toBeTruthy();
-    expect(
-      screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length,
-    ).toBeGreaterThan(0);
   });
 
   it('updates GSAx and xGA faced when the active model changes to a provider-published source', async () => {
@@ -407,9 +404,6 @@ describe('GoaltendingCard', () => {
     expect(await within(updatedDostal).findByText('-13.95')).toBeTruthy();
     expect(within(updatedDostal).getByText('Provider-published GSAx')).toBeTruthy();
     expect(within(updatedDostal).getByText('53.0')).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Source: Puck Nightly (pucknightly.com)' }),
-    ).toBeTruthy();
   });
 
   it('shows unavailable labels without zero-filling when GSAx or official stats are missing', async () => {

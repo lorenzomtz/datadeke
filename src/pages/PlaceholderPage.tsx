@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import PageScaffold from '../components/PageScaffold';
 import CapabilityGate from '../components/CapabilityGate';
 import { StatePanel } from '../components/ui';
-import { getPageMetadata, type PageKey } from '../lib/pageMeta';
+import type { PageKey } from '../lib/pageMeta';
 
 type PlaceholderPageKey = Exclude<PageKey, 'overview' | 'modelHub' | 'shotLab'>;
 
 const PAGE_DETAILS: Record<PlaceholderPageKey, string> = {
-  players: 'Skater finishing, creation, and shot-map cards will live here across all 32 teams.',
-  standings: 'League-wide standings, pace, and cut-line insights across all 32 teams will live here.',
+  players: 'Skater finishing, creation, and shot maps across all 32 teams.',
+  standings: 'League-wide standings, pace, and cut-line insights across all 32 teams.',
 };
 
 interface PlaceholderPageProps {
@@ -24,22 +24,17 @@ export default function PlaceholderPage({
   stateDescription,
   children,
 }: PlaceholderPageProps) {
-  const metadata = getPageMetadata(page);
-
   const statePanel = (
     <StatePanel
       className="placeholder-state"
       state="empty"
       title={stateTitle}
-      description={
-        stateDescription ??
-        `${PAGE_DETAILS[page]} The application shell is ready; this page’s analysis tools arrive in its milestone.`
-      }
+      description={stateDescription}
     />
   );
 
   return (
-    <PageScaffold page={page} eyebrow={`${metadata.name} workspace`}>
+    <PageScaffold page={page} description={PAGE_DETAILS[page]}>
       {page === 'players' ? (
         <CapabilityGate capability="shotLevel" className="placeholder-state">
           {statePanel}

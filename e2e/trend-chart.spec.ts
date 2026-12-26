@@ -24,6 +24,7 @@ for (const viewport of VIEWPORTS) {
     const surface = page.getByRole('group', {
       name: 'Inspect expected-goals trend for Anaheim Ducks',
     });
+    await surface.scrollIntoViewIfNeeded();
     await surface.focus();
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toBeVisible();

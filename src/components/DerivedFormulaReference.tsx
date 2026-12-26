@@ -63,7 +63,6 @@ export default function DerivedFormulaReference({
       aria-labelledby="derived-reference-title"
     >
       <SectionHeader
-        eyebrow="Provenance & formulas"
         title="How DataDeke derives comparison metrics"
         titleId="derived-reference-title"
         description="Every output is labeled provider, derived, or unavailable. DataDeke only computes transparent arithmetic over provider-published values; it never fits, trains, tunes, calibrates, or blends an xG model."

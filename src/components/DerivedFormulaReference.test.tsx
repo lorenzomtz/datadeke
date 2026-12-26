@@ -45,7 +45,8 @@ describe('DerivedFormulaReference', () => {
 
     const notice = screen.getByRole('note', { name: 'MoneyPuck provider notice' });
     expect(notice.textContent).toContain('Active model: MoneyPuck');
-    expect(notice.textContent).toContain('model model-2026.1 · synced 2026-12-22');
+    expect(notice.textContent).toContain('model model-2026.1');
+    expect(notice.textContent).toContain('synced 2026-12-22');
     const credit = within(notice).getByRole('link', { name: /xG data: MoneyPuck\.com/ });
     expect(credit.getAttribute('href')).toBe('https://moneypuck.com/');
     expect(notice.textContent).toMatch(/never zero or another model’s values/);

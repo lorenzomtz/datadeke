@@ -9,14 +9,12 @@ import {
 } from '../lib/finishingLeaders';
 import { hashForPage } from '../lib/router';
 import { formatFinishing, formatXgValue } from '../lib/teamOverview';
-import ActiveModelCredit from './ActiveModelCredit';
 import CapabilityGate from './CapabilityGate';
 import {
   Avatar,
   ButtonLink,
   Card,
   MetricValue,
-  ProvenanceBadge,
   RowLink,
   SectionHeader,
   StatePanel,
@@ -113,6 +111,7 @@ function LeadersContent({
             result={teamTotal}
             format={formatFinishing}
             showMetadata={false}
+            showProvenance={false}
           />
         </p>
         <p className="finishing-leaders__context">
@@ -126,8 +125,7 @@ function LeadersContent({
         )}
       </div>
       <p className="finishing-leaders__footnote">
-        <ProvenanceBadge provenance="derived" /> G−xG is derived from official goals and
-        active-provider xG.
+        G−xG is derived from official goals and active-model xG.
       </p>
     </>
   );
@@ -137,8 +135,6 @@ export default function FinishingLeadersCard() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModel,
-    activeModelOption,
     activeModelStatus,
     activeProviderSnapshot,
     loadPlayerPayload,
@@ -252,13 +248,6 @@ export default function FinishingLeadersCard() {
     return null;
   }
 
-  const modelCredit = activeModel ?? activeModelOption;
-  const modelCreditStatus =
-    activeModelStatus === 'loading'
-      ? 'loading'
-      : activeModelStatus === 'error'
-        ? 'error'
-        : 'ready';
   let content: ReactNode;
 
   if (playerIndexStatus !== 'ready') {
@@ -308,10 +297,9 @@ export default function FinishingLeadersCard() {
         <Card className="finishing-leaders__card">
           <SectionHeader
             className="finishing-leaders__section-head"
-            eyebrow="Team finishing"
             title="Finishing leaders"
             titleId="finishing-leaders-title"
-            description="Top five skaters by goals minus expected goals, using official goals and the active public model’s xG."
+            description="Top five skaters by goals minus xG this season."
             actions={
               <ButtonLink href="#/players" variant="ghost" size="sm">
                 All players
@@ -323,16 +311,6 @@ export default function FinishingLeadersCard() {
               {content}
             </CapabilityGate>
           </CapabilityGate>
-          {modelCredit && (
-            <ActiveModelCredit
-              className="finishing-leaders__credit"
-              name={modelCredit.name}
-              attribution={modelCredit.attribution}
-              modelVersion={modelCredit.modelVersion}
-              syncedAt={modelCredit.syncedAt}
-              status={modelCreditStatus}
-            />
-          )}
         </Card>
       </div>
     </section>

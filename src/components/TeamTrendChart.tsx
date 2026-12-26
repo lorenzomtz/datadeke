@@ -533,7 +533,7 @@ function TrendChartBody({
 
       <p className="dd-provenance-note">
         <ProvenanceBadge provenance="derived" />
-        <span>Summary metrics are derived from active-model game-log xG.</span>
+        <span>Summary metrics are derived from active-model game-log values and games played.</span>
       </p>
 
       <Disclosure
@@ -717,7 +717,7 @@ export default function TeamTrendChart() {
           <CapabilityGate
             capability="team"
             title="Expected-goals trend unavailable"
-            description={`${activeModelOption?.name ?? 'The active model'} does not publish team xG data (team capability unavailable). The expected-goals trend is never filled from another model.`}
+            description={`${activeModelOption?.name ?? 'The active model'} does not publish team xG data. The expected-goals trend is never filled from another model.`}
           >
             <CapabilityGate
               capability="gameLog"

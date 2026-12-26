@@ -25,7 +25,7 @@ All screenshots use identical fixture data (`team=ANA`, `model=moneypuck`). View
 - Shell: `TeamContextBar`, `ModelAttributionChip`, breadcrumb, topbar snapshot chip, sidebar numbering and slogan.
 - Overview: hero/brand plate, principles and provider catalogue, per-card credit footers, repeated `derived` pills, duplicate snapshot chip/eyebrow.
 - Copy: filter narration, duplicate summary, placeholder milestone copy, credential disclaimers, `Provider-reported`/`Default` badges, artificial contrast slogans.
-- Styles/tokens: hero/brand-plate/principles/context-bar CSS, left-border accents, hover transforms, ambient gradients, unused `--dd-highlight`, `--dd-shadow-plate`, plate/footer glow tokens, `--dd-tracking-label`.
+- Styles/tokens: hero/brand-plate/principles/context-bar CSS, page-local `<details>` summary styles, left-border accents, hover transforms, ambient gradients, unused `--dd-highlight`, `--dd-shadow-plate`, plate/footer glow tokens, `--dd-tracking-label`, `--dd-space-9`.
 
 ## Before → after copy examples
 
@@ -41,7 +41,7 @@ All screenshots use identical fixture data (`team=ANA`, `model=moneypuck`). View
 
 ## Components simplified / reused
 
-- Added shared `Disclosure` primitive (hover/active/focus-visible/open states) and reused it in Provider cards, Model Hub policy and Trend chart game log.
+- Added shared `Disclosure` primitive (hover/active/focus-visible/open states) and reused it in Provider card validation/setup, Model Hub policy, Shot Map methodology, and Trend chart game log.
 - Added shared `.dd-card-grid` / `.dd-action-row` layout helpers and refactored the design-system preview onto them and `.page-scaffold`.
 - Extended `ProvenanceBadge` with a text variant; added `MetricValue` `showProvenance` opt-out; unified provenance notes via `.dd-provenance-note`.
 - Shared tokens updated for compact type/radius scale; docs, tests and preview aligned.

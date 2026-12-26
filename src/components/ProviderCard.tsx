@@ -1,10 +1,5 @@
-import { useId, useState } from 'react';
 import type { PublicModelProvider } from '../content/providers';
-import {
-  CAPABILITY_KEYS,
-  CAPABILITY_LABELS,
-  getEnabledCapabilities,
-} from '../lib/modelRegistry';
+import { CAPABILITY_KEYS, CAPABILITY_LABELS } from '../lib/modelRegistry';
 import {
   formatAccessTier,
   formatModelSyncDate,
@@ -13,7 +8,6 @@ import {
 import {
   AggregateOnlyBadge,
   Badge,
-  Button,
   Card,
   Disclosure,
   ModelStatusBadge,
@@ -45,13 +39,6 @@ export default function ProviderCard({
   active,
   enableCommand,
 }: ProviderCardProps) {
-  const [guideOpen, setGuideOpen] = useState(false);
-  const guideId = `${useId().replace(/:/g, '')}-provider-guide`;
-  const supportedCapabilities = getEnabledCapabilities(provider.capabilities);
-  const missingCapabilities = CAPABILITY_KEYS.filter(
-    (key) => !provider.capabilities[key],
-  ).map((key) => CAPABILITY_LABELS[key]);
-
   return (
     <Card
       as="article"
@@ -113,20 +100,24 @@ export default function ProviderCard({
       <div className="provider-card__capabilities">
         <p className="provider-card__label">Capabilities</p>
         <ul
-          className="provider-capabilities provider-capabilities--plain"
+          className="dd-capability-list"
           aria-label={`${provider.name} capabilities`}
         >
-          {supportedCapabilities.map(({ key, label }) => (
-            <li key={key}>
-              <span>{label}</span>
-            </li>
-          ))}
+          {CAPABILITY_KEYS.map((key) => {
+            const supported = provider.capabilities[key];
+            return (
+              <li key={key}>
+                <span
+                  className={`dd-capability${
+                    supported ? '' : ' dd-capability--unavailable'
+                  }`}
+                >
+                  {supported ? CAPABILITY_LABELS[key] : `${CAPABILITY_LABELS[key]} unavailable`}
+                </span>
+              </li>
+            );
+          })}
         </ul>
-        {missingCapabilities.length > 0 && (
-          <p className="provider-card__missing">
-            Not published: {missingCapabilities.join(', ')}.
-          </p>
-        )}
       </div>
 
       <Disclosure
@@ -176,58 +167,51 @@ export default function ProviderCard({
         )}
       </div>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        className="provider-card__toggle"
-        aria-expanded={guideOpen}
-        aria-controls={guideId}
-        onClick={() => setGuideOpen((open) => !open)}
+      <Disclosure
+        variant="plain"
+        className="provider-card__setup"
+        summary={providerActionLabel(provider, option)}
       >
-        {providerActionLabel(provider, option)}
-      </Button>
-
-      <div
-        id={guideId}
-        className="provider-card__guide"
-        hidden={!guideOpen}
-        role="region"
-        aria-label={`${provider.name} setup guidance`}
-      >
-        <p className="provider-card__label">Setup steps</p>
-        <ol className="provider-card__steps">
-          {provider.setupSteps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        {provider.credentials && (
-          <p className="provider-card__credentials">
-            Credential names: <code>{provider.credentials.envVar}</code> or{' '}
-            <code>{provider.credentials.fileEnvVar}</code>.
+        <div
+          className="provider-card__guide"
+          role="region"
+          aria-label={`${provider.name} setup guidance`}
+        >
+          <p className="provider-card__label">Setup steps</p>
+          <ol className="provider-card__steps">
+            {provider.setupSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {provider.credentials && (
+            <p className="provider-card__credentials">
+              Credential names: <code>{provider.credentials.envVar}</code> or{' '}
+              <code>{provider.credentials.fileEnvVar}</code>.
+            </p>
+          )}
+          <p className="provider-card__label">
+            {option.status === 'disabled' ? 'Enable locally' : 'Check locally'}
           </p>
-        )}
-        <p className="provider-card__label">
-          {option.status === 'disabled' ? 'Enable locally' : 'Check locally'}
-        </p>
-        <p className="provider-card__command">
-          <code>
-            {option.status === 'disabled' ? enableCommand : 'pnpm data --status'}
-          </code>
-        </p>
-        <p className="provider-card__guide-note">
-          After changing providers or credentials, run <code>pnpm data</code> so the Model Hub
-          reflects the new status. See{' '}
-          <a
-            href="https://github.com/lorenzomtz/datadeke/blob/main/docs/providers.md"
-            target="_blank"
-            rel="noreferrer"
-          >
-            docs/providers.md <span aria-hidden="true">↗</span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          .
-        </p>
-      </div>
+          <p className="provider-card__command">
+            <code>
+              {option.status === 'disabled' ? enableCommand : 'pnpm data --status'}
+            </code>
+          </p>
+          <p className="provider-card__guide-note">
+            After changing providers or credentials, run <code>pnpm data</code> so the Model Hub
+            reflects the new status. See{' '}
+            <a
+              href="https://github.com/lorenzomtz/datadeke/blob/main/docs/providers.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              docs/providers.md <span aria-hidden="true">↗</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            .
+          </p>
+        </div>
+      </Disclosure>
     </Card>
   );
 }

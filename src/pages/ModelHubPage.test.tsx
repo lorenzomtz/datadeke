@@ -196,7 +196,8 @@ describe('Model Hub provider documentation', () => {
     expect(within(nst).getByText('Free key')).toBeTruthy();
     expect(within(nst).getByText('Aggregate-only')).toBeTruthy();
     expect(within(nst).getByText('nst-model-2')).toBeTruthy();
-    expect(within(nst).getByText(/Not published: Shot-level xG, Period splits\./)).toBeTruthy();
+    expect(within(nst).getByText('Shot-level xG unavailable')).toBeTruthy();
+    expect(within(nst).getByText('Period splits unavailable')).toBeTruthy();
     expect(within(nst).getByText(/80 loads per 5 minutes/)).toBeTruthy();
     expectAttribute(
       within(nst).getByRole('link', { name: /Glossary/ }),
@@ -225,12 +226,10 @@ describe('Model Hub provider documentation', () => {
     renderModelHub();
 
     const moneyPuck = await screen.findByRole('article', { name: 'MoneyPuck' });
-    const moneyPuckToggle = within(moneyPuck).getByRole('button', {
-      name: 'View MoneyPuck setup',
-    });
-    expect(moneyPuckToggle.getAttribute('aria-expanded')).toBe('false');
+    const moneyPuckToggle = within(moneyPuck).getByText('View MoneyPuck setup');
+    expect(moneyPuckToggle.closest('details')?.hasAttribute('open')).toBe(false);
     fireEvent.click(moneyPuckToggle);
-    expect(moneyPuckToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(moneyPuckToggle.closest('details')?.hasAttribute('open')).toBe(true);
     const moneyPuckGuide = within(moneyPuck).getByRole('region', {
       name: 'MoneyPuck setup guidance',
     });
@@ -239,7 +238,7 @@ describe('Model Hub provider documentation', () => {
     expect(within(moneyPuckGuide).getByText('pnpm data --status')).toBeTruthy();
 
     const onice = screen.getByRole('article', { name: 'onice.dev' });
-    fireEvent.click(within(onice).getByRole('button', { name: 'Fix onice.dev setup' }));
+    fireEvent.click(within(onice).getByText('Fix onice.dev setup'));
     const oniceGuide = within(onice).getByRole('region', {
       name: 'onice.dev setup guidance',
     });
@@ -248,10 +247,7 @@ describe('Model Hub provider documentation', () => {
     expect(oniceGuide.textContent).not.toMatch(/secret|password/i);
 
     const puckNightly = screen.getByRole('article', { name: 'Puck Nightly' });
-    const enableButton = within(puckNightly).getByRole('button', {
-      name: 'Enable Puck Nightly',
-    });
-    fireEvent.click(enableButton);
+    fireEvent.click(within(puckNightly).getByText('Enable Puck Nightly'));
     const puckGuide = within(puckNightly).getByRole('region', {
       name: 'Puck Nightly setup guidance',
     });

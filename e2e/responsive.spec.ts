@@ -44,6 +44,11 @@ for (const viewport of VIEWPORTS) {
       await expect(sidebar).toBeHidden();
       await expect(primaryNav).toBeHidden();
       await expectNavLinks(mobileNav);
+      const mobileNavWidth = await mobileNav.evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }));
+      expect(mobileNavWidth.scrollWidth).toBeLessThanOrEqual(mobileNavWidth.clientWidth + 1);
     } else {
       await expect(sidebar).toBeVisible();
       await expect(primaryNav).toBeVisible();

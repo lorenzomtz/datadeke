@@ -136,7 +136,7 @@ Open a GitHub issue with the provider ID, `modelVersion`, `syncedAt`, `snapshotD
 
 ## Attribution requirements
 
-Provider outputs remain attributed to their creators. Keep these exact credit labels visible wherever the associated values appear:
+Provider outputs remain attributed to their creators. Keep these exact credit labels visible on every Page that displays the associated provider-derived values; one visible page-level credit next to the Page’s analytics content is sufficient (individual cards should not repeat it):
 
 | Provider | Required credit |
 | --- | --- |
@@ -145,4 +145,4 @@ Provider outputs remain attributed to their creators. Keep these exact credit la
 | onice.dev | `Data: onice.dev` with link to <https://onice.dev/> |
 | Puck Nightly | `Source: Puck Nightly (pucknightly.com)` with link to <https://pucknightly.com/> |
 
-Always show the active model version and sync date next to provider-derived data. DataDeke is not affiliated with or endorsed by any provider; provider names and marks belong to their respective owners.
+Always show the active model version and sync date alongside that visible credit. DataDeke is not affiliated with or endorsed by any provider; provider names and marks belong to their respective owners.

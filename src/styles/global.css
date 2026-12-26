@@ -2020,7 +2020,7 @@ ul {
 }
 
 .section-head .eyebrow {
-  margin-bottom: 8px;
+  margin-bottom: var(--dd-space-2);
 }
 
 .section h2,
@@ -2125,12 +2125,6 @@ ul {
   list-style: none;
 }
 
-.provider-capabilities--plain {
-  color: var(--dd-muted);
-  font-size: var(--dd-text-xs);
-  line-height: 1.35;
-}
-
 
 
 /* --------------------------------------------------------------------------
@@ -2139,12 +2133,12 @@ ul {
 
 .model-hub-section {
   margin-top: var(--dd-space-8);
-  scroll-margin-top: calc(var(--dd-header-height) + 16px);
+  scroll-margin-top: calc(var(--dd-header-height) + var(--dd-space-4));
 }
 
 .model-hub-section:focus-visible {
   outline: var(--dd-focus-ring);
-  outline-offset: 8px;
+  outline-offset: var(--dd-space-2);
   border-radius: var(--dd-radius-sm);
 }
 
@@ -2239,17 +2233,6 @@ ul {
   min-width: 0;
 }
 
-.provider-card__capabilities .provider-capabilities {
-  margin-top: 0;
-}
-
-.provider-card__missing {
-  margin: 0;
-  color: var(--dd-unavailable-fg);
-  font-size: var(--dd-text-xs);
-  line-height: 1.5;
-}
-
 .provider-card .provider-card__details {
   margin-top: var(--dd-space-1);
   padding-top: var(--dd-space-3);
@@ -2335,8 +2318,7 @@ ul {
   outline-offset: 2px;
 }
 
-.provider-card__toggle {
-  align-self: flex-start;
+.provider-card__setup {
   margin-top: auto;
 }
 
@@ -2348,10 +2330,6 @@ ul {
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-sm);
   background: var(--dd-surface-muted);
-}
-
-.provider-card__guide[hidden] {
-  display: none;
 }
 
 .provider-card__command {
@@ -3196,11 +3174,11 @@ ul {
   .mobile-nav-list {
     display: flex;
     align-items: center;
-    gap: var(--dd-space-1);
+    gap: 0;
     width: max-content;
     min-width: 100%;
     margin: 0;
-    padding: var(--dd-space-2) var(--dd-space-3);
+    padding: var(--dd-space-2);
     list-style: none;
   }
 
@@ -3208,7 +3186,7 @@ ul {
     display: inline-flex;
     align-items: center;
     min-height: var(--dd-space-8);
-    padding: var(--dd-space-1) var(--dd-space-2);
+    padding: var(--dd-space-1);
     border-radius: var(--dd-radius-pill);
     color: var(--dd-slate);
     font-size: var(--dd-text-sm);

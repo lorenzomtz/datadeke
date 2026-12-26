@@ -253,7 +253,7 @@ describe('TeamTrendChart', () => {
     expect(within(summary).getByText('Attempts / game')).toBeTruthy();
     expect(within(summary).getByText('20.00')).toBeTruthy();
     expect(
-      screen.getByText('Summary metrics are derived from active-model game-log xG.'),
+      screen.getByText('Summary metrics are derived from active-model game-log values and games played.'),
     ).toBeTruthy();
     expect(screen.getByText('View game-by-game data')).toBeTruthy();
 

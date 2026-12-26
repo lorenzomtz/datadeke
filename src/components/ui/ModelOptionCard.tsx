@@ -52,13 +52,13 @@ export function ModelOptionDetails({ option, active }: ModelOptionDetailsProps) 
         <span>{formatAccessTier(option.accessTier)}</span>
         <span>synced {formatModelSyncDate(option.syncedAt)}</span>
       </span>
-      <span className="dd-option__capabilities" aria-label={`${option.name} capabilities`}>
+      <span className="dd-capability-list" aria-label={`${option.name} capabilities`}>
         {CAPABILITY_KEYS.map((key) => {
           const supported = option.capabilities[key];
           return (
             <span
               key={key}
-              className={supported ? 'dd-option__capability' : 'dd-option__capability is-unavailable'}
+              className={`dd-capability${supported ? '' : ' dd-capability--unavailable'}`}
             >
               {supported ? CAPABILITY_LABELS[key] : `${CAPABILITY_LABELS[key]} unavailable`}
             </span>

@@ -50,6 +50,7 @@ import {
   MetricValue,
   ModelCredit,
   ModelStatusBadge,
+  ProvenanceBadge,
   Pill,
   ProviderNotice,
   RowLink,
@@ -136,7 +137,7 @@ Provider notices and capability warnings render their title and message directly
 
 ### Derived values and provenance
 
-- `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Never relies on colour alone.
+- `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Set `variant="text"` for a compact plain-text label (for dense comparison table cells). Never relies on colour alone. Pair the badge with `.dd-provenance-note` for one visible provenance note per analytics group.
 - `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero. Optional `tone` maps positive, negative, or neutral value semantics to shared state tokens. Set `showProvenance={false}` when provenance is stated once elsewhere on the page (for example KPI cards and summary grids) so repeated `derived` badges do not become visual noise.
 - `StatGrid` — labelled definition-list grid for compact secondary stats; renders numeric items with optional formatters, text items as-is, and an explicit `Unavailable` label when a value is null.
 

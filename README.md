@@ -152,8 +152,8 @@ visualization responsibilities, and Model Hub behavior.
 Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and keeps all 32 NHL teams in
 scope. The top-bar Team switcher lists every club grouped by conference/division, supports name/common
 name/abbreviation search, shows current record and points, and adds xG-share badges when the active provider
-has team values. The selected team persists in `?team=<ABBR>` and `localStorage` and drives Overview, Shot Lab,
-and Players; Standings stays league-wide. When the active provider lacks a Capability, the affected Page shows
+has team values. The selected team persists in `?team=<ABBR>` and `localStorage` and drives Overview and
+Shot Lab (and the upcoming Players analysis); Standings stays league-wide. When the active provider lacks a Capability, the affected Page shows
 an unavailable state instead of substituting another provider’s values. Page details are in the
 [Page map](docs/architecture.md#page-map).
 

@@ -385,7 +385,13 @@ function ShotLabWorkspace() {
             }
           />
         </form>
-        <p className="sr-only" aria-label="Current Shot Lab selection">
+        <p
+          className="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label="Current Shot Lab selection"
+        >
           {summary}
         </p>
         {modelCredit && (

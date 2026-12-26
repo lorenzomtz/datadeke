@@ -35,6 +35,7 @@ import {
   ModelCredit,
   MetricValue,
   ModelStatusBadge,
+  ProvenanceBadge,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -77,7 +78,7 @@ function ComparisonValueCell({
         className="comparison-value"
       />
       {result.value !== null && (
-        <span className="comparison-value__provenance">{result.provenance}</span>
+        <ProvenanceBadge provenance={result.provenance} variant="text" />
       )}
       {result.value === null && result.reason && (
         <span className="sr-only"> — {result.reason}</span>

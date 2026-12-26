@@ -62,7 +62,7 @@ export default function ComparisonChart({ chart, metric }: ComparisonChartProps)
       ariaLabel: `Provider comparison scatter for ${metric.label}: ${baseline.name} versus ${series
         .map(({ option }) => option.name)
         .join(' and ')}`,
-      ariaDescription: `Each point is one entity where both providers publish ${metric.label}. The dashed line marks equal values; points away from the line show descriptive model differences, not correctness.`,
+      ariaDescription: `Each point is one entity where both providers publish ${metric.label}. The dashed line marks equal values; points away from the line show descriptive model differences.`,
       style: {
         background: 'transparent',
         color: 'var(--dd-ink)',
@@ -143,8 +143,7 @@ export default function ComparisonChart({ chart, metric }: ComparisonChartProps)
         <p>
           Points show entities where both providers publish {metric.label}. The dashed line is
           equality (y = x): points above or below it show descriptive differences from different
-          model features, training data, and strength-state handling — never &ldquo;correct vs.
-          wrong&rdquo;.
+          model features, training data, and strength-state handling.
         </p>
         <p className="comparison-chart__baseline">
           Baseline: {baseline.name} ·{' '}

@@ -30,8 +30,8 @@ export function ModelCredit({
       <a href={attribution.url} target="_blank" rel="noreferrer">
         {attribution.text}
       </a>{' '}
-      <span className="dd-model-credit__detail">model {modelVersion}</span>{' '}
-      <span className="dd-model-credit__detail">{syncText}</span>
+      <span>model {modelVersion}</span>{' '}
+      <span>{syncText}</span>
     </span>
   );
 }

@@ -132,7 +132,7 @@ describe('CapabilityGate', () => {
     );
     const warning = screen.getByRole('status');
     expect(warning.textContent).toContain('Natural Stat Trick');
-    expect(warning.textContent).toContain('shotLevel');
+    expect(warning.textContent).toContain('shot-level xG');
     expect(screen.queryByText('Shot-level workspace')).toBeNull();
 
     const switcher = screen.getByRole('group', { name: 'Switch to a shot-level model' });

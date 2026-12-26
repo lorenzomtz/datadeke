@@ -37,7 +37,9 @@ import {
   Card,
   ChartTooltip,
   DataTable,
+  Disclosure,
   MetricValue,
+  ProvenanceBadge,
   SectionHeader,
   SegmentedControl,
   StatePanel,
@@ -529,15 +531,23 @@ function TrendChartBody({
         ))}
       </dl>
 
-      <details className="trend-chart__data">
-        <summary>View game-by-game data</summary>
+      <p className="dd-provenance-note">
+        <ProvenanceBadge provenance="derived" />
+        <span>Summary metrics are derived from active-model game-log xG.</span>
+      </p>
+
+      <Disclosure
+        variant="plain"
+        className="trend-chart__data"
+        summary="View game-by-game data"
+      >
         <DataTable
           caption={`Game-by-game expected goals for ${teamName}`}
           columns={columns}
           rows={points}
           getRowKey={(point) => point.gameId}
         />
-      </details>
+      </Disclosure>
     </>
   );
 }
@@ -712,7 +722,7 @@ export default function TeamTrendChart() {
             <CapabilityGate
               capability="gameLog"
               title="Expected-goals trend unavailable"
-              description={`${activeModelOption?.name ?? 'The active model'} does not publish the gameLog Capability (Game log). The expected-goals trend is never filled from another model.`}
+              description={`${activeModelOption?.name ?? 'The active model'} does not publish game-log data. The expected-goals trend is never filled from another model.`}
             >
               {content}
             </CapabilityGate>

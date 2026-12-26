@@ -14,7 +14,7 @@ Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate 
 | Group | Tokens | Notes |
 | --- | --- | --- |
 | Colour | `--dd-ink`, `--dd-ink-2`, `--dd-slate`, `--dd-muted`, `--dd-bg`, `--dd-surface`, `--dd-surface-muted`, `--dd-line`, `--dd-accent*` | Glacier palette and derived surfaces. |
-| Typography | `--dd-font-display`, `--dd-font-sans`, `--dd-font-mono`, `--dd-text-xs`…`--dd-text-xl`, `--dd-tracking-label` | Local Fontsource fonts: Barlow Condensed, DM Sans, JetBrains Mono. |
+| Typography | `--dd-font-display`, `--dd-font-sans`, `--dd-font-mono`, `--dd-text-xs`…`--dd-text-xl` | Local Fontsource fonts: Barlow Condensed, DM Sans, JetBrains Mono. |
 | Spacing | `--dd-space-1`…`--dd-space-10` | 4 px-based spacing scale. |
 | Radii | `--dd-radius-xs`, `--dd-radius-sm`, `--dd-radius-md`, `--dd-radius-lg`, `--dd-radius-card`, `--dd-radius-pill` | Shared corner language. |
 | Elevation | `--dd-shadow-card`, `--dd-shadow-popover` | Surface elevation. |

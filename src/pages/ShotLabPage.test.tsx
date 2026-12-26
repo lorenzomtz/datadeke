@@ -482,7 +482,7 @@ describe('ShotLabPage', () => {
     renderShotLab('onice');
 
     expect(
-      await screen.findByText(/does not publish the shotLevel Capability/i),
+      await screen.findByText(/does not publish shot-level xG/i),
     ).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Perspective' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset filters' })).toBeNull();

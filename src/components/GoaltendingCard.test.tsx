@@ -377,6 +377,7 @@ describe('GoaltendingCard', () => {
       screen.getByText(/Showing the top 2 of 3 active roster goalies by games played/i),
     ).toBeTruthy();
     expect(screen.getByText(/positive is good; negative is below expected/i)).toBeTruthy();
+    expect(screen.getAllByText(/^(provider|derived)$/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(/gsax, goalsSavedAboveExpected, gsaa fields; DataDeke derived values use/i),
     ).toBeTruthy();
@@ -456,7 +457,7 @@ describe('GoaltendingCard', () => {
       }),
     );
 
-    expect(await screen.findByText(/does not publish the goalie Capability/i)).toBeTruthy();
+    expect(await screen.findByText(/does not publish goalie data/i)).toBeTruthy();
     expect(
       screen.getByRole('group', { name: 'Switch to a goalie model' }),
     ).toBeTruthy();

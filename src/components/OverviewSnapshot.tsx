@@ -292,7 +292,7 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
 
       <KpiCard
         title="xGA per game"
-        headingAdornment={<span className="overview-kpi-card__flag">Lower is better</span>}
+        headingAdornment={<span className="dd-stat-label">Lower is better</span>}
       >
         <MetricValue
           result={metrics.xgAgainstPerGame}
@@ -335,7 +335,7 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
         />
       </KpiCard>
     </ul>
-    <p className="overview-kpi-provenance">
+    <p className="dd-provenance-note">
       <ProvenanceBadge provenance="derived" />
       <span>Derived from active-model xG and official goals.</span>
     </p>
@@ -472,7 +472,7 @@ export default function OverviewSnapshot() {
   } else if (!overview) {
     const reason =
       activeModel && !activeModel.supportsTeamXg
-        ? `${activeModel.name} does not publish team xG data (team capability unavailable). Values are not filled from another model.`
+        ? `${activeModel.name} does not publish team xG data. Values are not filled from another model.`
         : activeModel
           ? `${activeModel.name} team xG values are unavailable for this snapshot.`
           : 'No active team-capable public model is selected.';

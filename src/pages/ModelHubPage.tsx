@@ -149,10 +149,7 @@ export default function ModelHubPage() {
           titleId="model-usage-title"
           description="DataDeke credits public models and does not publish an xG model of its own."
         />
-        <Disclosure
-          className="model-hub-disclosure"
-          summary="Usage rules, model differences, and access policy"
-        >
+        <Disclosure summary="Usage rules, model differences, and access policy">
           <ul className="model-hub-rules">
             {USAGE_RULES.map((rule) => (
               <li key={rule.title}>

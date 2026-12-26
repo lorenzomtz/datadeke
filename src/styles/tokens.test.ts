@@ -41,7 +41,6 @@ describe('design tokens', () => {
       '--dd-text-xs',
       '--dd-text-base',
       '--dd-text-xl',
-      '--dd-tracking-label',
       '--dd-space-1',
       '--dd-space-4',
       '--dd-space-8',

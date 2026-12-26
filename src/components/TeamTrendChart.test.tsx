@@ -252,6 +252,10 @@ describe('TeamTrendChart', () => {
     expect(within(summary).getByText('62%')).toBeTruthy();
     expect(within(summary).getByText('Attempts / game')).toBeTruthy();
     expect(within(summary).getByText('20.00')).toBeTruthy();
+    expect(
+      screen.getByText('Summary metrics are derived from active-model game-log xG.'),
+    ).toBeTruthy();
+    expect(screen.getByText('View game-by-game data')).toBeTruthy();
 
     const surface = screen.getByRole('group', {
       name: 'Inspect expected-goals trend for Anaheim Ducks',
@@ -314,7 +318,7 @@ describe('TeamTrendChart', () => {
     });
     renderChart(source);
 
-    expect(await screen.findByText(/does not publish the gameLog Capability/i)).toBeTruthy();
+    expect(await screen.findByText(/does not publish game-log data/i)).toBeTruthy();
     const switchGroup = screen.getByRole('group', { name: 'Switch to a game log model' });
     expect(within(switchGroup).getByRole('button', { name: 'Puck Nightly' })).toBeTruthy();
     expect(document.querySelector('svg[aria-label*="Expected-goals trend for"]')).toBeNull();

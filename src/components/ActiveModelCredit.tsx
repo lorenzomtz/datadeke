@@ -21,7 +21,9 @@ export default function ActiveModelCredit({
 }: ActiveModelCreditProps) {
   return (
     <p className={cx('dd-active-model', className)}>
-      Active model: <strong>{name}</strong> ·{' '}
+      <span>
+        Active model: <strong>{name}</strong>
+      </span>{' '}
       <ModelCredit
         attribution={attribution}
         modelVersion={modelVersion}

@@ -42,7 +42,8 @@ describe('MetricValue', () => {
     );
     const credit = screen.getByRole('link', { name: /xG data: MoneyPuck\.com/ });
     expect(credit.getAttribute('href')).toBe('https://moneypuck.com/');
-    expect(credit.parentElement?.textContent).toContain('model model-2026.1 · synced 2026-12-22');
+    expect(credit.parentElement?.textContent).toContain('model model-2026.1');
+    expect(credit.parentElement?.textContent).toContain('synced 2026-12-22');
   });
 
   it('renders unavailable results as unavailable with a reason instead of zero', () => {

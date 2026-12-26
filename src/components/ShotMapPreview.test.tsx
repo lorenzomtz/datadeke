@@ -228,8 +228,6 @@ describe('ShotMapPreview', () => {
 
     const shotLab = screen.getByRole('link', { name: 'Open Shot Lab' });
     expect(shotLab.getAttribute('href')).toBe('#/shot-lab');
-    expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/model shot-map-model-1 · synced 2026-12-24/).length).toBeGreaterThan(0);
 
     const surface = screen.getByRole('group', {
       name: 'Inspect shot-map xG bins for Anaheim Ducks',

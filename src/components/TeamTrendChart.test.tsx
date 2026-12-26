@@ -252,10 +252,6 @@ describe('TeamTrendChart', () => {
     expect(within(summary).getByText('62%')).toBeTruthy();
     expect(within(summary).getByText('Attempts / game')).toBeTruthy();
     expect(within(summary).getByText('20.00')).toBeTruthy();
-    expect(within(summary).getAllByText('derived')).toHaveLength(4);
-
-    expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/model trend-model-1 · synced 2026-12-23/).length).toBeGreaterThan(0);
 
     const surface = screen.getByRole('group', {
       name: 'Inspect expected-goals trend for Anaheim Ducks',

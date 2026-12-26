@@ -320,7 +320,7 @@ export function ModelSelectionList({ className }: { className?: string }) {
         </InlineAlert>
       )}
       <fieldset className="model-selection-list__fieldset">
-        <legend className="dd-field-label">Active model</legend>
+        <legend className="sr-only">Active model</legend>
         <div className="model-selection-list__options">
           {modelOptions.map((option) => {
             const selected = option.providerId === selectedProviderId;

@@ -66,19 +66,17 @@ test('selects a team by search, updates team context, and persists across routes
   expect(new URL(page.url()).searchParams.get('team')).toBe('EDM');
   expect(new URL(page.url()).hash).toBe('#/overview');
 
-  const overviewBar = page.getByRole('region', { name: 'Selected team context' });
-  await expect(overviewBar).toContainText('Edmonton Oilers');
-  await expect(overviewBar).toContainText('27-8-4 · 58 pts');
-  await expect(overviewBar).toContainText('League snapshot 2026-12-24');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edmonton Oilers' })).toBeVisible();
+  const header = page.getByRole('region', { name: 'Team overview' });
+  await expect(header).toContainText('27-8-4');
+  await expect(header).toContainText('58 pts');
   await expectNoDocumentOverflow(page);
 
   await page.reload();
   await expect(
     page.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
   ).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Selected team context' })).toContainText(
-    'Edmonton Oilers',
-  );
+  await expect(page.getByRole('heading', { level: 1, name: 'Edmonton Oilers' })).toBeVisible();
 
   await page.evaluate(() => {
     window.location.hash = '#/shot-lab';
@@ -87,15 +85,14 @@ test('selects a team by search, updates team context, and persists across routes
   await expect(
     page.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
   ).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Selected team context' })).toContainText(
-    'Edmonton Oilers',
-  );
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Edmonton Oilers · For' }),
+  ).toBeVisible();
 
   await page.evaluate(() => {
     window.location.hash = '#/standings';
   });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Standings');
-  await expect(page.getByRole('region', { name: 'Selected team context' })).toHaveCount(0);
   await expect(page.getByText(/League-wide standings, pace, and cut-line insights/i)).toBeVisible();
   await expectNoDocumentOverflow(page);
   expect(errors).toEqual([]);

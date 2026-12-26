@@ -8,18 +8,15 @@ import {
   PAGE_KEYS,
   REPO_URL,
   ROADMAP_URL,
-  SITE_DESCRIPTION,
   SITE_NAME,
   getPageMetadata,
   type PageKey,
 } from '../lib/pageMeta';
 import { useTeamContext } from '../context/TeamContext';
 import { Brand } from './Brand';
-import { InlineAlert } from './ui';
-import ModelAttributionChip from './ModelAttributionChip';
+import { Button, InlineAlert } from './ui';
 import ModelSelector from './ModelSelector';
 import TeamSwitcher from './TeamSwitcher';
-import { Button, Chip } from './ui';
 
 interface AppShellProps {
   page: PageKey;
@@ -43,12 +40,11 @@ export default function AppShell({ page, children }: AppShellProps) {
   } = useTeamContext();
   const metadata = getPageMetadata(page);
   const homeHash = hashForPage(DEFAULT_PAGE);
-  const pageLinks = PAGE_KEYS.map((pageKey, index) => ({
+  const pageLinks = PAGE_KEYS.map((pageKey) => ({
     key: pageKey,
     name: PAGE_CATALOG[pageKey].name,
     href: hashForPage(pageKey),
     isActive: pageKey === page,
-    index,
   }));
 
   return (
@@ -63,7 +59,6 @@ export default function AppShell({ page, children }: AppShellProps) {
         </a>
 
         <nav className="sidebar-nav" aria-label="Primary">
-          <p className="sidebar-label">Workspace</p>
           <ul className="sidebar-nav-list">
             {pageLinks.map((link) => (
               <li key={link.key}>
@@ -72,10 +67,7 @@ export default function AppShell({ page, children }: AppShellProps) {
                   href={link.href}
                   aria-current={link.isActive ? 'page' : undefined}
                 >
-                  <span className="sidebar-nav-index" aria-hidden="true">
-                    {String(link.index + 1).padStart(2, '0')}
-                  </span>
-                  <span>{link.name}</span>
+                  {link.name}
                 </a>
               </li>
             ))}
@@ -83,31 +75,26 @@ export default function AppShell({ page, children }: AppShellProps) {
         </nav>
 
         <section className="sidebar-snapshot" aria-label="Data snapshot">
-          <div className="sidebar-snapshot-head">
-            <span className="sidebar-label">Data snapshot</span>
-            <span className="sidebar-status" role="status">
-              <span className="status-dot" aria-hidden="true" />
-              {leagueStatus === 'ready' ? 'Loaded' : leagueStatus === 'error' ? 'Unavailable' : 'Loading'}
-            </span>
-          </div>
-          <p className="sidebar-snapshot-title">
-            {leagueStatus === 'ready'
-              ? 'League snapshot loaded'
-              : leagueStatus === 'error'
-                ? 'Snapshot unavailable'
-                : 'Loading league snapshot'}
-          </p>
-          <p className="sidebar-snapshot-note">
-            {leagueStatus === 'ready' && league
-              ? `All ${league.counts.teams} teams · ${league.counts.games} games · ${league.counts.players} players · Snapshot ${league.snapshotDate}`
-              : leagueStatus === 'error'
-                ? (leagueError ?? 'The league snapshot could not be loaded.')
-                : 'Loading the league directory, standings, and provider metadata.'}
-          </p>
-          {leagueStatus === 'error' && (
-            <Button variant="ghost" size="sm" className="sidebar-retry" onClick={retry}>
-              Retry snapshot
-            </Button>
+          <p className="sidebar-snapshot-title">League snapshot</p>
+          {leagueStatus === 'ready' && league ? (
+            <>
+              <p className="sidebar-snapshot-date">{league.snapshotDate}</p>
+              <p className="sidebar-snapshot-note">
+                All {league.counts.teams} teams, {league.counts.games} games,{' '}
+                {league.counts.players} players
+              </p>
+            </>
+          ) : leagueStatus === 'error' ? (
+            <>
+              <p className="sidebar-snapshot-note">
+                {leagueError ?? 'The league snapshot could not be loaded.'}
+              </p>
+              <Button variant="ghost" size="sm" className="sidebar-retry" onClick={retry}>
+                Retry snapshot
+              </Button>
+            </>
+          ) : (
+            <p className="sidebar-snapshot-note">Loading league snapshot…</p>
           )}
         </section>
 
@@ -116,7 +103,6 @@ export default function AppShell({ page, children }: AppShellProps) {
             <span>{PUBLIC_MODEL_PROVIDERS.length} public models</span>
             <span>v{packageJson.version}</span>
           </p>
-          <p className="sidebar-footer-note">Independent hockey analytics · No house xG</p>
         </div>
       </aside>
 
@@ -125,7 +111,6 @@ export default function AppShell({ page, children }: AppShellProps) {
           <a className="brand-link" href={homeHash} aria-label={`${SITE_NAME} home`}>
             <Brand compact />
           </a>
-          <span className="mobile-brand-note">All 32 teams</span>
         </div>
         <nav className="mobile-nav" aria-label="Mobile primary">
           <ul className="mobile-nav-list">
@@ -146,26 +131,9 @@ export default function AppShell({ page, children }: AppShellProps) {
 
       <div className="shell-main">
         <header className="topbar">
-          <nav className="breadcrumb" aria-label="Breadcrumb">
-            <ol>
-              <li>
-                <span>Workspace</span>
-              </li>
-              <li aria-current="page">{metadata.name}</li>
-            </ol>
-          </nav>
-
           <div className="topbar-controls">
-            <Chip dot>
-              {leagueStatus === 'ready' && league
-                ? `Snapshot · ${league.snapshotDate}`
-                : leagueStatus === 'error'
-                  ? 'Snapshot · Unavailable'
-                  : 'Snapshot · Loading'}
-            </Chip>
             <TeamSwitcher />
             <ModelSelector />
-            <ModelAttributionChip />
           </div>
         </header>
 
@@ -194,21 +162,21 @@ export default function AppShell({ page, children }: AppShellProps) {
             <a className="brand-link" href={homeHash}>
               <Brand compact onDark />
             </a>
-            <p className="footer-copy">{SITE_DESCRIPTION}</p>
-            <p className="footer-meta">
-              <a href={REPO_URL} target="_blank" rel="noreferrer">
-                GitHub <span aria-hidden="true">↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              <span aria-hidden="true">·</span>
-              <span>
-                <a href={ROADMAP_URL} target="_blank" rel="noreferrer">
-                  Roadmap <span className="sr-only">(opens in a new tab)</span>
+            <ul className="footer-meta">
+              <li>
+                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                  GitHub <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>© {new Date().getFullYear()} {SITE_NAME}</span>
-            </p>
+              </li>
+              <li>
+                <a href={ROADMAP_URL} target="_blank" rel="noreferrer">
+                  Roadmap <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+              <li>© {new Date().getFullYear()} {SITE_NAME}</li>
+            </ul>
           </div>
         </footer>
       </div>

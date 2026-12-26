@@ -13,11 +13,11 @@ Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate 
 
 | Group | Tokens | Notes |
 | --- | --- | --- |
-| Colour | `--dd-ink`, `--dd-ink-2`, `--dd-slate`, `--dd-muted`, `--dd-bg`, `--dd-surface`, `--dd-surface-muted`, `--dd-line`, `--dd-accent*`, `--dd-highlight` | Glacier palette and derived surfaces. |
+| Colour | `--dd-ink`, `--dd-ink-2`, `--dd-slate`, `--dd-muted`, `--dd-bg`, `--dd-surface`, `--dd-surface-muted`, `--dd-line`, `--dd-accent*` | Glacier palette and derived surfaces. |
 | Typography | `--dd-font-display`, `--dd-font-sans`, `--dd-font-mono`, `--dd-text-xs`…`--dd-text-xl`, `--dd-tracking-label` | Local Fontsource fonts: Barlow Condensed, DM Sans, JetBrains Mono. |
 | Spacing | `--dd-space-1`…`--dd-space-10` | 4 px-based spacing scale. |
 | Radii | `--dd-radius-xs`, `--dd-radius-sm`, `--dd-radius-md`, `--dd-radius-lg`, `--dd-radius-card`, `--dd-radius-pill` | Shared corner language. |
-| Elevation | `--dd-shadow-card`, `--dd-shadow-plate`, `--dd-shadow-popover` | Surface elevation. |
+| Elevation | `--dd-shadow-card`, `--dd-shadow-popover` | Surface elevation. |
 | Focus | `--dd-focus-ring` | Shared visible focus outline token. |
 | Motion | `--dd-duration-fast`, `--dd-duration-base`, `--dd-ease-standard` | Paired with `prefers-reduced-motion`. |
 | Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Each series mark meets 3:1 non-text contrast against canvas and surface. |
@@ -25,7 +25,7 @@ Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate 
 | Provider badges | `--dd-provider-<id>-bg`, `--dd-provider-<id>-fg` | `moneypuck`, `naturalstattrick`, `onice`, `pucknightly`. |
 | State colours | `--dd-success-*`, `--dd-warning-*`, `--dd-danger-*`, `--dd-info-*`, `--dd-unavailable-*` | Each foreground/background pair meets WCAG AA text contrast. |
 
-`src/styles/tokens.test.ts` checks required token groups, distinct warm heatmap tokens, WCAG AA text contrast, and WCAG non-text contrast for chart series.
+The locked Glacier type scale is compact (`--dd-text-xs`: 11 px, `--dd-text-sm`: 13 px, `--dd-text-base`: 16 px, `--dd-text-lg`: 18 px, `--dd-text-xl`: clamp(26 px, 3.4 vw, 36 px)) and the radius scale tightens cards to 16 px. `src/styles/tokens.test.ts` checks required token groups, these compact type/radius values, distinct warm heatmap tokens, WCAG AA text contrast, and WCAG non-text contrast for chart series.
 
 Glacier is a locked low-hue UI palette. The dedicated `--dd-heat-*` tokens are data marks and intentionally provide the conventional yellow → orange → red shot-density ramp; `--dd-slate` cell outlines preserve 3:1 mark contrast while bin opacity varies. The locked UI palette stays low-hue, so multi-series charts must not rely on colour alone: pair series colour with direct labels, markers, annotations, or patterns. Every chart-series token still meets 3:1 contrast against the canvas and surface.
 
@@ -45,6 +45,7 @@ import {
   ChartTooltip,
   Chip,
   DataTable,
+  Disclosure,
   Eyebrow,
   MetricValue,
   ModelCredit,
@@ -65,11 +66,13 @@ import {
 
 ### Layout and actions
 
-- `Eyebrow` — small uppercase section label with the standard accent rule; `dot={false}` opts out.
+- `Eyebrow` — small section label; `dot={false}` opts out of the accent rule.
 - `SectionHeader` — eyebrow, `<h2>`, lede, and optional actions; pass `titleId` to connect `aria-labelledby`.
 - `Card` — base card surface with `tone="default"` or `tone="subtle"`; `as` supports `div`, `article`, `section`, or `li`.
 - `Button` / `ButtonLink` — `primary`, `ghost`, or `danger` variants; `size="sm"` for compact actions. `Button` defaults to `type="button"`.
 - `RowLink` — full-row navigation anchor with shared hover, active, focus-visible, and disabled states; use for clickable list/table-style rows.
+- `Disclosure` — native `<details>`/`<summary>` disclosure with shared hover, active, focus-visible, and open states. Use `variant="plain"` for inline detail panels inside cards or figure captions instead of Page-local `<details>` styles.
+- Layout helpers in `src/styles/ui.css`: `.dd-card-grid` for responsive card grids and `.dd-action-row` for wrapping action rows. Use them instead of Page-local grid/flex utilities.
 
 ```tsx
 <Button onClick={openModelHub}>Open Model Hub</Button>
@@ -119,6 +122,8 @@ import {
 - `ProviderNotice` — credit/model notice (`role="note"`) for active-provider attribution, model version, and sync/import date.
 - `CapabilityWarning` — reusable `role="status"` warning when the active model lacks a capability (for example, aggregate-only models on Shot Lab). Accepts an optional `action` for a model-switch CTA.
 
+Provider notices and capability warnings render their title and message directly; they do not add a separate uppercase kicker label.
+
 ```tsx
 <ProviderNotice provider="MoneyPuck">
   xG data: MoneyPuck.com · synced Dec 20
@@ -132,7 +137,7 @@ import {
 ### Derived values and provenance
 
 - `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Never relies on colour alone.
-- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero. Optional `tone` maps positive, negative, or neutral value semantics to shared state tokens.
+- `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero. Optional `tone` maps positive, negative, or neutral value semantics to shared state tokens. Set `showProvenance={false}` when provenance is stated once elsewhere on the page (for example KPI cards and summary grids) so repeated `derived` badges do not become visual noise.
 - `StatGrid` — labelled definition-list grid for compact secondary stats; renders numeric items with optional formatters, text items as-is, and an explicit `Unavailable` label when a value is null.
 
 ```tsx
@@ -155,4 +160,4 @@ import {
 - The shell `TeamSwitcher` follows the WAI-ARIA menu-button pattern with searchable options, roving focus, arrow/Home/End/Enter/Escape keyboard support, outside-click close, focus return, and shared `TeamLogo`, `SearchField`, `Badge`, and `--dd-focus-ring` states.
 - Provider/status colours and essential text tokens are tested for WCAG AA contrast; chart series are tested for 3:1 non-text contrast.
 - Tables collapse secondary columns at phone widths (≤680 px); primary columns remain readable and wrappers scroll horizontally rather than overflowing the document.
-- Responsive layout is verified by the committed Playwright suite (`pnpm test:browser`) against the app and the `design-system.html` preview at 390 px, 1024 px, and 1440 px widths; DataTable secondary columns collapse at phone widths (≤680 px). The suite also covers keyboard-focus outlines, reduced-motion spinner behavior, and console errors from shared primitives.
+- Responsive layout is verified by the committed Playwright suite (`pnpm test:browser`) against the app and the `design-system.html` preview at 390 px, 768 px, 1024 px, 1280 px, and 1440 px widths; DataTable secondary columns collapse at phone widths (≤680 px). The suite also covers keyboard-focus outlines, reduced-motion spinner behavior, and console errors from shared primitives.

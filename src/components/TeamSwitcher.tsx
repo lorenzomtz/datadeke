@@ -275,7 +275,8 @@ export default function TeamSwitcher() {
           </span>
           {selectedTeam && (
             <span className="team-switcher__team-meta">
-              {record} · {points}
+              <span>{record}</span>
+              <span>{points}</span>
             </span>
           )}
         </span>
@@ -363,7 +364,8 @@ export default function TeamSwitcher() {
                               {entry.team.name}
                             </span>
                             <span className="team-switcher__option-meta">
-                              {optionRecord} · {optionPoints}
+                              <span>{optionRecord}</span>
+                              <span>{optionPoints}</span>
                             </span>
                           </span>
                           <TeamXgBadge

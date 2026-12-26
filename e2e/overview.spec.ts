@@ -3,7 +3,9 @@ import { VIEWPORTS, collectPageErrors, expectNoDocumentOverflow } from './helper
 
 const EXPECTED_COLUMNS: Record<(typeof VIEWPORTS)[number]['width'], number> = {
   390: 1,
+  768: 2,
   1024: 2,
+  1280: 4,
   1440: 4,
 };
 
@@ -40,7 +42,9 @@ for (const viewport of VIEWPORTS) {
       kpiList.getByRole('img', { name: /Cumulative game-log goals − xG/ }),
     ).toBeVisible();
     await expect(kpiList.getByText('Lower is better', { exact: true })).toBeVisible();
-    await expect(kpiList.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toHaveCount(4);
+    await expect(
+      page.getByRole('region', { name: 'Team overview' }).getByRole('link', { name: 'xG data: MoneyPuck.com' }),
+    ).toBeVisible();
 
     const columnCount = await kpiList.evaluate((element) => {
       const columns = getComputedStyle(element).gridTemplateColumns.trim();

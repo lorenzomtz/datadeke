@@ -23,8 +23,11 @@ for (const viewport of VIEWPORTS) {
     await expect(card).toContainText('Team total');
     await expect(card).toContainText(/goals on .+ xG/);
     await expect(card).toContainText(/G−xG is derived/i);
-    await expect(card).toContainText('model moneypuck-xg-2026-2027');
-    await expect(card.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeVisible();
+    const header = page.getByRole('region', { name: 'Team overview' });
+    await expect(header).toContainText('model moneypuck-xg-2026-2027');
+    await expect(
+      header.getByRole('link', { name: 'xG data: MoneyPuck.com' }),
+    ).toBeVisible();
 
     await expectNoDocumentOverflow(page);
     expect(errors).toEqual([]);

@@ -3,12 +3,12 @@
   --dd-font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --dd-font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --dd-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
-  --dd-text-xs: 10px;
-  --dd-text-sm: 12.5px;
+  --dd-text-xs: 11px;
+  --dd-text-sm: 13px;
   --dd-text-base: 16px;
   --dd-text-lg: 18px;
-  --dd-text-xl: clamp(28px, 4vw, 42px);
-  --dd-tracking-label: 0.14em;
+  --dd-text-xl: clamp(26px, 3.4vw, 36px);
+  --dd-tracking-label: 0.08em;
 
   /* Layout and spacing */
   --dd-max-width: 1180px;
@@ -26,10 +26,10 @@
 
   /* Radii */
   --dd-radius-xs: 6px;
-  --dd-radius-sm: 10px;
-  --dd-radius-md: 14px;
-  --dd-radius-lg: 18px;
-  --dd-radius-card: 22px;
+  --dd-radius-sm: 8px;
+  --dd-radius-md: 12px;
+  --dd-radius-lg: 14px;
+  --dd-radius-card: 16px;
   --dd-radius-pill: 999px;
 
   /* Motion */
@@ -52,17 +52,10 @@
   --dd-accent-bright: #6fe3d8;
   --dd-accent-soft: #dff3f0;
   --dd-accent-line: color-mix(in srgb, var(--dd-accent) 42%, transparent);
-  --dd-highlight: #c7ece8;
-
-  --dd-ambient-1: color-mix(in srgb, var(--dd-accent) 11%, transparent);
-  --dd-ambient-2: color-mix(in srgb, var(--dd-accent-bright) 8%, transparent);
 
   /* Elevation and focus */
-  --dd-shadow-card:
-    0 1px 2px color-mix(in srgb, var(--dd-ink) 4%, transparent),
-    0 24px 44px -32px color-mix(in srgb, var(--dd-ink) 28%, transparent);
-  --dd-shadow-plate: 0 38px 70px -36px color-mix(in srgb, var(--dd-tile-to) 72%, transparent);
-  --dd-shadow-popover: 0 18px 38px -18px color-mix(in srgb, var(--dd-ink) 34%, transparent);
+  --dd-shadow-card: 0 1px 2px color-mix(in srgb, var(--dd-ink) 5%, transparent);
+  --dd-shadow-popover: 0 12px 28px -16px color-mix(in srgb, var(--dd-ink) 30%, transparent);
   --dd-focus-ring: 2px solid var(--dd-accent-deep);
 
   /* DataDeke mark */
@@ -75,14 +68,9 @@
   --dd-mark-puck: #eefbff;
   --dd-mark-end: #46d9cb;
 
-  /* Dark brand plate and footer */
-  --dd-plate-glow-1: color-mix(in srgb, var(--dd-mark-route) 30%, transparent);
-  --dd-plate-glow-2: color-mix(in srgb, var(--dd-accent-bright) 24%, transparent);
+  /* Dark shell and footer surfaces */
   --dd-plate-from: #1b4246;
-  --dd-plate-mid: #102c30;
   --dd-plate-to: #0a1e21;
-  --dd-plate-art: rgba(255, 255, 255, 0.11);
-  --dd-footer-glow: color-mix(in srgb, var(--dd-mark-route) 17%, transparent);
   --dd-footer-from: #123235;
   --dd-footer-to: #0a1d1f;
 

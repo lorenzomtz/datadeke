@@ -1,4 +1,4 @@
-import { useEffect, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type DetailsHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import type { ProviderId } from '../../content/providers';
 import { cx } from './cx';
 
@@ -57,6 +57,36 @@ export type RowLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'classN
 
 export function RowLink({ className, ...rest }: RowLinkProps) {
   return <a className={cx('dd-row-link', className)} {...rest} />;
+}
+
+export type DisclosureVariant = 'default' | 'plain';
+
+export interface DisclosureProps extends Omit<DetailsHTMLAttributes<HTMLDetailsElement>, 'children'> {
+  summary: ReactNode;
+  variant?: DisclosureVariant;
+  children: ReactNode;
+}
+
+export function Disclosure({
+  summary,
+  variant = 'default',
+  className,
+  children,
+  ...rest
+}: DisclosureProps) {
+  return (
+    <details
+      className={cx(
+        'dd-disclosure',
+        variant === 'plain' && 'dd-disclosure--plain',
+        className,
+      )}
+      {...rest}
+    >
+      <summary className="dd-disclosure__summary">{summary}</summary>
+      <div className="dd-disclosure__body">{children}</div>
+    </details>
+  );
 }
 
 type CardElement = 'div' | 'article' | 'section' | 'li';

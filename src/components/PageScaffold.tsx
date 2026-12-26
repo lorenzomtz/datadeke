@@ -1,22 +1,24 @@
 import type { ReactNode } from 'react';
-import { Eyebrow } from './ui';
 import { getPageMetadata, type PageKey } from '../lib/pageMeta';
 
 interface PageScaffoldProps {
   page: PageKey;
-  eyebrow: ReactNode;
+  description?: ReactNode;
   children: ReactNode;
 }
 
-export default function PageScaffold({ page, eyebrow, children }: PageScaffoldProps) {
+export default function PageScaffold({ page, description, children }: PageScaffoldProps) {
   const metadata = getPageMetadata(page);
 
   return (
-    <section className="placeholder-page" aria-labelledby="page-title">
+    <section className="page-scaffold" aria-labelledby="page-title">
       <div className="container">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 id="page-title">{metadata.name}</h1>
-        <p className="lead placeholder-lead">{metadata.description}</p>
+        <header className="page-scaffold__header">
+          <h1 id="page-title">{metadata.name}</h1>
+          {description !== undefined && (
+            <p className="page-scaffold__description">{description}</p>
+          )}
+        </header>
         {children}
       </div>
     </section>

@@ -236,12 +236,10 @@ function ShotLabWorkspace() {
         matchCount === 0
           ? `No shooters match “${shooterQuery.trim()}”.`
           : matchCount > SHOT_LAB_SHOOTER_OPTION_LIMIT
-            ? `Showing top ${SHOT_LAB_SHOOTER_OPTION_LIMIT} of ${matchCount} matching shooters.`
+            ? `Showing ${SHOT_LAB_SHOOTER_OPTION_LIMIT} of ${matchCount} matching shooters.`
             : `${matchCount} matching ${matchCount === 1 ? 'shooter' : 'shooters'}.`;
     } else if (perspectiveOptions.length > SHOT_LAB_SHOOTER_OPTION_LIMIT) {
-      shooterHint = `Showing top ${SHOT_LAB_SHOOTER_OPTION_LIMIT} of ${perspectiveOptions.length} shooters by attempts. Search to find more.`;
-    } else {
-      shooterHint = `${perspectiveOptions.length} shooters sorted by attempts.`;
+      shooterHint = `Showing ${SHOT_LAB_SHOOTER_OPTION_LIMIT} of ${perspectiveOptions.length} shooters. Search to find more.`;
     }
   }
 
@@ -274,23 +272,31 @@ function ShotLabWorkspace() {
       <Card className="shot-lab__controls-card">
         <SectionHeader
           className="shot-lab__header"
-          eyebrow="Shot-level filters"
           title={`${selectedTeam.team.name} · ${
             SHOT_LAB_PERSPECTIVE_LABELS[filters.perspective]
           }`}
           titleId="shot-lab-filters-title"
-          description="Filter active-model shot attempts by perspective, situation, period, shooter, and visualization view."
           actions={
-            <Chip
-              dot
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              aria-label="Filtered attempt count"
-              className="shot-lab__attempt-pill"
-            >
-              {attemptLabel}
-            </Chip>
+            <>
+              <Chip
+                dot
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                aria-label="Filtered attempt count"
+                className="shot-lab__attempt-pill"
+              >
+                {attemptLabel}
+              </Chip>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={resetDisabled}
+                onClick={handleReset}
+              >
+                Reset filters
+              </Button>
+            </>
           }
         />
         <form
@@ -378,18 +384,8 @@ function ShotLabWorkspace() {
               }))
             }
           />
-          <div className="shot-lab__actions">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={resetDisabled}
-              onClick={handleReset}
-            >
-              Reset filters
-            </Button>
-          </div>
         </form>
-        <p className="shot-lab__summary" aria-label="Current Shot Lab selection">
+        <p className="sr-only" aria-label="Current Shot Lab selection">
           {summary}
         </p>
         {modelCredit && (
@@ -422,7 +418,7 @@ function ShotLabWorkspace() {
 
 export default function ShotLabPage() {
   return (
-    <PageScaffold page="shotLab" eyebrow="Shot Lab workspace">
+    <PageScaffold page="shotLab">
       <CapabilityGate capability="shotLevel" title="Shot Lab unavailable">
         <ShotLabWorkspace />
       </CapabilityGate>

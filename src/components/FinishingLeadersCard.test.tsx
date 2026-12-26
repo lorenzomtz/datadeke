@@ -265,9 +265,7 @@ describe('FinishingLeadersCard', () => {
     expect(screen.getByText('Team total')).toBeTruthy();
     expect(screen.getAllByText('+5.0').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('45 goals on 40.0 xG')).toBeTruthy();
-    expect(screen.getByText(/G−xG is derived from official goals and active-provider xG/i)).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/model finishing-model-1 · synced 2026-12-24/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/G−xG is derived from official goals and active-model xG/i)).toBeTruthy();
 
     await waitFor(() => expect(source.loadPlayer).toHaveBeenCalled());
     fireEvent.click(first);

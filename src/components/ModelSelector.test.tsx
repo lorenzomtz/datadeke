@@ -11,7 +11,6 @@ import type {
   ProviderSnapshot,
   ProviderTeamRecord,
 } from '../types/data';
-import ModelAttributionChip from './ModelAttributionChip';
 import ModelSelector, { ModelSelectionList } from './ModelSelector';
 
 const baseLeague = leagueJson as unknown as LeagueIndex;
@@ -180,7 +179,6 @@ describe('ModelSelector', () => {
     render(
       <Wrapper source={source}>
         <ModelSelector />
-        <ModelAttributionChip />
       </Wrapper>,
     );
 
@@ -188,17 +186,6 @@ describe('ModelSelector', () => {
     expect(trigger.textContent).toContain('MoneyPuck');
     expect(trigger.textContent).toContain('money-model-3');
     expect(document.querySelector('[data-slot="model-selector"]')).toBeTruthy();
-
-    const attribution = document.querySelector('[data-slot="model-attribution"]');
-    expect(attribution?.textContent).toContain('Model: MoneyPuck');
-    expect(attribution?.textContent).toContain('money-model-3');
-    expect(attribution?.textContent).toContain('synced Dec 22');
-    expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' }).getAttribute('href')).toBe(
-      'https://moneypuck.com/',
-    );
-    expect(
-      screen.getAllByRole('link', { name: /Model Hub/ })[0].getAttribute('href'),
-    ).toBe('#/models');
 
     fireEvent.click(trigger);
     const menu = await screen.findByRole('menu', { name: 'Select active model' });
@@ -239,17 +226,6 @@ describe('ModelSelector', () => {
     expect(new URLSearchParams(window.location.search).get('model')).toBe('naturalstattrick');
     expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
     expect(window.localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY)).toBe('naturalstattrick');
-    await waitFor(() =>
-      expect(document.querySelector('[data-slot="model-attribution"]')?.textContent).toContain(
-        'nst-model-2',
-      ),
-    );
-    expect(
-      screen.getByRole('link', { name: 'Natural Stat Trick (naturalstattrick.com)' }),
-    ).toBeTruthy();
-    const tableContext = document.querySelector('[data-slot="model-table-context"]');
-    expect(tableContext?.textContent).toContain('Team Season Totals');
-    expect(tableContext?.textContent).toContain('sit=all');
   });
 
   it('shows loading and provider validation error states cleanly with retry', async () => {
@@ -263,18 +239,12 @@ describe('ModelSelector', () => {
     render(
       <Wrapper source={source}>
         <ModelSelector />
-        <ModelAttributionChip />
       </Wrapper>,
     );
 
     const loadingTrigger = await screen.findByRole('button', { name: /MoneyPuck/ });
     await waitFor(() =>
       expect(loadingTrigger.getAttribute('aria-busy')).toBe('true'),
-    );
-    await waitFor(() =>
-      expect(document.querySelector('[data-slot="model-attribution"]')?.textContent).toMatch(
-        /loading/i,
-      ),
     );
 
     rejectProvider(new Error('Provider snapshot payload is malformed.'));

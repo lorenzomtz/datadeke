@@ -73,8 +73,12 @@ function ComparisonValueCell({
         unavailableLabel="N/A"
         showReason={false}
         showMetadata={false}
+        showProvenance={false}
         className="comparison-value"
       />
+      {result.value !== null && (
+        <span className="comparison-value__provenance">{result.provenance}</span>
+      )}
       {result.value === null && result.reason && (
         <span className="sr-only"> — {result.reason}</span>
       )}
@@ -358,7 +362,7 @@ export default function ModelComparison() {
       return {
         option,
         included: true,
-        reason: `${metric.label} · model ${snapshot?.modelVersion ?? option.modelVersion} · synced ${formatModelSyncDate(
+        reason: `${metric.label}, model ${snapshot?.modelVersion ?? option.modelVersion}, synced ${formatModelSyncDate(
           snapshot?.syncedAt ?? option.syncedAt,
         )}`,
       };
@@ -369,7 +373,7 @@ export default function ModelComparison() {
       reason:
         snapshotsPending
           ? 'Loading provider snapshot…'
-          : `${metric.label} · model ${option.modelVersion} · synced ${formatModelSyncDate(
+          : `${metric.label}, model ${option.modelVersion}, synced ${formatModelSyncDate(
               option.syncedAt,
             )}`,
     };
@@ -409,7 +413,7 @@ export default function ModelComparison() {
     { value: 'all', label: 'All 32 teams' },
     {
       value: 'selected',
-      label: selectedTeamAbbrev ? `Selected team · ${selectedTeamAbbrev}` : 'Selected team',
+      label: selectedTeamAbbrev ? `Selected team (${selectedTeamAbbrev})` : 'Selected team',
       disabled: !selectedTeamAbbrev,
     },
   ];
@@ -463,7 +467,7 @@ export default function ModelComparison() {
         <div className="comparison-coverage__head">
           <h3 id="comparison-coverage-title">Provider coverage</h3>
           <Badge tone="info">
-            {metric.label} · {entityLabel}
+            {metric.label} {entityLabel}
           </Badge>
         </div>
         <ul className="comparison-coverage__list">
@@ -533,10 +537,9 @@ export default function ModelComparison() {
             aria-labelledby="comparison-chart-title"
           >
             <SectionHeader
-              eyebrow="Observable Plot"
               title="Provider differences"
               titleId="comparison-chart-title"
-              description="Compare provider values side by side. Differences are descriptive — models differ in inputs, training, and strength-state handling — not “correct vs. wrong”."
+              description="Compare provider values side by side. Differences are descriptive and reflect each model’s methodology."
             />
             <ComparisonChart chart={chartData} metric={metric} />
           </section>
@@ -546,10 +549,9 @@ export default function ModelComparison() {
             aria-labelledby="comparison-table-title"
           >
             <SectionHeader
-              eyebrow="Accessible data table"
               title="Values by provider"
               titleId="comparison-table-title"
-              description="Every value keeps its provider's model version, sync date, and attribution. Missing values are marked N/A and are never interpolated, blended, or filled from another provider."
+              description="Every value keeps its provider’s model version, sync date, and attribution. Missing values stay N/A and are never interpolated, blended, or filled from another provider."
             />
             <div className="comparison-table__toolbar">
               <p className="comparison-table__count" role="status">

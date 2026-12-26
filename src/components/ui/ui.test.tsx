@@ -10,6 +10,7 @@ import {
   ChartTooltip,
   Chip,
   DataTable,
+  Disclosure,
   Eyebrow,
   Pill,
   ProviderNotice,
@@ -57,6 +58,24 @@ describe('layout primitives', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Action' }));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('#/overview');
+  });
+
+  it('renders a shared disclosure primitive with summary and collapsible content', () => {
+    render(
+      <Disclosure summary="Validation details" className="provider-card__details">
+        Hidden until expanded
+      </Disclosure>,
+    );
+
+    const details = document.querySelector('details');
+    expect(details).toBeTruthy();
+    expect(details?.className).toContain('dd-disclosure');
+    expect(details?.className).toContain('provider-card__details');
+    expect(details?.hasAttribute('open')).toBe(false);
+    const summary = screen.getByText('Validation details');
+    expect(summary.tagName.toLowerCase()).toBe('summary');
+    expect(summary.className).toBe('dd-disclosure__summary');
+    expect(screen.getByText('Hidden until expanded').className).toBe('dd-disclosure__body');
   });
 
   it('renders a shared row link with navigation semantics', () => {

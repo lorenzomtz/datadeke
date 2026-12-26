@@ -8,7 +8,6 @@
   --dd-text-base: 16px;
   --dd-text-lg: 18px;
   --dd-text-xl: clamp(26px, 3.4vw, 36px);
-  --dd-tracking-label: 0.08em;
 
   /* Layout and spacing */
   --dd-max-width: 1180px;

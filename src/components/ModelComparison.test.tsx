@@ -271,7 +271,7 @@ describe('ModelComparison', () => {
     const chartSvg = document.querySelector(
       'svg[aria-label*="Provider comparison scatter for xG for"]',
     );
-    expect(chartSvg?.getAttribute('aria-description')).toMatch(/not correctness/);
+    expect(chartSvg?.getAttribute('aria-description')).toMatch(/descriptive model differences/);
     expect(document.querySelector('.comparison-legend')?.textContent).toContain(
       'Natural Stat Trick',
     );

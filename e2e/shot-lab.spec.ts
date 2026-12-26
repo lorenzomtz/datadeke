@@ -161,7 +161,7 @@ test('Shot Lab shows a page-level capability state for aggregate-only models', a
   const errors = collectPageErrors(page);
   await page.goto('/?team=ANA&model=onice#/shot-lab');
 
-  await expect(page.getByText(/does not publish the shotLevel Capability/i)).toBeVisible();
+  await expect(page.getByText(/does not publish shot-level xG/i)).toBeVisible();
   await expect(page.getByRole('group', { name: 'Perspective' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Reset filters' })).toHaveCount(0);
   const switchGroup = page.getByRole('group', { name: 'Switch to a shot-level model' });

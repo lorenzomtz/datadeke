@@ -28,9 +28,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 18px;
+  gap: var(--dd-space-2);
+  min-height: var(--dd-space-8);
+  padding: 0 var(--dd-space-4);
   border: 1px solid transparent;
   border-radius: var(--dd-radius-pill);
   color: inherit;
@@ -169,8 +169,16 @@
   color: var(--dd-accent-deep);
 }
 
+.dd-disclosure--plain > .dd-disclosure__summary:hover {
+  color: var(--dd-ink);
+}
+
 .dd-disclosure__summary:active {
   color: var(--dd-ink);
+}
+
+.dd-disclosure--plain > .dd-disclosure__summary:active {
+  color: var(--dd-accent);
 }
 
 .dd-disclosure__summary:focus-visible {
@@ -194,7 +202,7 @@
 
 .dd-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--dd-space-10) * 4)), 1fr));
   gap: var(--dd-space-3);
   align-items: start;
 }
@@ -252,8 +260,8 @@
 .dd-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
+  gap: var(--dd-space-1);
+  padding: var(--dd-space-1) var(--dd-space-2);
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-pill);
   background: var(--dd-surface);
@@ -313,8 +321,8 @@
 .dd-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
+  gap: var(--dd-space-1);
+  padding: var(--dd-space-1) var(--dd-space-2);
   border: 1px solid transparent;
   border-radius: var(--dd-radius-pill);
   background: var(--dd-surface-muted);
@@ -412,6 +420,25 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--dd-space-2);
+}
+
+.dd-provenance-text {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-sans);
+  font-size: var(--dd-text-xs);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.dd-provenance-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2);
+  margin: var(--dd-space-3) 0 0;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-sm);
+  line-height: 1.5;
 }
 
 .dd-model-credit a,
@@ -1193,7 +1220,7 @@ label.dd-option:active:not(.is-disabled) {
   }
 
   .dd-card.provider-card {
-    padding: 16px;
+    padding: var(--dd-space-4);
     border-radius: var(--dd-radius-card);
   }
 

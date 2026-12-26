@@ -99,7 +99,7 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
         <div className="goaltending-goalie__identity">
           <div className="goaltending-goalie__name-line">
             <h3 className="goaltending-goalie__name">{row.name}</h3>
-            <span className="goaltending-goalie__role">{row.role}</span>
+            <span className="dd-stat-label">{row.role}</span>
           </div>
           <p className="goaltending-goalie__meta">
             {row.sweaterNumber === null ? '' : `#${row.sweaterNumber} · `}
@@ -128,7 +128,6 @@ function GoaliePanel({ row }: { row: GoaltendingRow }) {
             result={row.xgAgainst}
             format={formatGoalieXgAgainst}
             showMetadata={false}
-            showProvenance={false}
           />
         </div>
       </div>

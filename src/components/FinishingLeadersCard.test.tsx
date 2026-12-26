@@ -297,7 +297,7 @@ describe('FinishingLeadersCard', () => {
     });
     renderCard(source);
 
-    expect(await screen.findByText(/does not publish the skater Capability/i)).toBeTruthy();
+    expect(await screen.findByText(/does not publish skater data/i)).toBeTruthy();
     const switchGroup = screen.getByRole('group', { name: 'Switch to a skater model' });
     expect(within(switchGroup).getByRole('button', { name: 'Puck Nightly' })).toBeTruthy();
     expect(document.querySelector('.finishing-leaders__list')).toBeNull();

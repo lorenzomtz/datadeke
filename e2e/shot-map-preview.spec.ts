@@ -52,7 +52,7 @@ test('Aggregate-only model shows a capability notice with a shot-level switch', 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?team=ANA&model=onice#/overview');
 
-  await expect(page.getByText(/does not publish the shotLevel Capability/i)).toBeVisible();
+  await expect(page.getByText(/does not publish shot-level xG/i)).toBeVisible();
   const switchGroup = page.getByRole('group', { name: 'Switch to a shot-level model' });
   await expect(switchGroup).toBeVisible();
   await expect(switchGroup.getByRole('button', { name: 'MoneyPuck' })).toBeVisible();

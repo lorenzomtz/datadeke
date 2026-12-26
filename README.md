@@ -144,7 +144,7 @@ visualization responsibilities, and Model Hub behavior.
 | Page | Route | Current state | Planned content |
 | --- | --- | --- | --- |
 | Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card |
-| Shot Lab | `#/shot-lab` | Live filter, shot-map, and heat-map workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, visible shot summary, legend, and provider attribution, plus a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips are live; planned summary panel, xG-by-period chart, top shooters, and shot log with attribution |
+| Shot Lab | `#/shot-lab` | Live filter, shot-map, and heat-map workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, screen-reader shot summary, legend, and provider attribution, plus a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips are live; planned summary panel, xG-by-period chart, top shooters, and shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
 | Model Hub | `#/models` | Live selector, provider cards, capability matrix, comparison, and formula reference | Active-model selector, provider cards with setup guidance, Capability matrix, side-by-side comparison, derived-analytics formula table, provenance labels, and active-model attribution |
@@ -181,7 +181,7 @@ an unavailable state instead of substituting another provider’s values. Page d
   powers the app favicon and OG image.
 - **Palette — Glacier:** canvas `#F1F5F4`, surface `#FFFFFF`, ink `#132629`, deep ink `#1F3D41`, slate
   `#405B60`, muted `#587176`, accent `#0B8A8C`, deep accent `#006B6E`, bright accent `#6FE3D8`, soft accent
-  `#DFF3F0`, ice highlight `#C7ECE8`, brand tile `#1A4447` → `#0B2022`.
+  `#DFF3F0`, brand tile `#1A4447` → `#0B2022`.
 - **Character:** teal, graphite, and rink ice — crisp, editorial, and cold-weather clean. The palette is
   locked in and defined once as tokens in `src/styles/tokens.css`; there is no runtime theme switcher.
 

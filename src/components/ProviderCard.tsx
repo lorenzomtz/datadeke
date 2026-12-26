@@ -15,7 +15,6 @@ import {
   Badge,
   Button,
   Card,
-  Chip,
   Disclosure,
   ModelStatusBadge,
 } from './ui';
@@ -114,12 +113,12 @@ export default function ProviderCard({
       <div className="provider-card__capabilities">
         <p className="provider-card__label">Capabilities</p>
         <ul
-          className="provider-capabilities"
+          className="provider-capabilities provider-capabilities--plain"
           aria-label={`${provider.name} capabilities`}
         >
           {supportedCapabilities.map(({ key, label }) => (
             <li key={key}>
-              <Chip tone="muted">{label}</Chip>
+              <span>{label}</span>
             </li>
           ))}
         </ul>

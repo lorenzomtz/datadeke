@@ -32,6 +32,7 @@ import {
   ChartTooltip,
   Disclosure,
   MetricValue,
+  ProvenanceBadge,
   SectionHeader,
   StatePanel,
 } from './ui';
@@ -258,6 +259,10 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
           ))}
         </dl>
       </div>
+      <p className="dd-provenance-note">
+        <ProvenanceBadge provenance="derived" />
+        <span>Summary metrics are derived from active-model shot records.</span>
+      </p>
     </>
   );
 }

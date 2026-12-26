@@ -94,8 +94,8 @@ export default function CapabilityGate({
     );
     const missingMessage =
       capability === 'shotLevel'
-        ? `${activeModelOption.name} is aggregate-only and does not publish the shotLevel Capability (${label}). Shot-level views stay unavailable and are never filled from another provider.`
-        : `${activeModelOption.name} does not publish the ${capability} Capability (${label}). This view stays unavailable and is never filled from another provider.`;
+        ? `${activeModelOption.name} is aggregate-only and does not publish shot-level xG. Shot-level views stay unavailable and are never filled from another provider.`
+        : `${activeModelOption.name} does not publish ${label.toLowerCase()} data. This view stays unavailable and is never filled from another provider.`;
 
     const action =
       switchOptions.length > 0 ? (
@@ -115,7 +115,7 @@ export default function CapabilityGate({
         </div>
       ) : (
         <span className="capability-gate__no-switch">
-          {switchLabel}: no other enabled public model publishes this Capability.
+          {switchLabel}: no other enabled public model publishes this data.
         </span>
       );
 

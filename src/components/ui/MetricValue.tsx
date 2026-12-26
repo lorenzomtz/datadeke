@@ -13,9 +13,21 @@ const PROVENANCE_TONES: Record<Provenance, BadgeTone> = {
 export interface ProvenanceBadgeProps {
   provenance: Provenance;
   className?: string;
+  variant?: 'badge' | 'text';
 }
 
-export function ProvenanceBadge({ provenance, className }: ProvenanceBadgeProps) {
+export function ProvenanceBadge({
+  provenance,
+  className,
+  variant = 'badge',
+}: ProvenanceBadgeProps) {
+  if (variant === 'text') {
+    return (
+      <span className={cx('dd-provenance-text', className)} data-provenance={provenance}>
+        {provenance}
+      </span>
+    );
+  }
   return (
     <Badge
       tone={PROVENANCE_TONES[provenance]}

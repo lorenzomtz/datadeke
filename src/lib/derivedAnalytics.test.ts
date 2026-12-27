@@ -272,7 +272,7 @@ describe('team xG, finishing, and shooting arithmetic', () => {
 });
 
 describe('shot-level metrics', () => {
-  it('derives attempts, shots on goal, average distance, and high-danger attempts with the under-25-ft and 45-degree rule', () => {
+  it('derives attempts, shots on goal, average distance, and high-danger attempts with the 25-ft-or-closer and 45-degree rule', () => {
     const shots = [
       shot({ distanceFeet: 10, xCordAdjusted: 80, yCordAdjusted: 0, onGoal: true }),
       // Exactly 45 degrees from center is included.
@@ -286,7 +286,7 @@ describe('shot-level metrics', () => {
         yCord: -10,
         onGoal: true,
       }),
-      // Exactly 25 ft is excluded because the rule is strictly under 25 ft.
+      // Exactly 25 ft is included because the rule is 25 ft or closer.
       shot({ distanceFeet: 25, xCordAdjusted: 80, yCordAdjusted: 0, onGoal: true }),
       // More than 45 degrees from center is excluded.
       shot({ distanceFeet: 15, xCordAdjusted: 70, yCordAdjusted: 20, onGoal: true }),
@@ -297,7 +297,7 @@ describe('shot-level metrics', () => {
     expect(metrics.shotsOnGoal).toMatchObject({ value: 4, provenance: 'derived' });
     expect(metrics.averageShotDistanceFeet.value).toBeCloseTo((10 + 20 + 24 + 25 + 15) / 5);
     expect(HIGH_DANGER_DISTANCE_FEET).toBe(25);
-    expect(metrics.highDangerAttempts).toMatchObject({ value: 3, provenance: 'derived' });
+    expect(metrics.highDangerAttempts).toMatchObject({ value: 4, provenance: 'derived' });
   });
 
   it('marks high-danger attempts unavailable when shot coordinates are missing', () => {
@@ -339,6 +339,16 @@ describe('shot-level metrics', () => {
     expect(missingOnGoal.shotsOnGoal.value).toBeNull();
     expect(missingOnGoal.shotsOnGoal.reason).toMatch(/onGoal/);
     expect(missingOnGoal.highDangerAttempts.value).toBe(2);
+
+    const goalWithoutOnGoal = deriveShotMetrics(
+      [
+        shot({ goal: true, onGoal: false }),
+        shot({ goal: true, onGoal: undefined }),
+        shot({ goal: false, onGoal: true }),
+      ],
+      META,
+    );
+    expect(goalWithoutOnGoal.shotsOnGoal.value).toBe(3);
   });
 
   it('never substitutes zero when there are no shot attempts', () => {
@@ -1214,9 +1224,9 @@ describe('user-facing formula reference', () => {
       expect(entry.provenance.length).toBeGreaterThan(0);
     }
     const highDanger = DERIVED_FORMULAS.find((entry) => entry.key === 'high-danger-attempts');
-    expect(highDanger?.formula).toContain('distanceFeet < 25');
+    expect(highDanger?.formula).toContain('distanceFeet <= 25');
     expect(highDanger?.formula).toContain('45');
-    expect(highDanger?.assumptions).toMatch(/under 25 feet/i);
+    expect(highDanger?.assumptions).toMatch(/at or under 25 feet/i);
     expect(highDanger?.assumptions).toMatch(/45/);
     const gsax = DERIVED_FORMULAS.find((entry) => entry.key === 'goalie-gsax');
     expect(gsax?.formula).toContain(GOALIE_GSAX_SHOT_FORMULA);

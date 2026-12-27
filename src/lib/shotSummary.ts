@@ -1,13 +1,15 @@
 import type { ProviderValueMetadata, Shot } from '../types/data';
 import {
+  deriveGoalsMinusXg,
   deriveShotMetrics,
   deriveShootingPercentage,
   derivedMetric,
   nonNegativeNumber,
+  shotRecordLabel,
   unavailableMetric,
   type MetricResult,
 } from './derivedAnalytics';
-import { formatDecimal, formatInteger, formatPercent, formatSignedNumber } from './numberFormat';
+import type { ShotLabPerspective } from './shotLabFilters';
 
 export interface ShotSummaryMetrics {
   attempts: MetricResult<number>;
@@ -27,11 +29,41 @@ export interface ShotSummaryData {
   metrics: ShotSummaryMetrics;
 }
 
-const EMPTY_REASON = 'No shot attempts match the current selection.';
-
-function shotRecordLabel(shot: Shot, index: number): string {
-  return Number.isFinite(shot.gameId) ? `for game ${shot.gameId} (#${index + 1})` : `#${index + 1}`;
+export interface ShotSummarySelection {
+  teamName: string;
+  teamAbbrev: string;
+  perspective: ShotLabPerspective;
+  perspectiveLabel: string;
+  situationLabel: string;
+  periodLabel: string;
+  shooterLabel?: string | null;
 }
+
+export interface ShotSummarySelectionLabels {
+  subjectLabel: string;
+  chipLabel: string;
+  summaryLine: string;
+}
+
+export function describeShotSummarySelection(
+  selection: ShotSummarySelection,
+): ShotSummarySelectionLabels {
+  const subjectLabel =
+    selection.perspective === 'for'
+      ? selection.teamName
+      : `${selection.teamName} opponents`;
+  const parts = [subjectLabel, selection.situationLabel, selection.periodLabel];
+  if (selection.shooterLabel) {
+    parts.push(selection.shooterLabel);
+  }
+  return {
+    subjectLabel,
+    chipLabel: `${selection.perspective === 'for' ? selection.teamAbbrev : 'OPP'} · ${selection.perspectiveLabel}`,
+    summaryLine: parts.join(' · '),
+  };
+}
+
+const EMPTY_REASON = 'No shot attempts match the current selection.';
 
 function emptySummary(metadata: ProviderValueMetadata): ShotSummaryData {
   const metric = <T>(): MetricResult<T> => unavailableMetric<T>(EMPTY_REASON, metadata);
@@ -101,7 +133,7 @@ export function buildShotSummary(
           }`,
           metadata,
         )
-      : derivedMetric(goalsResult.value - expectedGoalsResult.value, metadata);
+      : deriveGoalsMinusXg(goalsResult.value, expectedGoalsResult.value, metadata);
   const shootingPercentage =
     goalsResult.value === null
       ? unavailableMetric<number>(
@@ -134,22 +166,3 @@ export function buildShotSummary(
   };
 }
 
-export function formatShotSummaryCount(value: number): string {
-  return formatInteger(value);
-}
-
-export function formatShotSummaryXg(value: number): string {
-  return formatDecimal(value, 2);
-}
-
-export function formatShotSummarySigned(value: number): string {
-  return formatSignedNumber(value, 2);
-}
-
-export function formatShotSummaryPercent(value: number): string {
-  return formatPercent(value, 1);
-}
-
-export function formatShotSummaryDistance(value: number): string {
-  return `${formatDecimal(value, 1)} ft`;
-}

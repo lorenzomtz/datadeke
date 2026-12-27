@@ -104,8 +104,9 @@ export default function DerivedFormulaReference({
           <>Attribution, model version, and sync date accompany every provider-published or derived value. </>
         )}
         {tableContext ? <>Selected table context: {tableContext}. </> : null}
-        High-danger attempts use DataDeke&rsquo;s high-danger rule: under {HIGH_DANGER_DISTANCE_FEET}{' '}
-        feet from the net and within a {HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of
+        High-danger attempts use DataDeke&rsquo;s high-danger rule: at or under{' '}
+        {HIGH_DANGER_DISTANCE_FEET} feet from the net and within a{' '}
+        {HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of
         the center line, measured from normalized shot coordinates with the net at x ={' '}
         {SHOT_NET_X}. Missing fields or Capabilities return unavailable with a reason, never zero
         or another model&rsquo;s values.

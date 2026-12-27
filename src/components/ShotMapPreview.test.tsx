@@ -223,11 +223,11 @@ describe('ShotMapPreview', () => {
     expect(within(stats).getByText('1.2')).toBeTruthy();
     expect(within(stats).getByText('Avg shot distance')).toBeTruthy();
     expect(within(stats).getByText('22.0 ft')).toBeTruthy();
-    expect(within(stats).getByText('High-danger xG share (<25 ft, ±45°)')).toBeTruthy();
+    expect(within(stats).getByText('High-danger xG share (≤25 ft, ±45°)')).toBeTruthy();
     expect(
       screen.getByText('Summary metrics are derived from active-model shot records.'),
     ).toBeTruthy();
-    expect(within(stats).getByText('75%')).toBeTruthy();
+    expect(within(stats).getByText('92%')).toBeTruthy();
 
     const shotLab = screen.getByRole('link', { name: 'Open Shot Lab' });
     expect(shotLab.getAttribute('href')).toBe('#/shot-lab');

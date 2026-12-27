@@ -37,7 +37,7 @@ for (const viewport of VIEWPORTS) {
     await expect(rink.locator('.shot-map__blue-line')).toHaveCount(1);
     await expect(page.getByLabel('Shot-map summary statistics')).toContainText('Attempts');
     await expect(page.getByLabel('Shot-map summary statistics')).toContainText(
-      'High-danger xG share (<25 ft, ±45°)',
+      'High-danger xG share (≤25 ft, ±45°)',
     );
     await expect(page.getByRole('link', { name: 'Open Shot Lab' })).toHaveAttribute(
       'href',

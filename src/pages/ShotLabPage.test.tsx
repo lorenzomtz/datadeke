@@ -287,9 +287,7 @@ describe('ShotLabPage', () => {
     expect(screen.getByLabelText('Current Shot Lab selection').textContent).toBe(
       'Anaheim Ducks · For · All · All periods · All shooters · Both view',
     );
-    expect(
-      screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
     const credit = document.querySelector('.shot-lab__credit');
     expect(credit?.textContent).toContain('Active model: MoneyPuck');
     expect(credit?.textContent).toContain('model moneypuck-xg-2026-2027');
@@ -306,6 +304,7 @@ describe('ShotLabPage', () => {
     };
 
     expect(screen.getByText('ANA · For')).toBeTruthy();
+    expect(screen.getByText('Anaheim Ducks · All situations · All periods')).toBeTruthy();
     expect(valueFor('Attempts')).toBe('16');
     expect(valueFor('Shots on goal')).toBe('16');
     expect(valueFor('Goals')).toBe('1');
@@ -339,7 +338,9 @@ describe('ShotLabPage', () => {
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'ot' } });
     expect(within(againstGrid).getAllByText('—')).toHaveLength(8);
     expect(
-      screen.getByText(/No shot attempts match these filters/i).textContent,
+      screen.getByText(/No shot attempts match these filters/i).closest(
+        '.dd-inline-alert',
+      )?.textContent,
     ).toContain('dashes');
   });
 
@@ -486,6 +487,9 @@ describe('ShotLabPage', () => {
     expect(optionTexts(screen.getByLabelText('Shooter'))).toContain('Connor Opponent (EDM)');
     expect(optionTexts(screen.getByLabelText('Shooter'))).not.toContain('Alex Shooter (ANA)');
     expect(screen.getByText('EDM · For')).toBeTruthy();
+    expect(
+      screen.getByText('Edmonton Oilers · All situations · All periods'),
+    ).toBeTruthy();
     const edmSummary = screen.getByLabelText('Shot summary metrics for Edmonton Oilers');
     const edmAttempts = within(edmSummary)
       .getByText('Attempts')

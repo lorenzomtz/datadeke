@@ -48,7 +48,7 @@ export function shotAngleFromCenterDegrees(point: ShotPoint): number {
 export function isHighDangerShot(distanceFeet: number, point: ShotPoint): boolean {
   return (
     distanceFeet >= 0 &&
-    distanceFeet < HIGH_DANGER_DISTANCE_FEET &&
+    distanceFeet <= HIGH_DANGER_DISTANCE_FEET &&
     shotAngleFromCenterDegrees(point) <=
       HIGH_DANGER_HALF_ANGLE_DEGREES + ANGLE_EPSILON_DEGREES
   );

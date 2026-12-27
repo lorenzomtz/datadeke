@@ -29,6 +29,7 @@ import {
   SHOT_LAB_SHOOTER_SEARCH_THRESHOLD,
   SHOT_LAB_SITUATIONS,
   SHOT_LAB_SITUATION_LABELS,
+  SHOT_LAB_SITUATION_SUMMARY_LABELS,
   SHOT_LAB_VIEW_MODES,
   SHOT_LAB_VIEW_MODE_LABELS,
   buildShotLabShooterOptions,
@@ -410,13 +411,15 @@ function ShotLabWorkspace() {
       <ShotSummaryPanel
         shots={filteredShots}
         metadata={metadata}
-        teamName={selectedTeam.team.name}
-        teamAbbrev={selectedTeam.team.abbrev}
-        perspective={filters.perspective}
-        perspectiveLabel={SHOT_LAB_PERSPECTIVE_LABELS[filters.perspective]}
-        situationLabel={SHOT_LAB_SITUATION_LABELS[filters.situation]}
-        periodLabel={SHOT_LAB_PERIOD_LABELS[filters.period]}
-        shooterLabel={shooterSummary}
+        selection={{
+          teamName: selectedTeam.team.name,
+          teamAbbrev: selectedTeam.team.abbrev,
+          perspective: filters.perspective,
+          perspectiveLabel: SHOT_LAB_PERSPECTIVE_LABELS[filters.perspective],
+          situationLabel: SHOT_LAB_SITUATION_SUMMARY_LABELS[filters.situation],
+          periodLabel: SHOT_LAB_PERIOD_LABELS[filters.period],
+          shooterLabel: selectedShooter?.label ?? null,
+        }}
       />
 
       <ShotMapPanel

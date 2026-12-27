@@ -50,6 +50,11 @@ export const SHOT_LAB_SITUATION_LABELS: Record<ShotLabSituation, string> = {
   shorthanded: 'Shorthanded',
 };
 
+export const SHOT_LAB_SITUATION_SUMMARY_LABELS: Record<ShotLabSituation, string> = {
+  ...SHOT_LAB_SITUATION_LABELS,
+  all: 'All situations',
+};
+
 export const SHOT_LAB_PERIOD_LABELS: Record<ShotLabPeriod, string> = {
   all: 'All periods',
   '1': '1st',

@@ -54,11 +54,12 @@ describe('shot geometry', () => {
     expect(shotAngleFromCenterDegrees({ x: 90, y: 0 })).toBeCloseTo(180);
   });
 
-  it('classifies high-danger shots under 25 ft and within 45 degrees incl. boundaries', () => {
+  it('classifies high-danger shots at or under 25 ft and within 45 degrees incl. boundaries', () => {
     expect(HIGH_DANGER_DISTANCE_FEET).toBe(25);
     expect(HIGH_DANGER_HALF_ANGLE_DEGREES).toBe(45);
     expect(isHighDangerShot(24.99, { x: 80, y: 0 })).toBe(true);
-    expect(isHighDangerShot(25, { x: 80, y: 0 })).toBe(false);
+    expect(isHighDangerShot(25, { x: 80, y: 0 })).toBe(true);
+    expect(isHighDangerShot(25.01, { x: 80, y: 0 })).toBe(false);
     expect(isHighDangerShot(10, { x: 70, y: 19 })).toBe(true);
     expect(isHighDangerShot(10, { x: 70, y: -19 })).toBe(true);
     // Decimal coordinates that are mathematically exactly 45° remain included.

@@ -255,7 +255,7 @@ describe('FinishingLeadersCard', () => {
     expect(zeroBar.className).toContain('finishing-leader__bar-fill--neutral');
     expect(zeroBar.style.width).toBe('0%');
 
-    expect(fifth.textContent).toContain('-1.0');
+    expect(fifth.textContent).toContain('−1.0');
     const negativeBar = fifth.querySelector('.finishing-leader__bar-fill') as HTMLElement;
     expect(negativeBar.className).toContain('finishing-leader__bar-fill--negative');
     expect(negativeBar.style.left).toBe('40%');

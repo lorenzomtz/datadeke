@@ -560,6 +560,26 @@
   font-weight: 500;
 }
 
+.dd-stat-grid--display {
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: var(--dd-space-3) var(--dd-space-4);
+}
+
+.dd-stat-grid--display dd {
+  margin-top: var(--dd-space-2);
+  font-family: var(--dd-font-display);
+  font-size: var(--dd-text-lg);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.dd-stat-grid--display .dd-stat-grid__unavailable {
+  font-family: var(--dd-font-display);
+  font-size: var(--dd-text-lg);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
 /* Sparklines ------------------------------------------------------------- */
 
 .dd-sparkline {

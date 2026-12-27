@@ -471,7 +471,7 @@ describe('goalie official stats and formatting', () => {
     expect(formatGoalieCount(375)).toBe('375');
     expect(formatGoalieXgAgainst(54.1)).toBe('54.1');
     expect(formatGsax(2.44)).toBe('+2.44');
-    expect(formatGsax(-2.44)).toBe('-2.44');
+    expect(formatGsax(-2.44)).toBe('−2.44');
     expect(formatGsax(0)).toBe('0.00');
     expect(gsaxTone(2.44)).toBe('positive');
     expect(gsaxTone(-2.44)).toBe('negative');

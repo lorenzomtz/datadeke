@@ -3,6 +3,7 @@ import ActiveModelCredit from '../components/ActiveModelCredit';
 import CapabilityGate from '../components/CapabilityGate';
 import PageScaffold from '../components/PageScaffold';
 import ShotMapPanel, { type ShotMapDatesStatus } from '../components/ShotMap';
+import ShotSummaryPanel from '../components/ShotSummaryPanel';
 import {
   Button,
   Card,
@@ -405,6 +406,18 @@ function ShotLabWorkspace() {
           />
         )}
       </Card>
+
+      <ShotSummaryPanel
+        shots={filteredShots}
+        metadata={metadata}
+        teamName={selectedTeam.team.name}
+        teamAbbrev={selectedTeam.team.abbrev}
+        perspective={filters.perspective}
+        perspectiveLabel={SHOT_LAB_PERSPECTIVE_LABELS[filters.perspective]}
+        situationLabel={SHOT_LAB_SITUATION_LABELS[filters.situation]}
+        periodLabel={SHOT_LAB_PERIOD_LABELS[filters.period]}
+        shooterLabel={shooterSummary}
+      />
 
       <ShotMapPanel
         shots={filteredShots}

@@ -188,10 +188,10 @@ describe('team overview model', () => {
     expect(formatXgValue(120.75)).toBe('120.8');
     expect(formatPerGame(3.1)).toBe('3.10');
     expect(formatSignedValue(0.96875, 2)).toBe('+0.97');
-    expect(formatSignedValue(-1.5, 1)).toBe('-1.5');
+    expect(formatSignedValue(-1.5, 1)).toBe('−1.5');
     expect(formatSignedValue(-0.0001, 2)).toBe('0.00');
     expect(formatFinishing(20)).toBe('+20.0');
-    expect(formatFinishing(-3.25)).toBe('-3.3');
+    expect(formatFinishing(-3.25)).toBe('−3.3');
     expect(formatLeagueRank(21, 32)).toBe('#21 of 32');
   });
 });

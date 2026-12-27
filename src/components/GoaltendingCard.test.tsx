@@ -348,7 +348,7 @@ describe('GoaltendingCard', () => {
     expect(within(dostal).getByText('Starter')).toBeTruthy();
     expect(within(dostal).getByText('#1 · 19 GP')).toBeTruthy();
     expect(within(dostal).getByText('GSAx')).toBeTruthy();
-    expect(within(dostal).getByText('-0.50')).toBeTruthy();
+    expect(within(dostal).getByText('−0.50')).toBeTruthy();
     expect(
       within(dostal).getByText(/DataDeke derived · xG allowed − goals allowed/i),
     ).toBeTruthy();
@@ -390,7 +390,7 @@ describe('GoaltendingCard', () => {
 
     const list = await screen.findByRole('list', { name: 'Goaltenders for Anaheim Ducks' });
     const dostal = within(list).getAllByRole('listitem')[0];
-    expect(within(dostal).getByText('-0.50')).toBeTruthy();
+    expect(within(dostal).getByText('−0.50')).toBeTruthy();
 
     view.rerender(
       <TeamProvider dataSource={source} activeModelId="pucknightly">
@@ -402,7 +402,7 @@ describe('GoaltendingCard', () => {
       name: 'Goaltenders for Anaheim Ducks',
     });
     const updatedDostal = within(updatedList).getAllByRole('listitem')[0];
-    expect(await within(updatedDostal).findByText('-13.95')).toBeTruthy();
+    expect(await within(updatedDostal).findByText('−13.95')).toBeTruthy();
     expect(within(updatedDostal).getByText('Provider-published GSAx')).toBeTruthy();
     expect(within(updatedDostal).getByText('53.0')).toBeTruthy();
   });

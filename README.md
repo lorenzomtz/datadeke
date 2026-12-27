@@ -144,7 +144,7 @@ visualization responsibilities, and Model Hub behavior.
 | Page | Route | Current state | Planned content |
 | --- | --- | --- | --- |
 | Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card |
-| Shot Lab | `#/shot-lab` | Live filter, shot-map, and heat-map workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, screen-reader shot summary, legend, and provider attribution, plus a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips are live; planned summary panel, xG-by-period chart, top shooters, and shot log with attribution |
+| Shot Lab | `#/shot-lab` | Live filter, shot summary, shot-map, and heat-map workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, a live Shot Summary panel (Attempts, Shots on goal, Goals, Expected goals, Goals − xG, Shooting %, Average distance, High-danger attempts) with perspective chip, zero-attempt dashes/note, and shared definitions, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, screen-reader shot summary, legend, and provider attribution, plus a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips are live; planned xG-by-period chart, top shooters, and shot log with attribution |
 | Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
 | Model Hub | `#/models` | Live selector, provider cards, capability matrix, comparison, and formula reference | Active-model selector, provider cards with setup guidance, Capability matrix, side-by-side comparison, derived-analytics formula table, provenance labels, and active-model attribution |
@@ -302,8 +302,8 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
    behavior, attempt count, aggregate-only capability state (#22), the interactive D3
    offensive-zone shot map with xG-scaled outcome markers, tooltips, and legend (#23), and the
    xG hexbin heat map with Shots / xG heat / Both modes, thinning, Low/High legend, and bin
-   tooltips (#24) are live. Planned: summary metrics, period chart, top shooters, and shot log
-   with attribution.
+   tooltips (#24), plus the live Shot Summary panel (#25) are complete. Planned: period chart,
+   top shooters, and shot log with attribution.
 5. **M5 — Players** — Planned: finishing scatter, player card with mini shot map, and league leaderboard.
 6. **M6 — Standings & Quality** — Planned: pace map, conference tables, cut-line insights, cross-page QA,
    responsive smoke checks, and accessibility QA.

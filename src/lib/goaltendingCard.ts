@@ -14,7 +14,13 @@ import {
   unavailableMetric,
   type MetricResult,
 } from './derivedAnalytics';
-import { formatSignedValue, formatXgValue } from './teamOverview';
+import {
+  formatDecimal,
+  formatInteger,
+  formatPercent,
+  formatSignedNumber,
+} from './numberFormat';
+import { formatXgValue } from './teamOverview';
 
 export interface GoalieOfficialStats {
   gamesPlayed: number | null;
@@ -103,15 +109,15 @@ export function gsaxSourceLabel(result: MetricResult<number>): string {
 }
 
 export function formatGoalieGaa(value: number): string {
-  return value.toFixed(2);
+  return formatDecimal(value, 2);
 }
 
 export function formatGoalieSavePct(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+  return formatPercent(value, 1);
 }
 
 export function formatGoalieCount(value: number): string {
-  return String(Math.round(value));
+  return formatInteger(value);
 }
 
 export function formatGoalieXgAgainst(value: number): string {
@@ -119,7 +125,7 @@ export function formatGoalieXgAgainst(value: number): string {
 }
 
 export function formatGsax(value: number): string {
-  return formatSignedValue(value, 2);
+  return formatSignedNumber(value, 2);
 }
 
 export type GsaxTone = 'positive' | 'negative' | 'neutral';

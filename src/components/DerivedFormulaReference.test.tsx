@@ -28,7 +28,14 @@ describe('DerivedFormulaReference', () => {
     expect(within(table).getByText('xG share')).toBeTruthy();
     expect(within(table).getByText('xG for ÷ (xG for + xG against)')).toBeTruthy();
     expect(within(table).getByText('Goals minus xG')).toBeTruthy();
+    expect(within(table).getByText('Shot expected goals')).toBeTruthy();
     expect(within(table).getByText('Goalie GSAx')).toBeTruthy();
+    expect(
+      within(table).getByText(/Goals − xG = goals minus expected goals/i),
+    ).toBeTruthy();
+    expect(
+      within(table).getByText(/Shooting % = goals divided by shots on goal/i),
+    ).toBeTruthy();
     expect(within(table).getAllByText('derived').length).toBeGreaterThan(0);
     expect(within(table).getAllByText('provider').length).toBeGreaterThan(0);
     expect(

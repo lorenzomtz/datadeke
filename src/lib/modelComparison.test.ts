@@ -135,7 +135,7 @@ describe('model comparison metrics and coverage', () => {
 
     expect(getComparisonMetric('team', 'xgShare').format(0.5678)).toBe('56.8%');
     expect(getComparisonMetric('team', 'xgShare').formatDifference(0.034)).toBe('+3.4 pp');
-    expect(getComparisonMetric('team', 'goalsMinusXgFor').format(-4.125)).toBe('-4.13');
+    expect(getComparisonMetric('team', 'goalsMinusXgFor').format(-4.125)).toBe('−4.13');
     expect(getComparisonMetric('team', 'goalsMinusXgFor').formatDifference(2)).toBe('+2.00');
     expect(getComparisonMetric('goalie', 'gsax').capability).toBe('goalie');
   });

@@ -34,16 +34,64 @@ for (const viewport of VIEWPORTS) {
     );
     await expect(page.getByRole('link', { name: 'xG data: MoneyPuck.com' }).first()).toBeVisible();
 
+    const summary = page.getByRole('region', { name: 'Shot summary' });
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('ANA · For');
+    await expect(summary.getByText('Anaheim Ducks · All · All periods')).toBeVisible();
+    const summaryMetric = (label: string) =>
+      summary
+        .locator('.dd-stat-grid__item')
+        .filter({ has: page.locator(`dt:text-is("${label}")`) })
+        .locator('dd');
+    await expect(summaryMetric('Attempts')).toHaveText('1,624');
+    await expect(summaryMetric('Shots on goal')).toHaveText('1,046');
+    await expect(summaryMetric('Goals')).toHaveText('140');
+    await expect(summaryMetric('Expected goals')).toHaveText('121.75');
+    await expect(summaryMetric('Goals − xG')).toHaveText('+18.25');
+    await expect(summaryMetric('Shooting %')).toHaveText('13.4%');
+    await expect(summaryMetric('Average distance')).toHaveText('32.5 ft');
+    await expect(summaryMetric('High-danger attempts')).toHaveText('379');
+    await expect(
+      summary.getByText('Metrics are derived by DataDeke from 1,624 attempts of active-model shot records.'),
+    ).toBeVisible();
+    await expect(summary.getByText(/Goals − xG = goals minus expected goals/i)).toBeVisible();
+    await expect(summary.getByText(/Shooting % = goals divided by shots on goal/i)).toBeVisible();
+    await expect(summary.getByText(/model moneypuck-xg-2026-2027/)).toBeVisible();
+
     await selectByLabel(page, 'Situation').selectOption('5on5');
     await expect(attemptPill).toHaveText('1,260 attempts');
+    await expect(summaryMetric('Attempts')).toHaveText('1,260');
+    await expect(summaryMetric('Goals')).toHaveText('87');
+    await expect(summaryMetric('Expected goals')).toHaveText('76.77');
+    await expect(summaryMetric('Goals − xG')).toHaveText('+10.23');
     await selectByLabel(page, 'Period').selectOption('1');
     await expect(attemptPill).toHaveText('409 attempts');
+    await expect(summaryMetric('Attempts')).toHaveText('409');
+    await expect(summaryMetric('Goals')).toHaveText('30');
+    await expect(summaryMetric('Expected goals')).toHaveText('24.60');
+    await expect(summaryMetric('Goals − xG')).toHaveText('+5.40');
     await expect(page.getByRole('button', { name: 'Reset filters' })).toBeEnabled();
+
+    await selectByLabel(page, 'Period').selectOption('ot');
+    await expect(attemptPill).toHaveText('0 attempts');
+    await expect(summaryMetric('Attempts')).toHaveText('—');
+    await expect(summaryMetric('Shooting %')).toHaveText('—');
+    await expect(summary.locator('.dd-stat-grid__unavailable')).toHaveCount(8);
+    await expect(
+      summary.getByText(/No shot attempts match these filters/i),
+    ).toBeVisible();
+    await expectNoDocumentOverflow(page);
+
+    await page.getByRole('button', { name: 'Reset filters' }).click();
+    await expect(attemptPill).toHaveText('1,624 attempts');
 
     await chooseSegment(page, 'Perspective', 'Against');
     await expect(
       page.getByRole('heading', { level: 2, name: 'Anaheim Ducks · Against' }),
     ).toBeVisible();
+    await expect(summary).toContainText('OPP · Against');
+    await expect(summary.getByText('Anaheim Ducks opponents · All · All periods')).toBeVisible();
+    await expect(summaryMetric('Attempts')).toHaveText('1,535');
     // Team/model reset behavior is verified below; here reset to defaults first.
     await page.getByRole('button', { name: 'Reset filters' }).click();
     await expect(attemptPill).toHaveText('1,624 attempts');

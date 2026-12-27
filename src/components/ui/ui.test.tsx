@@ -110,6 +110,30 @@ describe('layout primitives', () => {
     expect(grid.querySelector('.dd-stat-label')).not.toBeNull();
   });
 
+  it('renders display-size stat grids with custom unavailable dashes and reasons', () => {
+    render(
+      <StatGrid
+        label="Shot summary metrics"
+        size="display"
+        items={[
+          { key: 'attempts', label: 'Attempts', value: 4, format: String },
+          {
+            key: 'shooting',
+            label: 'Shooting %',
+            value: null,
+            unavailableLabel: '—',
+            unavailableReason: 'shots on goal is zero',
+          },
+        ]}
+      />,
+    );
+    const grid = screen.getByLabelText('Shot summary metrics');
+    expect(grid.className).toContain('dd-stat-grid--display');
+    expect(within(grid).getByText('4')).toBeTruthy();
+    expect(within(grid).getByText('—')).toBeTruthy();
+    expect(within(grid).getByText('shots on goal is zero')).toBeTruthy();
+  });
+
   it('renders buttons in disabled state and with variant classes', () => {
     render(
       <Button variant="danger" size="sm" disabled>

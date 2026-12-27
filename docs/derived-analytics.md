@@ -9,9 +9,11 @@ per-game xGF/xGA cards with rolling sparklines and league-average deltas, and fi
 expected-goals trend chart (Rolling 5 / Per game series and footer metrics), the Overview finishing
 leaders card (top-five skater G−xG, team total/context, and bar scales), the Overview goaltending card
 (GSAx and xGA faced alongside official goalie stats), the Overview recent-form card (official completed
-games joined to active-model game-log xGF–xGA), the Team switcher's derived
-xG-share badge (through `teamDirectory.computeXgShare()`), and the Model Hub formula reference. Other
-Page-level metric views consume the same module as they land.
+games joined to active-model game-log xGF–xGA), the Shot Lab shot summary panel (attempts, shots on
+goal, goals, expected goals, goals − xG, shooting %, average distance, and high-danger attempts for the
+filtered shot set), the Team switcher's derived xG-share badge (through
+`teamDirectory.computeXgShare()`), and the Model Hub formula reference. Other Page-level metric views
+consume the same module as they land.
 
 ## Provenance contract
 
@@ -82,9 +84,10 @@ validate every canonical input field beyond those generic numeric checks.
 | xG per game | `xG ÷ gamesPlayed` | `derived` | Unavailable if xG or `gamesPlayed` is missing or invalid, or `gamesPlayed` is zero. |
 | Goals minus xG | `goals − xG` | `derived` | Negative values are allowed. Unavailable if goals or xG is missing. Overview finishing uses the provider team record's official `goalsFor` minus provider `xgFor`, matching the cumulative game-log goals minus xG series. |
 | Finishing per 60 | `(goals − xG) ÷ (toiSeconds ÷ 3600)` | `derived` | Unavailable if goals, xG, or `toiSeconds` is missing or `toiSeconds` is zero. |
-| Shooting percentage | `goals ÷ shots on goal` (ratio; displayed as a percent) | `derived` | Unavailable if goals or shots on goal is missing, or shots on goal is zero. |
+| Shooting percentage | `goals ÷ shots on goal` (ratio; displayed as a percent) | `derived` | Unavailable if goals or shots on goal is missing, or shots on goal is zero. The Shot Lab shot summary panel displays `—` when no filtered attempts reach the net and never shows `NaN`. |
 | Attempts | Count of normalized shot-attempt records | `derived` (shot-level) or `provider` (aggregate field) | Shot-level count is used when shot data exists; otherwise a provider-published `attempts` field is shown with `provider` provenance. If neither exists → `unavailable`. |
 | Shots on goal | Count of shot attempts with `onGoal = true` | `derived` (shot-level) or `provider` (aggregate field) | Requires a boolean `onGoal` on every shot attempt; otherwise falls back to `shotsOnGoal` with `provider` provenance, or `unavailable`. |
+| Shot expected goals | `sum(shot xg)` across filtered shot attempts | `derived` | Requires a finite non-negative `xg` on every filtered shot attempt; missing values make expected goals unavailable, never zero. |
 | Average shot distance | `mean(distanceFeet)` across shot attempts | `derived` | Requires a finite non-negative `distanceFeet` on every shot attempt. Missing distance makes the average `unavailable`; partial records are never silently dropped. |
 | High-danger attempts | Count of shot attempts with `distanceFeet < 25` and shot angle within ±45° of the center line from the net (`abs(atan2(abs(y), 89 - x)) <= 45°`) | `derived` | Uses the documented DataDeke high-danger rule: **under 25 feet from the net** (25 ft excluded) and **within a 45° angle to either side of the center** (45° included), measured from normalized shot coordinates with the net at `(89, 0)`. Requires a finite non-negative `distanceFeet` and valid normalized coordinates on every shot attempt; missing values → `unavailable`. This is a transparent proxy, not a provider's arena/zone classification. |
 | Period splits | Group shot attempts by `period`; sum `xg`, count goals (`goal = true`), attempts, and shots on goal (`onGoal = true`) | `derived` | Requires both `periodSplits` and `shotLevel` Capabilities plus `period`, `xg`, `goal`, and `onGoal` on every shot attempt. Missing values → `unavailable`. |
@@ -97,6 +100,14 @@ validate every canonical input field beyond those generic numeric checks.
 | League averages | `sum(team values) ÷ covered teams` | `derived` | Covers every numeric team metric (xG, goals, rates, shooting percentage, shot counts, distance, high danger). Uses all 32 teams when coverage is complete; otherwise averages the teams with values and discloses the denominator `{ covered, expected, complete, coveredTeamAbbrevs, missingTeamAbbrevs }`. Zero covered teams → `unavailable`. |
 | Goalie xGA faced | Provider goalie record `xgAgainst`, falling back to `xg` | `provider` | Values are read from the active model's goalie record only; never inferred from team xG or another provider. Invalid or missing fields → `unavailable`, never zero. |
 | Goalie GSAx | Provider-published `gsax`, `goalsSavedAboveExpected`, or `gsaa`, or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true` | `provider` or `derived` | Field lookup order is `gsax`, `goalsSavedAboveExpected`, `gsaa`. Shot-level derivation requires `goalie` and `shotLevel` Capabilities plus `goalieId`, `goalieInNet`, `xg`, and `goal` on the relevant shots and excludes empty-net shots (`goalieInNet = false`). Positive is good; negative is below expected. Missing goalie context → `unavailable`, never zero. |
+
+The Shot Lab shot summary panel (`src/components/ShotSummaryPanel.tsx`) consumes
+`buildShotSummary()` in `src/lib/shotSummary.ts`. Its zero-attempt state shows dashes and an empty-state
+note for all eight metrics instead of misleading zeroes, and all values format with shared locale-aware
+number helpers in `src/lib/numberFormat.ts` (locale separators and the true minus sign `−` for negative
+signed values). `SHOT_SUMMARY_DEFINITIONS` in `src/lib/derivedAnalytics.ts` holds the Goals − xG,
+shooting %, expected goals, and high-danger wording shared by the panel note and the Model Hub formula
+reference.
 
 ### Capability gating
 
@@ -147,6 +158,9 @@ const gsax = deriveGoalieGsax(snapshot, playerId);
 
 Formula arithmetic, zero-TOI handling, missing/invalid fields, missing goalie context, partial game
 logs, Capability gating, the high-danger distance and angle rule, and complete/partial all-32-team league averages
-are covered in `src/lib/derivedAnalytics.test.ts`. Rendering of unavailable values and provenance labels
+are covered in `src/lib/derivedAnalytics.test.ts`. Shot summary arithmetic, zero-attempt and
+zero-shots-on-goal handling are covered in `src/lib/shotSummary.test.ts` and
+`src/components/ShotSummaryPanel.test.tsx`; shared locale and true-minus formatting is covered in
+`src/lib/numberFormat.test.ts`. Rendering of unavailable values and provenance labels
 is covered in `src/components/ui/MetricValue.test.tsx`, and the Model Hub formula reference is covered
 in `src/components/DerivedFormulaReference.test.tsx`.

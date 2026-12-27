@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProviderValueMetadata, Shot } from '../types/data';
-import {
-  buildShotSummary,
-  formatShotSummaryCount,
-  formatShotSummaryDistance,
-  formatShotSummaryPercent,
-  formatShotSummarySigned,
-  formatShotSummaryXg,
-} from './shotSummary';
+import { buildShotSummary } from './shotSummary';
 
 const METADATA: ProviderValueMetadata = {
   providerId: 'moneypuck',
@@ -57,7 +50,7 @@ describe('buildShotSummary', () => {
     expect(summary.metrics.goalsMinusXg.value).toBeCloseTo(0);
     expect(summary.metrics.shootingPercentage.value).toBeCloseTo(0.5);
     expect(summary.metrics.averageShotDistanceFeet.value).toBeCloseTo(23.75);
-    expect(summary.metrics.highDangerAttempts.value).toBe(2);
+    expect(summary.metrics.highDangerAttempts.value).toBe(3);
 
     for (const metric of Object.values(summary.metrics)) {
       expect(metric.provenance).toBe('derived');
@@ -133,13 +126,19 @@ describe('buildShotSummary', () => {
     expect(missingDistance.metrics.highDangerAttempts.value).toBeNull();
   });
 
-  it('formats summary metrics with locale separators and a true minus sign', () => {
-    expect(formatShotSummaryCount(1624)).toBe('1,624');
-    expect(formatShotSummaryXg(1234.5)).toBe('1,234.50');
-    expect(formatShotSummarySigned(18.2454)).toBe('+18.25');
-    expect(formatShotSummarySigned(-1234.5)).toBe('−1,234.50');
-    expect(formatShotSummarySigned(-0.0001)).toBe('0.00');
-    expect(formatShotSummaryPercent(0.133843)).toBe('13.4%');
-    expect(formatShotSummaryDistance(32.4815)).toBe('32.5 ft');
+  it('counts recorded goals as shots on goal even when onGoal is false or missing', () => {
+    const summary = buildShotSummary(
+      [
+        shot({ shotId: 1, goal: true, onGoal: false, xg: 0.2 }),
+        shot({ shotId: 2, goal: true, onGoal: undefined, xg: 0.1 }),
+        shot({ shotId: 3, goal: false, onGoal: true, xg: 0.1 }),
+        shot({ shotId: 4, goal: false, onGoal: false, xg: 0.1 }),
+      ],
+      METADATA,
+    );
+
+    expect(summary.metrics.goals.value).toBe(2);
+    expect(summary.metrics.shotsOnGoal.value).toBe(3);
+    expect(summary.metrics.shootingPercentage.value).toBeCloseTo(2 / 3);
   });
 });

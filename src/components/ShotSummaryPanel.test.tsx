@@ -43,13 +43,14 @@ function panelProps(
   return {
     shots: SHOTS,
     metadata: METADATA,
-    teamName: 'Anaheim Ducks',
-    teamAbbrev: 'ANA',
-    perspective: 'for',
-    perspectiveLabel: 'For',
-    situationLabel: '5-on-5',
-    periodLabel: '1st',
-    shooterLabel: 'All shooters',
+    selection: {
+      teamName: 'Anaheim Ducks',
+      teamAbbrev: 'ANA',
+      perspective: 'for',
+      perspectiveLabel: 'For',
+      situationLabel: '5-on-5',
+      periodLabel: '1st',
+    },
     ...overrides,
   };
 }
@@ -88,19 +89,21 @@ describe('ShotSummaryPanel', () => {
     expect(metricValue(grid, 'Goals − xG')).toBe('0.00');
     expect(metricValue(grid, 'Shooting %')).toBe('50.0%');
     expect(metricValue(grid, 'Average distance')).toBe('23.8 ft');
-    expect(metricValue(grid, 'High-danger attempts')).toBe('2');
+    expect(metricValue(grid, 'High-danger attempts')).toBe('3');
 
     expect(
       screen.getByText(
-        'Metrics are derived by DataDeke from 4 attempts of active-model shot records.',
+        'Metrics are derived by DataDeke from 4 attempts of active-model shot records (model shot-summary-model-1).',
       ),
     ).toBeTruthy();
     expect(screen.getByText(/Goals − xG = goals minus expected goals/i)).toBeTruthy();
     expect(screen.getByText(/Shooting % = goals divided by shots on goal/i)).toBeTruthy();
-    expect(screen.getByText(/DataDeke high-danger rule: under 25 feet/i)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
-    expect(screen.getByText(/model shot-summary-model-1/)).toBeTruthy();
-    expect(screen.getByText(/synced 2026-12-24/)).toBeTruthy();
+    expect(
+      screen.getByText(/DataDeke high-danger rule: at or under 25 feet/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/Expected goals = sum\(shot xg\)/i)).toBeTruthy();
+    expect(screen.getByText(/Average distance = mean\(distanceFeet\)/i)).toBeTruthy();
+    expect(screen.getByText('More metric definitions')).toBeTruthy();
   });
 
   it('labels the against perspective as OPP and includes the shooter selection', () => {
@@ -108,11 +111,15 @@ describe('ShotSummaryPanel', () => {
     rerender(
       <ShotSummaryPanel
         {...panelProps({
-          perspective: 'against',
-          perspectiveLabel: 'Against',
-          situationLabel: 'Power play',
-          periodLabel: '3rd',
-          shooterLabel: 'Connor Opponent (EDM)',
+          selection: {
+            teamName: 'Anaheim Ducks',
+            teamAbbrev: 'ANA',
+            perspective: 'against',
+            perspectiveLabel: 'Against',
+            situationLabel: 'Power play',
+            periodLabel: '3rd',
+            shooterLabel: 'Connor Opponent (EDM)',
+          },
         })}
       />,
     );
@@ -134,12 +141,12 @@ describe('ShotSummaryPanel', () => {
     const grid = screen.getByLabelText('Shot summary metrics for Anaheim Ducks');
     expect(within(grid).getAllByText('—')).toHaveLength(8);
     expect(within(grid).queryByText('0')).toBeNull();
-    expect(
-      screen.getByText(/No shot attempts match these filters/i).textContent,
-    ).toContain('dashes');
+    const alert = screen.getByRole('status');
+    expect(alert.textContent).toContain('No shot attempts match these filters');
+    expect(alert.textContent).toContain('dashes');
     expect(
       screen.getByText(
-        'Metrics are derived by DataDeke from active-model shot records.',
+        'Metrics are derived by DataDeke from active-model shot records (model shot-summary-model-1).',
       ),
     ).toBeTruthy();
   });
@@ -161,15 +168,16 @@ describe('ShotSummaryPanel', () => {
     expect(metricValue(grid, 'Shots on goal')).toBe('0');
     expect(metricValue(grid, 'Shooting %')).toBe('—');
     expect(grid.textContent).not.toContain('NaN');
-    expect(screen.getByText(/^Unavailable:/).textContent).toMatch(
+    const alert = screen.getByRole('status');
+    expect(alert.textContent).toContain('Some metrics are unavailable');
+    expect(alert.textContent).toMatch(
       /Shooting percentage unavailable: shots on goal is zero/i,
     );
   });
 
-  it('relabels the source when the active model metadata changes', () => {
+  it('relabels the active model version when metadata changes', () => {
     const { rerender } = render(<ShotSummaryPanel {...panelProps()} />);
     expect(screen.getByText(/model shot-summary-model-1/)).toBeTruthy();
-    expect(screen.getByText(/synced 2026-12-24/)).toBeTruthy();
 
     rerender(
       <ShotSummaryPanel
@@ -188,9 +196,7 @@ describe('ShotSummaryPanel', () => {
       />,
     );
 
-    expect(screen.getByRole('link', { name: 'Source: Puck Nightly (pucknightly.com)' })).toBeTruthy();
     expect(screen.getByText(/model pucknightly-model-2/)).toBeTruthy();
-    expect(screen.getByText(/synced 2026-12-25/)).toBeTruthy();
     expect(screen.queryByText(/model shot-summary-model-1/)).toBeNull();
   });
 
@@ -211,8 +217,8 @@ describe('ShotSummaryPanel', () => {
     expect(metricValue(grid, 'Expected goals')).toBe('—');
     expect(metricValue(grid, 'Goals − xG')).toBe('—');
     expect(metricValue(grid, 'Shots on goal')).toBe('2');
-    expect(screen.getByText(/^Unavailable:/).textContent).toMatch(
-      /Expected goals unavailable: .*xg/i,
-    );
+    const alert = screen.getByRole('status');
+    expect(alert.textContent).toContain('Some metrics are unavailable');
+    expect(alert.textContent).toMatch(/Expected goals unavailable: .*xg/i);
   });
 });

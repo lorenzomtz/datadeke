@@ -20,7 +20,7 @@ import {
   type ShotMapBin,
   type ShotMapPreviewData,
 } from '../lib/shotMapPreview';
-import { formatDecimal, formatInteger } from '../lib/numberFormat';
+import { formatDistanceFeet, formatInteger } from '../lib/numberFormat';
 import { formatXgValue } from '../lib/teamOverview';
 import { formatXgShare } from '../lib/teamDirectory';
 import { SHOT_HEAT_RAMP, shotHeatFill } from '../lib/shotHeat';
@@ -39,7 +39,7 @@ import {
 } from './ui';
 
 function formatDistance(value: number): string {
-  return `${formatDecimal(value, 1)} ft`;
+  return formatDistanceFeet(value, 1);
 }
 
 function binTitle(bin: ShotMapBin): string {
@@ -127,7 +127,7 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
     },
     {
       key: 'high-danger',
-      label: `High-danger xG share (<${HIGH_DANGER_DISTANCE_FEET} ft, ±${HIGH_DANGER_HALF_ANGLE_DEGREES}°)`,
+      label: `High-danger xG share (≤${HIGH_DANGER_DISTANCE_FEET} ft, ±${HIGH_DANGER_HALF_ANGLE_DEGREES}°)`,
       result: data.stats.highDangerXgShare,
       format: formatXgShare,
     },
@@ -232,8 +232,8 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
                 Mapped {data.mappedAttempts} of {data.totalAttempts} shot attempts in the
                 offensive zone. Bin color and opacity scale with bin xG and cap at the
                 90th-percentile bin xG ({formatXgValue(data.colorCeiling)}) so the slot stays
-                readable; low-count bins are thinned for large samples. High-danger uses DataDeke’s
-                under {HIGH_DANGER_DISTANCE_FEET} ft and ±{HIGH_DANGER_HALF_ANGLE_DEGREES}°
+                readable; low-count bins are thinned for large samples. High-danger uses DataDeke’s{' '}
+                {HIGH_DANGER_DISTANCE_FEET} ft-or-closer and ±{HIGH_DANGER_HALF_ANGLE_DEGREES}°
                 center-angle rule.
               </p>
             </Disclosure>

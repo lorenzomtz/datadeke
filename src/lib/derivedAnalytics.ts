@@ -57,13 +57,15 @@ export const GOALIE_GSAX_SHOT_FORMULA =
   'xG allowed − goals allowed (shots with goalieInNet = true)';
 
 export const SHOT_SUMMARY_DEFINITIONS = {
-  expectedGoals:
-    'Expected goals = sum(shot xg) across the filtered shot attempts; missing xg makes expected goals unavailable, never zero.',
-  goalsMinusXg:
-    'Goals − xG = goals minus expected goals (sum of shot xG across the filtered attempts).',
-  shootingPercentage:
-    'Shooting % = goals divided by shots on goal; shown as — when shots on goal is zero.',
-  highDangerAttempts: `DataDeke high-danger rule: under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (${HIGH_DANGER_DISTANCE_FEET} ft excluded) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (${HIGH_DANGER_HALF_ANGLE_DEGREES}° included), measured from normalized shot coordinates with the net at x = ${SHOT_NET_X}.`,
+  attempts: 'Attempts = count of shot attempts.',
+  shotsOnGoal:
+    'Shots on goal = goals plus saved shots on goal (shot attempts with onGoal = true or goal = true).',
+  goals: 'Goals = count of shot attempts with goal = true.',
+  expectedGoals: 'Expected goals = sum(shot xg) across shot attempts.',
+  goalsMinusXg: 'Goals − xG = goals minus expected goals.',
+  shootingPercentage: 'Shooting % = goals divided by shots on goal.',
+  averageShotDistance: 'Average distance = mean(distanceFeet) across shot attempts.',
+  highDangerAttempts: `DataDeke high-danger rule: at or under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (${HIGH_DANGER_DISTANCE_FEET} ft included) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (${HIGH_DANGER_HALF_ANGLE_DEGREES}° included), measured from normalized shot coordinates with the net at x = ${SHOT_NET_X}.`,
 } as const;
 
 function modelMetadata(
@@ -471,7 +473,7 @@ export interface ShotMetrics {
   highDangerAttempts: MetricResult<number>;
 }
 
-function shotLabel(shot: Shot, index: number): string {
+export function shotRecordLabel(shot: Shot, index: number): string {
   return Number.isFinite(shot.gameId) ? `for game ${shot.gameId} (#${index + 1})` : `#${index + 1}`;
 }
 
@@ -497,8 +499,10 @@ export function deriveShotMetrics(
   let highDangerReason: string | null = null;
 
   shots.forEach((shot, index) => {
-    const label = shotLabel(shot, index);
-    if (typeof shot.onGoal !== 'boolean') {
+    const label = shotRecordLabel(shot, index);
+    if (shot.goal === true) {
+      onGoalCount += 1;
+    } else if (typeof shot.onGoal !== 'boolean') {
       onGoalReason ??= `Shot record ${label} is missing a boolean "onGoal" indicator.`;
     } else if (shot.onGoal) {
       onGoalCount += 1;
@@ -559,7 +563,7 @@ export function derivePeriodSplitsFromShots(
   const buckets = new Map<number, PeriodSplitRow>();
   for (let index = 0; index < shots.length; index += 1) {
     const shot = shots[index];
-    const label = shotLabel(shot, index);
+    const label = shotRecordLabel(shot, index);
     if (!Number.isInteger(shot.period) || (shot.period ?? 0) <= 0) {
       return unavailableMetric(
         `Period splits unavailable: shot record ${label} is missing a positive integer "period".`,
@@ -1593,36 +1597,33 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     metric: 'Attempts',
     formula: 'Count of normalized shot-attempt records',
     provenance: ['derived', 'provider'],
-    assumptions:
-      'Counted from shot-level records when available; otherwise a provider-published attempts field is shown as provider provenance.',
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.attempts} Counted from shot-level records when available; otherwise a provider-published attempts field is shown as provider provenance.`,
   },
   {
     key: 'shots-on-goal',
     metric: 'Shots on goal',
-    formula: 'Count of shot attempts with onGoal = true',
+    formula: 'Count of shot attempts with onGoal = true or goal = true',
     provenance: ['derived', 'provider'],
-    assumptions:
-      'Requires an onGoal indicator on every shot attempt; otherwise unavailable. Falls back to a provider-published shotsOnGoal field with provider provenance.',
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.shotsOnGoal} Requires an onGoal indicator on every non-goal shot attempt; otherwise unavailable. Falls back to a provider-published shotsOnGoal field with provider provenance.`,
   },
   {
     key: 'shot-expected-goals',
     metric: 'Shot expected goals',
     formula: 'sum(shot xg) across filtered attempts',
     provenance: ['derived'],
-    assumptions: SHOT_SUMMARY_DEFINITIONS.expectedGoals,
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.expectedGoals} Missing xg makes expected goals unavailable, never zero.`,
   },
   {
     key: 'average-shot-distance',
     metric: 'Average shot distance',
     formula: 'mean(distanceFeet) across shot attempts',
     provenance: ['derived'],
-    assumptions:
-      'Requires a finite non-negative distanceFeet on every shot attempt; missing distances make the average unavailable.',
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.averageShotDistance} Requires a finite non-negative distanceFeet on every shot attempt; missing distances make the average unavailable.`,
   },
   {
     key: 'high-danger-attempts',
     metric: 'High-danger attempts',
-    formula: `count(distanceFeet < ${HIGH_DANGER_DISTANCE_FEET} and shot angle within ±${HIGH_DANGER_HALF_ANGLE_DEGREES}° of center) across shot attempts`,
+    formula: `count(distanceFeet <= ${HIGH_DANGER_DISTANCE_FEET} and shot angle within ±${HIGH_DANGER_HALF_ANGLE_DEGREES}° of center) across shot attempts`,
     provenance: ['derived'],
     assumptions: `${SHOT_SUMMARY_DEFINITIONS.highDangerAttempts} Requires distanceFeet and valid coordinates on every shot attempt; missing values make high-danger attempts unavailable. This is a transparent proxy, not a provider's arena or zone classification.`,
   },

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EMPTY_VALUE,
   TRUE_MINUS_SIGN,
   formatDecimal,
+  formatDistanceFeet,
   formatInteger,
   formatPercent,
   formatSignedNumber,
@@ -33,13 +35,14 @@ describe('shared number formatting', () => {
     expect(formatPercent(0.133843, 1)).toBe('13.4%');
     expect(formatPercent(0, 0)).toBe('0%');
     expect(formatSignedNumber(-3.4, 1, { suffix: ' pp' })).toBe('−3.4 pp');
-    expect(formatSignedNumber(18.2454, 1, { plus: false })).toBe('18.2');
+    expect(formatDistanceFeet(1234.56)).toBe('1,234.6 ft');
   });
 
   it('returns a dash for non-finite values instead of NaN', () => {
-    expect(formatInteger(Number.NaN)).toBe('—');
-    expect(formatDecimal(Number.POSITIVE_INFINITY, 2)).toBe('—');
-    expect(formatPercent(Number.NaN, 1)).toBe('—');
-    expect(formatSignedNumber(Number.NaN, 2)).toBe('—');
+    expect(EMPTY_VALUE).toBe('—');
+    expect(formatInteger(Number.NaN)).toBe(EMPTY_VALUE);
+    expect(formatDecimal(Number.POSITIVE_INFINITY, 2)).toBe(EMPTY_VALUE);
+    expect(formatPercent(Number.NaN, 1)).toBe(EMPTY_VALUE);
+    expect(formatSignedNumber(Number.NaN, 2)).toBe(EMPTY_VALUE);
   });
 });

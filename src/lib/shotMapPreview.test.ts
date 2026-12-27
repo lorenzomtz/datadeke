@@ -121,7 +121,7 @@ describe('buildShotMapPreview', () => {
     expect(data.stats.mappedGoals).toMatchObject({ value: 1, provenance: 'derived' });
     expect(data.stats.expectedGoals.value).toBeCloseTo(1);
     expect(data.stats.averageShotDistanceFeet.value).toBeCloseTo(22.5);
-    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.7);
+    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.9);
   });
 
   it('varies bin opacity widely with xG intensity while keeping values in bounds', () => {
@@ -162,7 +162,7 @@ describe('buildShotMapPreview', () => {
     expect(normalized.stats.highDangerXgShare.value).toBeCloseTo(1);
   });
 
-  it('uses the under-25-ft and 45-degree rule for high-danger xG share', () => {
+  it('uses the 25-ft-or-closer and 45-degree rule for high-danger xG share', () => {
     const data = buildShotMapPreview(
       snapshot({
         shots: [
@@ -176,7 +176,7 @@ describe('buildShotMapPreview', () => {
       'ANA',
     ).value!;
     expect(data.stats.expectedGoals.value).toBeCloseTo(1);
-    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.6);
+    expect(data.stats.highDangerXgShare.value).toBeCloseTo(0.8);
   });
 
   it('returns unavailable when shot-level capability or mapped shots are missing', () => {

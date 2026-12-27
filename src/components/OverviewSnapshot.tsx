@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
 import type { LeagueCoverage, LeagueAverageMetric, MetricResult } from '../lib/derivedAnalytics';
+import { formatPercent } from '../lib/numberFormat';
 import {
   buildTeamOverview,
   formatFinishing,
@@ -257,7 +258,7 @@ function KpiCards({ overview }: { overview: TeamOverview }) {
       <KpiCard title="xG share">
         <MetricValue
           result={metrics.xgShare}
-          format={(value) => `${Math.round(value * 100)}%`}
+          format={(value) => formatPercent(value, 0)}
           showMetadata={false}
           showProvenance={false}
           size="display"

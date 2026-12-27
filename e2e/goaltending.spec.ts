@@ -15,7 +15,7 @@ for (const viewport of VIEWPORTS) {
     const dostal = list.getByRole('listitem').filter({ hasText: 'Lukas Dostal' });
     await expect(dostal.getByText('Starter')).toBeVisible();
     await expect(dostal.getByText('#1 · 19 GP')).toBeVisible();
-    await expect(dostal.getByText('-12.93')).toBeVisible();
+    await expect(dostal.getByText('−12.93')).toBeVisible();
     await expect(dostal.getByText(/DataDeke derived · xG allowed − goals allowed/i)).toBeVisible();
     await expect(dostal.getByText('54.1')).toBeVisible();
     const dostalStats = dostal.getByLabel('Official NHL stats for Lukas Dostal');
@@ -32,7 +32,7 @@ for (const viewport of VIEWPORTS) {
 
     const husso = list.getByRole('listitem').filter({ hasText: 'Ville Husso' });
     await expect(husso.getByText('Backup')).toBeVisible();
-    await expect(husso.getByText('-4.31')).toBeVisible();
+    await expect(husso.getByText('−4.31')).toBeVisible();
     await expect(husso.getByText('39.6')).toBeVisible();
 
     await expect(
@@ -52,7 +52,7 @@ test('Goaltending values update when the active model changes', async ({ page })
 
   const initialList = page.getByRole('list', { name: 'Goaltenders for Anaheim Ducks' });
   const initialDostal = initialList.getByRole('listitem').filter({ hasText: 'Lukas Dostal' });
-  await expect(initialDostal.getByText('-12.93')).toBeVisible();
+  await expect(initialDostal.getByText('−12.93')).toBeVisible();
   await expect(initialDostal.getByText(/DataDeke derived/i)).toBeVisible();
 
   await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
@@ -62,7 +62,7 @@ test('Goaltending values update when the active model changes', async ({ page })
   const updatedList = page.getByRole('list', { name: 'Goaltenders for Anaheim Ducks' });
   await expect(updatedList).toBeVisible();
   const updatedDostal = updatedList.getByRole('listitem').filter({ hasText: 'Lukas Dostal' });
-  await expect(updatedDostal.getByText('-13.95')).toBeVisible();
+  await expect(updatedDostal.getByText('−13.95')).toBeVisible();
   await expect(updatedDostal.getByText('Provider-published GSAx')).toBeVisible();
   await expect(updatedDostal.getByText('53.0')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Source: Puck Nightly (pucknightly.com)' }).first()).toBeVisible();

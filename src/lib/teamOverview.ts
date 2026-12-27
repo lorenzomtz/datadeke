@@ -10,6 +10,7 @@ import {
   type TeamAnalytics,
   type TeamGameLogTrends,
 } from './derivedAnalytics';
+import { formatDecimal, formatSignedNumber } from './numberFormat';
 import type { TeamOption } from './teamDirectory';
 
 export const TEAM_OVERVIEW_ROLLING_LABEL = `Rolling ${ROLLING_GAME_WINDOW}-game`;
@@ -79,19 +80,15 @@ export function buildTeamOverview(
 }
 
 export function formatXgValue(value: number): string {
-  return value.toFixed(1);
+  return formatDecimal(value, 1);
 }
 
 export function formatPerGame(value: number): string {
-  return value.toFixed(2);
+  return formatDecimal(value, 2);
 }
 
 export function formatSignedValue(value: number, digits = 1): string {
-  const normalized = Number(value.toFixed(digits));
-  if (normalized === 0) {
-    return (0).toFixed(digits);
-  }
-  return `${normalized > 0 ? '+' : '-'}${Math.abs(normalized).toFixed(digits)}`;
+  return formatSignedNumber(value, digits);
 }
 
 export function formatFinishing(value: number): string {

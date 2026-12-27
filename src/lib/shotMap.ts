@@ -5,6 +5,7 @@ import type {
   Shot,
 } from '../types/data';
 import { nonNegativeNumber } from './derivedAnalytics';
+import { formatDecimal } from './numberFormat';
 import { SHOT_MAP_RINK_VIEWBOX } from './rinkGeometry';
 import { normalizeShotCoordinates, type ShotPoint } from './shotGeometry';
 
@@ -407,12 +408,12 @@ export function formatShotDistance(
   shotDistance?: number | null,
 ): string {
   const value = nonNegativeNumber(distanceFeet) ?? nonNegativeNumber(shotDistance);
-  return value === null ? 'Unavailable' : `${value.toFixed(1)} ft`;
+  return value === null ? 'Unavailable' : `${formatDecimal(value, 1)} ft`;
 }
 
 export function formatShotXg(xg: number | null | undefined): string {
   const value = nonNegativeNumber(xg);
-  return value === null ? 'Unavailable' : value.toFixed(3);
+  return value === null ? 'Unavailable' : formatDecimal(value, 3);
 }
 
 export function formatShotMapDate(value: string | null | undefined): string {

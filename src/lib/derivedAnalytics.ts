@@ -56,6 +56,16 @@ export const GOALIE_XGA_PUBLISHED_FIELDS = ['xgAgainst', 'xg'] as const;
 export const GOALIE_GSAX_SHOT_FORMULA =
   'xG allowed − goals allowed (shots with goalieInNet = true)';
 
+export const SHOT_SUMMARY_DEFINITIONS = {
+  expectedGoals:
+    'Expected goals = sum(shot xg) across the filtered shot attempts; missing xg makes expected goals unavailable, never zero.',
+  goalsMinusXg:
+    'Goals − xG = goals minus expected goals (sum of shot xG across the filtered attempts).',
+  shootingPercentage:
+    'Shooting % = goals divided by shots on goal; shown as — when shots on goal is zero.',
+  highDangerAttempts: `DataDeke high-danger rule: under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (${HIGH_DANGER_DISTANCE_FEET} ft excluded) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (${HIGH_DANGER_HALF_ANGLE_DEGREES}° included), measured from normalized shot coordinates with the net at x = ${SHOT_NET_X}.`,
+} as const;
+
 function modelMetadata(
   source: Pick<ProviderValueMetadata, 'providerId' | 'modelVersion' | 'syncedAt' | 'attribution'>,
 ): ProviderValueMetadata {
@@ -1562,8 +1572,7 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     metric: 'Goals minus xG',
     formula: 'goals − xG',
     provenance: ['derived'],
-    assumptions:
-      'Negative values are allowed. Missing goals or xG makes the result unavailable.',
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.goalsMinusXg} Negative values are allowed. Missing goals or xG makes the result unavailable.`,
   },
   {
     key: 'finishing-per-60',
@@ -1577,8 +1586,7 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     metric: 'Shooting percentage',
     formula: 'goals ÷ shots on goal',
     provenance: ['derived'],
-    assumptions:
-      'Displayed as a percentage of the ratio. Unavailable when shots on goal is missing or zero.',
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.shootingPercentage} Displayed as a percentage of the ratio. Unavailable when shots on goal is missing or zero.`,
   },
   {
     key: 'attempts',
@@ -1597,6 +1605,13 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
       'Requires an onGoal indicator on every shot attempt; otherwise unavailable. Falls back to a provider-published shotsOnGoal field with provider provenance.',
   },
   {
+    key: 'shot-expected-goals',
+    metric: 'Shot expected goals',
+    formula: 'sum(shot xg) across filtered attempts',
+    provenance: ['derived'],
+    assumptions: SHOT_SUMMARY_DEFINITIONS.expectedGoals,
+  },
+  {
     key: 'average-shot-distance',
     metric: 'Average shot distance',
     formula: 'mean(distanceFeet) across shot attempts',
@@ -1609,7 +1624,7 @@ export const DERIVED_FORMULAS: readonly DerivedFormula[] = [
     metric: 'High-danger attempts',
     formula: `count(distanceFeet < ${HIGH_DANGER_DISTANCE_FEET} and shot angle within ±${HIGH_DANGER_HALF_ANGLE_DEGREES}° of center) across shot attempts`,
     provenance: ['derived'],
-    assumptions: `DataDeke high-danger rule: under ${HIGH_DANGER_DISTANCE_FEET} feet from the net (${HIGH_DANGER_DISTANCE_FEET} ft excluded) and within a ${HIGH_DANGER_HALF_ANGLE_DEGREES}° angle to either side of the center line (${HIGH_DANGER_HALF_ANGLE_DEGREES}° included), measured from normalized shot coordinates with the net at x = ${SHOT_NET_X}. Requires distanceFeet and valid coordinates on every shot attempt; missing values make high-danger attempts unavailable. This is a transparent proxy, not a provider's arena or zone classification.`,
+    assumptions: `${SHOT_SUMMARY_DEFINITIONS.highDangerAttempts} Requires distanceFeet and valid coordinates on every shot attempt; missing values make high-danger attempts unavailable. This is a transparent proxy, not a provider's arena or zone classification.`,
   },
   {
     key: 'period-splits',

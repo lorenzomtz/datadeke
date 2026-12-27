@@ -20,6 +20,7 @@ import {
   type ShotMapBin,
   type ShotMapPreviewData,
 } from '../lib/shotMapPreview';
+import { formatDecimal, formatInteger } from '../lib/numberFormat';
 import { formatXgValue } from '../lib/teamOverview';
 import { formatXgShare } from '../lib/teamDirectory';
 import { SHOT_HEAT_RAMP, shotHeatFill } from '../lib/shotHeat';
@@ -37,12 +38,8 @@ import {
   StatePanel,
 } from './ui';
 
-function formatInteger(value: number): string {
-  return String(Math.round(value));
-}
-
 function formatDistance(value: number): string {
-  return `${value.toFixed(1)} ft`;
+  return `${formatDecimal(value, 1)} ft`;
 }
 
 function binTitle(bin: ShotMapBin): string {

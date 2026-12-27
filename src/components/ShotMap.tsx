@@ -53,6 +53,7 @@ import {
   type ShotMarkerDetails,
   type ShotOutcome,
 } from '../lib/shotMap';
+import { formatInteger } from '../lib/numberFormat';
 import { formatSyncedDate } from '../lib/teamDirectory';
 import {
   Button,
@@ -148,10 +149,8 @@ function useMeasuredElement<T extends HTMLElement>(fallback: MeasuredElementBox)
   return [setNode, box] as const;
 }
 
-const INTEGER_FORMAT = new Intl.NumberFormat('en-US');
-
 function formatAttemptCount(count: number): string {
-  return INTEGER_FORMAT.format(count);
+  return formatInteger(count);
 }
 
 function formatAttemptPhrase(count: number): string {

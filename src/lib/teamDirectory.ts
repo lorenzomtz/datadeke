@@ -1,5 +1,6 @@
 import { DEFAULT_MODEL_ID } from './modelRegistry';
 import { deriveTeamXgShare } from './derivedAnalytics';
+import { formatPercent } from './numberFormat';
 import type {
   LeagueIndex,
   ProviderAttribution,
@@ -67,7 +68,7 @@ export function formatXgShare(share: number | null): string {
   if (share === null) {
     return '—';
   }
-  return `${Math.round(share * 100)}%`;
+  return formatPercent(share, 0);
 }
 
 export function formatTeamRecord(

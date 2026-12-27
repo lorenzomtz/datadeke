@@ -287,10 +287,60 @@ describe('ShotLabPage', () => {
     expect(screen.getByLabelText('Current Shot Lab selection').textContent).toBe(
       'Anaheim Ducks · For · All · All periods · All shooters · Both view',
     );
-    expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
+    expect(
+      screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length,
+    ).toBeGreaterThan(0);
     const credit = document.querySelector('.shot-lab__credit');
     expect(credit?.textContent).toContain('Active model: MoneyPuck');
     expect(credit?.textContent).toContain('model moneypuck-xg-2026-2027');
+  });
+
+  it('reports shot summary metrics that update with filters, perspective, and zero-attempt state', async () => {
+    renderShotLab();
+    await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
+    const grid = () => screen.getByLabelText('Shot summary metrics for Anaheim Ducks');
+    const valueFor = (label: string) => {
+      const item = within(grid()).getByText(label).closest('.dd-stat-grid__item');
+      const unavailable = item?.querySelector('.dd-stat-grid__unavailable');
+      return (unavailable ?? item?.querySelector('dd'))?.textContent?.trim() ?? '';
+    };
+
+    expect(screen.getByText('ANA · For')).toBeTruthy();
+    expect(valueFor('Attempts')).toBe('16');
+    expect(valueFor('Shots on goal')).toBe('16');
+    expect(valueFor('Goals')).toBe('1');
+    expect(valueFor('Expected goals')).toBe('1.60');
+    expect(valueFor('Goals − xG')).toBe('−0.60');
+    expect(valueFor('Shooting %')).toBe('6.3%');
+    expect(valueFor('Average distance')).toBe('18.0 ft');
+    expect(valueFor('High-danger attempts')).toBe('16');
+
+    fireEvent.change(screen.getByLabelText('Situation'), { target: { value: '5on5' } });
+    expect(valueFor('Attempts')).toBe('14');
+    expect(valueFor('Goals')).toBe('1');
+    expect(valueFor('Expected goals')).toBe('1.30');
+    expect(valueFor('Goals − xG')).toBe('−0.30');
+    expect(valueFor('Shooting %')).toBe('7.1%');
+    expect(valueFor('High-danger attempts')).toBe('14');
+
+    const perspective = screen.getByRole('group', { name: 'Perspective' });
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));
+    expect(screen.getByText('OPP · Against')).toBeTruthy();
+    const againstGrid = screen.getByLabelText('Shot summary metrics for Anaheim Ducks opponents');
+    const againstItem = within(againstGrid)
+      .getByText('Attempts')
+      .closest('.dd-stat-grid__item');
+    expect(againstItem?.querySelector('dd')?.textContent).toBe('12');
+
+    fireEvent.change(screen.getByLabelText('Shooter'), {
+      target: { value: 'player:201:EDM' },
+    });
+    fireEvent.change(screen.getByLabelText('Situation'), { target: { value: 'powerPlay' } });
+    fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'ot' } });
+    expect(within(againstGrid).getAllByText('—')).toHaveLength(8);
+    expect(
+      screen.getByText(/No shot attempts match these filters/i).textContent,
+    ).toContain('dashes');
   });
 
   it('updates attempt counts, section title, options, view, and empty state, then resets defaults', async () => {
@@ -435,6 +485,13 @@ describe('ShotLabPage', () => {
     ).toBe(true);
     expect(optionTexts(screen.getByLabelText('Shooter'))).toContain('Connor Opponent (EDM)');
     expect(optionTexts(screen.getByLabelText('Shooter'))).not.toContain('Alex Shooter (ANA)');
+    expect(screen.getByText('EDM · For')).toBeTruthy();
+    const edmSummary = screen.getByLabelText('Shot summary metrics for Edmonton Oilers');
+    const edmAttempts = within(edmSummary)
+      .getByText('Attempts')
+      .closest('.dd-stat-grid__item')
+      ?.querySelector('dd');
+    expect(edmAttempts?.textContent).toBe('14');
   });
 
   it('resets transient filters when the active model changes', async () => {

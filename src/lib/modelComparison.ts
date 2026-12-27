@@ -11,6 +11,11 @@ import {
   type ProviderCapabilities,
   type ProviderId,
 } from './modelRegistry';
+import {
+  formatDecimal,
+  formatPercent,
+  formatSignedNumber,
+} from './numberFormat';
 import type { ModelOption } from './modelSelection';
 import type { PlayerRef, ProviderSnapshot, Shot, Team } from '../types/data';
 
@@ -32,19 +37,19 @@ export interface ComparisonMetricDefinition {
 }
 
 function fixed2(value: number): string {
-  return value.toFixed(2);
+  return formatDecimal(value, 2);
 }
 
 function signed2(value: number): string {
-  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}`;
+  return formatSignedNumber(value, 2);
 }
 
 function percent1(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+  return formatPercent(value, 1);
 }
 
 function signedPercentPoints(value: number): string {
-  return `${value >= 0 ? '+' : ''}${(value * 100).toFixed(1)} pp`;
+  return formatSignedNumber(value * 100, 1, { suffix: ' pp' });
 }
 
 export const COMPARISON_METRICS: Readonly<

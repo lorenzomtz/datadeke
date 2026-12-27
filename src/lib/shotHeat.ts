@@ -7,6 +7,7 @@ import type {
   Shot,
 } from '../types/data';
 import { nonNegativeNumber } from './derivedAnalytics';
+import { formatInteger } from './numberFormat';
 import { normalizeShotCoordinates } from './shotGeometry';
 import { RINK_GEOMETRY, SHOT_MAP_RINK_VIEWBOX } from './rinkGeometry';
 import { formatShotXg } from './shotMap';
@@ -301,8 +302,6 @@ export function findShotHeatBinAtPoint(
   return nearest;
 }
 
-const COUNT_FORMAT = new Intl.NumberFormat('en-US');
-
 export interface ShotHeatBinDetails {
   title: string;
   attempts: string;
@@ -316,9 +315,9 @@ export function formatShotHeatBinDetails(
   bin: ShotHeatBin,
   metadata: ProviderValueMetadata,
 ): ShotHeatBinDetails {
-  const attempts = COUNT_FORMAT.format(bin.attempts);
+  const attempts = formatInteger(bin.attempts);
   const attemptWord = bin.attempts === 1 ? 'attempt' : 'attempts';
-  const leadingAttempts = COUNT_FORMAT.format(bin.leadingShooter.attempts);
+  const leadingAttempts = formatInteger(bin.leadingShooter.attempts);
   const leadingWord = bin.leadingShooter.attempts === 1 ? 'attempt' : 'attempts';
   const xg = formatShotXg(bin.xg);
   const provider = metadata.attribution.text;

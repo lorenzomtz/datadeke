@@ -1198,6 +1198,7 @@ describe('user-facing formula reference', () => {
       'shooting-percentage',
       'attempts',
       'shots-on-goal',
+      'shot-expected-goals',
       'average-shot-distance',
       'high-danger-attempts',
       'period-splits',

@@ -1,3 +1,4 @@
+import { formatInteger } from './numberFormat';
 import type { PlayerRef, Shot } from '../types/data';
 
 export const ALL_SHOOTERS = 'all';
@@ -252,6 +253,6 @@ export function filterShotLabShooterOptions(
 export function formatShotLabAttemptCount(count: number): string {
   const normalized =
     Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
-  const formatted = new Intl.NumberFormat('en-US').format(normalized);
+  const formatted = formatInteger(normalized);
   return `${formatted} ${normalized === 1 ? 'attempt' : 'attempts'}`;
 }

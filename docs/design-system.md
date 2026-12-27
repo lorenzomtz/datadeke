@@ -139,7 +139,7 @@ Provider notices and capability warnings render their title and message directly
 
 - `ProvenanceBadge` — text label for derived-analytics provenance: `provider` (info), `derived` (success), or `unavailable` (unavailable tone). Set `variant="text"` for a compact plain-text label (for dense comparison table cells). Never relies on colour alone. Pair the badge with `.dd-provenance-note` for one visible provenance note per analytics group.
 - `MetricValue` — renders a `MetricResult<T>` value with optional formatter, provenance badge, unavailable reason, and visible provider credit, model version, and sync date. Missing values render the `Unavailable` label with a reason, never zero. Optional `tone` maps positive, negative, or neutral value semantics to shared state tokens. Set `showProvenance={false}` when provenance is stated once elsewhere on the page (for example KPI cards and summary grids) so repeated `derived` badges do not become visual noise.
-- `StatGrid` — labelled definition-list grid for compact secondary stats; renders numeric items with optional formatters, text items as-is, and an explicit `Unavailable` label when a value is null.
+- `StatGrid` — labelled definition-list grid for secondary or summary stats; renders numeric items with optional formatters, text items as-is, and an explicit `Unavailable` label (or a custom `unavailableLabel` with optional `unavailableReason`) when a value is null. `size="display"` uses larger display-font values for summary panels.
 
 ```tsx
 <MetricValue result={team.metrics.xgShare} format={(value) => `${Math.round(value * 100)}%`} />

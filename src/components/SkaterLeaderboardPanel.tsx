@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
+import { usePlayersData } from '../context/PlayersDataContext';
 import { useTeamContext, useTeamScopedState } from '../context/TeamContext';
 import {
   ALL_LEAGUE_MIN_GAMES_PLAYED,
-  type SkaterScope,
+  normalizeSkaterTeamAbbrev,
 } from '../lib/skaterDataset';
 import {
   LEADERBOARD_DEFAULT_SORT,
@@ -27,6 +28,7 @@ import {
   ButtonLink,
   Card,
   DataTable,
+  ProvenanceBadge,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -57,7 +59,7 @@ export default function SkaterLeaderboardPanel() {
     selectedPlayerId,
     setSelectedPlayerId,
   } = useTeamContext();
-  const [scope, setScope] = useTeamScopedState<SkaterScope>('selected');
+  const { scope, setScope } = usePlayersData();
   const [query, setQuery] = useTeamScopedState('');
   const [sort, setSort] = useTeamScopedState<LeaderboardSort>(() => ({
     ...LEADERBOARD_DEFAULT_SORT,
@@ -195,11 +197,14 @@ export default function SkaterLeaderboardPanel() {
     [],
   );
 
-  const teamAbbrev = selectedTeamAbbrev ?? selectedTeam?.team.abbrev ?? '—';
+  const teamAbbrev =
+    normalizeSkaterTeamAbbrev(selectedTeamAbbrev) ||
+    normalizeSkaterTeamAbbrev(selectedTeam?.team.abbrev) ||
+    '—';
   const description =
     scope === 'all'
-      ? `All 32 teams · minimum ${data?.minimumGamesPlayed ?? ALL_LEAGUE_MIN_GAMES_PLAYED} GP · ranked by active-model skater xG`
-      : `${selectedTeam?.team.name ?? 'Selected team'} · All skaters · ranked by active-model skater xG`;
+      ? `All 32 teams · minimum ${data?.minimumGamesPlayed ?? ALL_LEAGUE_MIN_GAMES_PLAYED} GP · default sort G−xG`
+      : `${selectedTeam?.team.name ?? 'Selected team'} · All skaters · default sort G−xG`;
   const scopeOptions = [
     {
       value: 'selected',
@@ -306,9 +311,12 @@ export default function SkaterLeaderboardPanel() {
           }
         />
         <p className="dd-provenance-note leaderboard__source">
-          Ranked using active-model skater xG · {data.metadata.attribution.text} · model{' '}
-          {data.metadata.modelVersion} · synced{' '}
-          {formatSyncedDate(data.metadata.syncedAt)}.
+          <ProvenanceBadge provenance="derived" variant="text" />
+          <span>
+            G−xG, xG/60, and SH% are derived by DataDeke from active-model skater xG
+            and official NHL stats · model {data.metadata.modelVersion} · synced{' '}
+            {formatSyncedDate(data.metadata.syncedAt)}.
+          </span>
         </p>
       </>
     );
@@ -334,7 +342,7 @@ export default function SkaterLeaderboardPanel() {
             name="leaderboard-scope"
             value={scope}
             options={scopeOptions}
-            onChange={(value) => setScope(value as SkaterScope)}
+            onChange={(value) => setScope(value as 'selected' | 'all')}
           />
           <div className="leaderboard__search">
             <SearchField

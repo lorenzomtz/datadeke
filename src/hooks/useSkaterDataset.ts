@@ -4,6 +4,7 @@ import { useTeamContext } from '../context/TeamContext';
 import {
   ALL_LEAGUE_MIN_GAMES_PLAYED,
   buildSkaterDataset,
+  normalizeSkaterTeamAbbrev,
   type SkaterDatasetData,
   type SkaterScope,
 } from '../lib/skaterDataset';
@@ -12,18 +13,12 @@ import { usePlayerIndex } from './usePlayerIndex';
 
 export interface UseSkaterDatasetOptions {
   scope: SkaterScope;
-  selectedTeamAbbrev?: string | null;
-  minGamesPlayed?: number;
 }
 
 export interface UseSkaterDatasetResult {
   status: 'loading' | 'ready';
   result: MetricResult<SkaterDatasetData> | null;
   data: SkaterDatasetData | null;
-}
-
-function normalizeAbbrev(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toUpperCase() : '';
 }
 
 export function useSkaterDataset(
@@ -39,9 +34,8 @@ export function useSkaterDataset(
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const { officialStatsByPlayer, requestOfficialStats } = usePlayersData();
   const teamAbbrev =
-    normalizeAbbrev(options.selectedTeamAbbrev) ||
-    normalizeAbbrev(selectedTeam?.team.abbrev) ||
-    normalizeAbbrev(selectedTeamAbbrev);
+    normalizeSkaterTeamAbbrev(selectedTeam?.team.abbrev) ||
+    normalizeSkaterTeamAbbrev(selectedTeamAbbrev);
 
   const targetPlayers = useMemo(
     () =>
@@ -49,7 +43,7 @@ export function useSkaterDataset(
         (player) =>
           player.positionGroup !== 'goalie' &&
           (options.scope === 'all' ||
-            normalizeAbbrev(player.teamAbbrev) === teamAbbrev),
+            normalizeSkaterTeamAbbrev(player.teamAbbrev) === teamAbbrev),
       ),
     [options.scope, players, teamAbbrev],
   );
@@ -82,8 +76,7 @@ export function useSkaterDataset(
       {
         scope: options.scope,
         selectedTeamAbbrev: teamAbbrev,
-        minGamesPlayed:
-          options.minGamesPlayed ?? ALL_LEAGUE_MIN_GAMES_PLAYED,
+        minGamesPlayed: ALL_LEAGUE_MIN_GAMES_PLAYED,
       },
     );
   }, [
@@ -91,7 +84,6 @@ export function useSkaterDataset(
     activeProviderSnapshot,
     leagueStatus,
     officialStatsByPlayer,
-    options.minGamesPlayed,
     options.scope,
     playerIndexStatus,
     players,

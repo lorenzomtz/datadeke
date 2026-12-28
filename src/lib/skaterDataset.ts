@@ -97,7 +97,7 @@ export interface SkaterDatasetOptions {
   minGamesPlayed?: number;
 }
 
-function normalizeAbbrev(value: unknown): string {
+export function normalizeSkaterTeamAbbrev(value: unknown): string {
   return typeof value === 'string' ? value.trim().toUpperCase() : '';
 }
 
@@ -157,7 +157,7 @@ function buildRow(
   return {
     playerId: player.playerId,
     name: player.name,
-    teamAbbrev: normalizeAbbrev(player.teamAbbrev) || 'UNK',
+    teamAbbrev: normalizeSkaterTeamAbbrev(player.teamAbbrev) || 'UNK',
     sweaterNumber: player.sweaterNumber,
     positionCode: player.positionCode,
     positionGroup: player.positionGroup === 'defense' ? 'defense' : 'forward',
@@ -175,6 +175,62 @@ function buildRow(
     shotsOnGoal,
     shootingPct,
   };
+}
+
+export function buildSkaterPlayerRow(
+  snapshot: ProviderSnapshot,
+  player: PlayerRef,
+  officialStats: SkaterOfficialStats | null | undefined,
+): SkaterDatasetRow | null {
+  if (!snapshot.capabilities.skater || player.positionGroup === 'goalie') {
+    return null;
+  }
+  const record = snapshot.skaters.find(
+    (entry) => entry.playerId === player.playerId,
+  );
+  return buildRow(
+    player,
+    record,
+    officialStats ?? createEmptySkaterOfficialStats(),
+  );
+}
+
+function compareDefaultPlayerRows(
+  left: SkaterDatasetRow,
+  right: SkaterDatasetRow,
+): number {
+  if (left.points === null && right.points !== null) {
+    return 1;
+  }
+  if (left.points !== null && right.points === null) {
+    return -1;
+  }
+  if (left.points !== null && right.points !== null && left.points !== right.points) {
+    return right.points - left.points;
+  }
+  if (left.goals !== null && right.goals !== null && left.goals !== right.goals) {
+    return right.goals - left.goals;
+  }
+  if (left.goals === null && right.goals !== null) {
+    return 1;
+  }
+  if (left.goals !== null && right.goals === null) {
+    return -1;
+  }
+  return (
+    left.name.localeCompare(right.name) ||
+    left.teamAbbrev.localeCompare(right.teamAbbrev) ||
+    left.playerId - right.playerId
+  );
+}
+
+export function chooseDefaultSkaterRow(
+  rows: readonly SkaterDatasetRow[],
+): SkaterDatasetRow | null {
+  if (rows.length === 0) {
+    return null;
+  }
+  return [...rows].sort(compareDefaultPlayerRows)[0] ?? null;
 }
 
 export function buildSkaterDataset(
@@ -203,7 +259,7 @@ export function buildSkaterDataset(
     }
   }
 
-  const selectedTeam = normalizeAbbrev(options.selectedTeamAbbrev);
+  const selectedTeam = normalizeSkaterTeamAbbrev(options.selectedTeamAbbrev);
   const allLeague = options.scope === 'all';
   const minGamesPlayed = allLeague
     ? options.minGamesPlayed ?? ALL_LEAGUE_MIN_GAMES_PLAYED
@@ -217,7 +273,7 @@ export function buildSkaterDataset(
     if (player.positionGroup === 'goalie') {
       continue;
     }
-    const teamAbbrev = normalizeAbbrev(player.teamAbbrev);
+    const teamAbbrev = normalizeSkaterTeamAbbrev(player.teamAbbrev);
     if (!allLeague && teamAbbrev !== selectedTeam) {
       continue;
     }

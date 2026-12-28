@@ -17,7 +17,7 @@ test('Players finishing scatter renders, filters, inspects, and selects bubbles'
   await expect(counts).toContainText('28 skaters shown');
   await expect(counts).toContainText('18 Fwd');
   await expect(counts).toContainText('10 Def');
-  await expect(page.locator('.finishing-scatter__dot circle')).toHaveCount(28);
+  await expect(page.locator('.finishing-scatter__dot path')).toHaveCount(28);
   await expect(page.locator('.finishing-scatter__label text')).toHaveCount(5);
   await expect(chart).toContainText('EXPECTED FINISHING');
   const legend = page.getByRole('group', { name: 'Finishing scatter legend' });
@@ -29,9 +29,9 @@ test('Players finishing scatter renders, filters, inspects, and selects bubbles'
   await position.getByText('Fwd', { exact: true }).click();
   await expect(counts).toContainText('18 skaters shown');
   await expect(counts).toContainText('18 Fwd');
-  await expect(page.locator('.finishing-scatter__dot circle')).toHaveCount(18);
+  await expect(page.locator('.finishing-scatter__dot path')).toHaveCount(18);
 
-  const bubble = page.locator('.finishing-scatter__dot circle').first();
+  const bubble = page.locator('.finishing-scatter__dot path').first();
   const box = await bubble.boundingBox();
   expect(box).not.toBeNull();
   const centerX = box!.x + box!.width / 2;

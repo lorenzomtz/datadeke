@@ -69,6 +69,12 @@ export function DataTable<Row>({
     );
   }
 
+  const selectedRowIndex = rowSelection
+    ? rows.findIndex(
+        (row, index) => getRowKey(row, index) === rowSelection.selectedKey,
+      )
+    : -1;
+
   const renderedColumns = columns.map((column) => ({
     column,
     className: cellClasses(column),
@@ -139,6 +145,9 @@ export function DataTable<Row>({
             const rowKey = getRowKey(row, rowIndex);
             const selected =
               rowSelection !== undefined && rowSelection.selectedKey === rowKey;
+            const tabbable =
+              rowSelection !== undefined &&
+              (selected || (selectedRowIndex === -1 && rowIndex === 0));
             return (
               <tr
                 key={rowKey}
@@ -146,7 +155,7 @@ export function DataTable<Row>({
                   rowSelection && 'dd-table__row--interactive',
                   selected && 'is-selected',
                 )}
-                tabIndex={rowSelection ? 0 : undefined}
+                tabIndex={rowSelection ? (tabbable ? 0 : -1) : undefined}
                 aria-selected={rowSelection ? selected : undefined}
                 onClick={
                   rowSelection ? () => rowSelection.onSelect(row, rowIndex) : undefined
@@ -157,6 +166,33 @@ export function DataTable<Row>({
                         if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
                           event.preventDefault();
                           rowSelection.onSelect(row, rowIndex);
+                          return;
+                        }
+                        if (
+                          event.key === 'ArrowDown' ||
+                          event.key === 'ArrowUp' ||
+                          event.key === 'Home' ||
+                          event.key === 'End'
+                        ) {
+                          const body = event.currentTarget.parentElement;
+                          const siblingRows = body
+                            ? (Array.from(body.children) as HTMLElement[])
+                            : [];
+                          if (siblingRows.length === 0) {
+                            return;
+                          }
+                          event.preventDefault();
+                          let nextIndex = rowIndex;
+                          if (event.key === 'ArrowDown') {
+                            nextIndex = Math.min(siblingRows.length - 1, rowIndex + 1);
+                          } else if (event.key === 'ArrowUp') {
+                            nextIndex = Math.max(0, rowIndex - 1);
+                          } else if (event.key === 'Home') {
+                            nextIndex = 0;
+                          } else {
+                            nextIndex = siblingRows.length - 1;
+                          }
+                          siblingRows[nextIndex]?.focus();
                         }
                       }
                     : undefined

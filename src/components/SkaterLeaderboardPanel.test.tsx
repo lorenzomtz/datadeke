@@ -403,9 +403,6 @@ describe('SkaterLeaderboardPanel', () => {
     fireEvent.change(search, { target: { value: 'zzznomatch' } });
     await waitFor(() => expect(screen.getByText(/No skaters match/i)).toBeTruthy());
     expect(bodyRows()).toHaveLength(0);
-    expect(screen.getByText(/xG data: MoneyPuck.com/).textContent).toContain(
-      'xG data: MoneyPuck.com',
-    );
     expect(screen.getByText(/model leaderboard-model-1/)).toBeTruthy();
   });
 

@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
+import { usePlayersData } from '../context/PlayersDataContext';
 import { useTeamContext, useTeamScopedState } from '../context/TeamContext';
 import {
   buildFinishingScatter,
   buildScatterDomains,
   type ScatterPositionFilter,
 } from '../lib/finishingScatter';
-import type { SkaterScope } from '../lib/skaterDataset';
+import { normalizeSkaterTeamAbbrev } from '../lib/skaterDataset';
+import { formatInteger } from '../lib/numberFormat';
 import { useSkaterDataset } from '../hooks/useSkaterDataset';
 import FinishingScatterChart from './FinishingScatterChart';
 import {
@@ -24,7 +26,7 @@ export default function FinishingScatterPanel() {
     selectedPlayerId,
     setSelectedPlayerId,
   } = useTeamContext();
-  const [scope, setScope] = useTeamScopedState<SkaterScope>('selected');
+  const { scope, setScope } = usePlayersData();
   const [position, setPosition] =
     useTeamScopedState<ScatterPositionFilter>('all');
   const { status, result, data } = useSkaterDataset({ scope });
@@ -42,7 +44,10 @@ export default function FinishingScatterPanel() {
     () => (scatter ? buildScatterDomains(scatter.points) : null),
     [scatter],
   );
-  const teamAbbrev = selectedTeamAbbrev ?? selectedTeam?.team.abbrev ?? '—';
+  const teamAbbrev =
+    normalizeSkaterTeamAbbrev(selectedTeamAbbrev) ||
+    normalizeSkaterTeamAbbrev(selectedTeam?.team.abbrev) ||
+    '—';
   const scopeLabel =
     scope === 'all'
       ? 'All 32 teams'
@@ -62,7 +67,7 @@ export default function FinishingScatterPanel() {
           },
           { value: 'all', label: 'All 32 teams' },
         ]}
-        onChange={(value) => setScope(value as SkaterScope)}
+        onChange={(value) => setScope(value as 'selected' | 'all')}
       />
       <SegmentedControl
         label="Position"
@@ -127,7 +132,7 @@ export default function FinishingScatterPanel() {
         }
       />
     );
-  } else if (scatter.points.length === 0) {
+  } else if (scatter.totalEligible === 0) {
     content = (
       <StatePanel
         className="finishing-scatter__state"
@@ -136,13 +141,28 @@ export default function FinishingScatterPanel() {
         description="Skater xG or TOI is unavailable for the current selection. Missing values are never zero-filled."
       />
     );
+  } else if (scatter.points.length === 0) {
+    content = (
+      <StatePanel
+        className="finishing-scatter__state"
+        state="empty"
+        title="No skaters match these filters"
+        description={`No ${position === 'forward' ? 'forwards' : 'defensemen'} match the current position filter.`}
+      />
+    );
   } else {
     const pointCount = scatter.points.length;
+    const excludedDataCount =
+      data.excludedMissingXgCount + data.excludedMissingToiCount;
     const countText = `${pointCount} ${pointCount === 1 ? 'skater' : 'skaters'} shown · ${
       scatter.positionCounts.forward
     } Fwd · ${scatter.positionCounts.defense} Def${
       data.minimumGamesPlayed !== null
         ? ` · minimum ${data.minimumGamesPlayed} GP`
+        : ''
+    }${
+      excludedDataCount > 0
+        ? ` · ${excludedDataCount} excluded for missing xG or TOI`
         : ''
     }`;
     content = (
@@ -156,6 +176,15 @@ export default function FinishingScatterPanel() {
         >
           {countText}
         </p>
+        {excludedDataCount > 0 && (
+          <p className="finishing-scatter__excluded">
+            {`Excluded from scatter: ${formatInteger(
+              data.excludedMissingXgCount,
+            )} without active-model xG and ${formatInteger(
+              data.excludedMissingToiCount,
+            )} without positive TOI.`}
+          </p>
+        )}
         <FinishingScatterChart
           data={scatter}
           domains={domains}

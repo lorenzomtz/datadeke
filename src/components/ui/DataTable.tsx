@@ -9,6 +9,18 @@ export interface DataTableColumn<Row> {
   render: (row: Row) => ReactNode;
   align?: 'left' | 'center' | 'right';
   priority?: DataTableColumnPriority;
+  sortable?: boolean;
+}
+
+export interface DataTableSortState {
+  key: string;
+  direction: 'ascending' | 'descending';
+  onSort: (columnKey: string) => void;
+}
+
+export interface DataTableRowSelection<Row> {
+  selectedKey: string | number | null;
+  onSelect: (row: Row, index: number) => void;
 }
 
 export interface DataTableProps<Row> {
@@ -19,6 +31,10 @@ export interface DataTableProps<Row> {
   emptyState?: ReactNode;
   hideCaption?: boolean;
   className?: string;
+  sort?: DataTableSortState;
+  rowSelection?: DataTableRowSelection<Row>;
+  scrollable?: boolean;
+  stickyHeader?: boolean;
 }
 
 function cellClasses<Row>(column: DataTableColumn<Row>): string {
@@ -36,6 +52,10 @@ export function DataTable<Row>({
   emptyState,
   hideCaption = false,
   className,
+  sort,
+  rowSelection,
+  scrollable = false,
+  stickyHeader = false,
 }: DataTableProps<Row>) {
   if (rows.length === 0) {
     return (
@@ -53,31 +73,103 @@ export function DataTable<Row>({
     column,
     className: cellClasses(column),
     priority: column.priority ?? 'primary',
+    sortable: Boolean(sort && column.sortable),
+    activeSort:
+      sort !== undefined && column.sortable && sort.key === column.key
+        ? sort.direction
+        : null,
   }));
 
   return (
-    <div className={cx('dd-table-wrap', className)} role="region" aria-label={caption} tabIndex={0}>
+    <div
+      className={cx(
+        'dd-table-wrap',
+        scrollable && 'dd-table-wrap--scroll',
+        stickyHeader && 'dd-table-wrap--sticky',
+        className,
+      )}
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+    >
       <table className="dd-table">
         <caption className={hideCaption ? 'sr-only' : 'dd-table__caption'}>{caption}</caption>
         <thead>
           <tr>
-            {renderedColumns.map(({ column, className: columnClassName, priority }) => (
-              <th key={column.key} scope="col" data-priority={priority} className={columnClassName}>
-                {column.header}
-              </th>
-            ))}
+            {renderedColumns.map(
+              ({ column, className: columnClassName, priority, sortable, activeSort }) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  data-priority={priority}
+                  className={columnClassName}
+                  aria-sort={activeSort ?? undefined}
+                >
+                  {sortable && sort ? (
+                    <button
+                      type="button"
+                      className="dd-table__sort"
+                      onClick={() => sort.onSort(column.key)}
+                    >
+                      <span>{column.header}</span>
+                      <span
+                        className={cx(
+                          'dd-table__sort-indicator',
+                          activeSort && 'is-active',
+                        )}
+                        aria-hidden="true"
+                      >
+                        {activeSort === 'ascending'
+                          ? '▲'
+                          : activeSort === 'descending'
+                            ? '▼'
+                            : '↕'}
+                      </span>
+                    </button>
+                  ) : (
+                    column.header
+                  )}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={getRowKey(row, rowIndex)}>
-              {renderedColumns.map(({ column, className: columnClassName, priority }) => (
-                <td key={column.key} data-priority={priority} className={columnClassName}>
-                  {column.render(row)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((row, rowIndex) => {
+            const rowKey = getRowKey(row, rowIndex);
+            const selected =
+              rowSelection !== undefined && rowSelection.selectedKey === rowKey;
+            return (
+              <tr
+                key={rowKey}
+                className={cx(
+                  rowSelection && 'dd-table__row--interactive',
+                  selected && 'is-selected',
+                )}
+                tabIndex={rowSelection ? 0 : undefined}
+                aria-selected={rowSelection ? selected : undefined}
+                onClick={
+                  rowSelection ? () => rowSelection.onSelect(row, rowIndex) : undefined
+                }
+                onKeyDown={
+                  rowSelection
+                    ? (event) => {
+                        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+                          event.preventDefault();
+                          rowSelection.onSelect(row, rowIndex);
+                        }
+                      }
+                    : undefined
+                }
+              >
+                {renderedColumns.map(({ column, className: columnClassName, priority }) => (
+                  <td key={column.key} data-priority={priority} className={columnClassName}>
+                    {column.render(row)}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

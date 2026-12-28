@@ -103,7 +103,7 @@ import {
 
 ### Data and states
 
-- `DataTable` — typed columns/rows, accessible caption (or `hideCaption` for a visually hidden caption), optional `emptyState`, and horizontal overflow wrapper. Mark secondary columns with `priority: 'secondary'`; at phone widths those columns collapse via CSS.
+- `DataTable` — typed columns/rows, accessible caption (or `hideCaption` for a visually hidden caption), optional `emptyState`, and horizontal overflow wrapper. Mark secondary columns with `priority: 'secondary'`; at phone widths those columns collapse via CSS. Optional `sort` adds button sortable headers (`aria-sort`, active indicator), `rowSelection` adds `aria-selected` keyboard/click selectable rows with shared hover/active/focus-visible styles, and `scrollable`/`stickyHeader` provide an internal vertical scroll region with sticky header for large lists.
 
 ```tsx
 <DataTable

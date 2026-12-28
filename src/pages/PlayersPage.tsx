@@ -1,5 +1,6 @@
 import FinishingScatterPanel from '../components/FinishingScatterPanel';
 import PageScaffold from '../components/PageScaffold';
+import SkaterLeaderboardPanel from '../components/SkaterLeaderboardPanel';
 import { PlayersDataProvider } from '../context/PlayersDataContext';
 
 export default function PlayersPage() {
@@ -11,6 +12,7 @@ export default function PlayersPage() {
       <PlayersDataProvider>
         <div className="players-workspace">
           <FinishingScatterPanel />
+          <SkaterLeaderboardPanel />
         </div>
       </PlayersDataProvider>
     </PageScaffold>

@@ -272,6 +272,64 @@ describe('data table and state primitives', () => {
     expect(screen.getByText('No skater rows')).toBeTruthy();
   });
 
+  it('supports sortable headers, selectable rows, and sticky scrolling', () => {
+    type Row = { team: string; xg: string };
+    const sortableColumns = [
+      { key: 'team', header: 'Team', render: (row: Row) => row.team, sortable: true },
+      {
+        key: 'xg',
+        header: 'xG',
+        render: (row: Row) => row.xg,
+        sortable: true,
+        align: 'right' as const,
+      },
+    ];
+    const sortableRows = [
+      { team: 'Oilers', xg: '3.2' },
+      { team: 'Ducks', xg: '2.8' },
+    ];
+    const onSort = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <DataTable
+        caption="Sortable teams"
+        columns={sortableColumns}
+        rows={sortableRows}
+        getRowKey={(row) => row.team}
+        sort={{ key: 'xg', direction: 'descending', onSort }}
+        rowSelection={{ selectedKey: 'Oilers', onSelect }}
+        scrollable
+        stickyHeader
+      />,
+    );
+
+    const table = screen.getByRole('table', { name: 'Sortable teams' });
+    const xgHeader = within(table).getByRole('columnheader', { name: /xG/ });
+    expect(xgHeader.getAttribute('aria-sort')).toBe('descending');
+    expect(
+      within(table).getByRole('columnheader', { name: /Team/ }).getAttribute('aria-sort'),
+    ).toBeNull();
+    const sortButton = within(table).getByRole('button', { name: /xG/ });
+    expect(sortButton.querySelector('.dd-table__sort-indicator.is-active')).toBeTruthy();
+    fireEvent.click(sortButton);
+    expect(onSort).toHaveBeenCalledWith('xg');
+
+    const oilersRow = within(table).getByRole('row', { name: /Oilers/ });
+    expect(oilersRow.getAttribute('aria-selected')).toBe('true');
+    expect(oilersRow.getAttribute('tabindex')).toBe('0');
+    expect(oilersRow.className).toContain('is-selected');
+    fireEvent.click(oilersRow);
+    expect(onSelect).toHaveBeenCalledWith(sortableRows[0], 0);
+    fireEvent.keyDown(oilersRow, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledWith(sortableRows[0], 0);
+    fireEvent.keyDown(oilersRow, { key: ' ' });
+    expect(onSelect).toHaveBeenCalledWith(sortableRows[0], 0);
+
+    const wrapper = table.parentElement as HTMLElement;
+    expect(wrapper.className).toContain('dd-table-wrap--scroll');
+    expect(wrapper.className).toContain('dd-table-wrap--sticky');
+  });
+
   it('renders loading, empty, error, and unavailable states consistently', () => {
     render(
       <>

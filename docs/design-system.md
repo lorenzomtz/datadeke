@@ -21,6 +21,7 @@ Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate 
 | Focus | `--dd-focus-ring` | Shared visible focus outline token. |
 | Motion | `--dd-duration-fast`, `--dd-duration-base`, `--dd-ease-standard` | Paired with `prefers-reduced-motion`. |
 | Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Each series mark meets 3:1 non-text contrast against canvas and surface. |
+| Perspective accents | `--dd-perspective-for`, `--dd-perspective-against` | Orange For and blue Against accents for perspective-aware chart bars, pips, and legends; paired with text/direct labels and 3:1 non-text contrast. |
 | Heatmap | `--dd-heat-low`, `--dd-heat-mid`, `--dd-heat-high` | Conventional yellow → orange → red sequential shot-density ramp; paired with bin opacity scaling, `--dd-slate` cell outlines that preserve 3:1 mark contrast, legend labels, and tooltips. |
 | Provider badges | `--dd-provider-<id>-bg`, `--dd-provider-<id>-fg` | `moneypuck`, `naturalstattrick`, `onice`, `pucknightly`. |
 | State colours | `--dd-success-*`, `--dd-warning-*`, `--dd-danger-*`, `--dd-info-*`, `--dd-unavailable-*` | Each foreground/background pair meets WCAG AA text contrast. |
@@ -148,6 +149,8 @@ Provider notices and capability warnings render their title and message directly
 ### Chart tooltips
 
 `ChartTooltip` renders the shared HTML tooltip pattern for charts: title, labelled values with tabular numerals, and optional colour swatches using `--dd-chart-*` tokens.
+
+Perspective-aware charts use `useChartWidth` (`src/hooks/useChartWidth.ts`) with `ResizeObserver` so Plot charts redraw at the measured container width; text, marks, axes, and ticks consume the site font tokens, and perspective fills use `--dd-perspective-for` / `--dd-perspective-against` rather than colour alone.
 
 ### Sparklines
 

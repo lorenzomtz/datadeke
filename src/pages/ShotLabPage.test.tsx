@@ -560,6 +560,45 @@ describe('ShotLabPage', () => {
     ).toBe('16 attempts');
   });
 
+  it('renders the expected-goals-by-period chart from the filtered active-model shots', async () => {
+    renderShotLab();
+    await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
+
+    const chartFor = (perspective: 'For' | 'Against') =>
+      screen.findByRole('img', {
+        name: `Expected goals by period for Anaheim Ducks · ${perspective}`,
+      });
+    const valuesFor = (chart: HTMLElement) =>
+      Array.from(chart.querySelectorAll('.period-chart__value text')).map(
+        (node) => node.textContent,
+      );
+
+    const initialChart = await chartFor('For');
+    expect(initialChart.textContent).toContain('OT');
+    expect(valuesFor(initialChart)).toEqual(['1.00', '0.30', '0.20', '0.10']);
+    expect(initialChart.querySelectorAll('.period-chart__goal-pip circle')).toHaveLength(1);
+    expect(initialChart.querySelector('.period-chart__bar')?.getAttribute('fill')).toBe(
+      'var(--dd-perspective-for)',
+    );
+
+    fireEvent.change(screen.getByLabelText('Situation'), { target: { value: '5on5' } });
+    const situationChart = await chartFor('For');
+    expect(situationChart.textContent).not.toContain('OT');
+    expect(valuesFor(situationChart)).toEqual(['1.00', '0.30', '—']);
+
+    const perspective = screen.getByRole('group', { name: 'Perspective' });
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));
+    const againstChart = await chartFor('Against');
+    expect(valuesFor(againstChart)).toEqual(['0.55', '0.25', '—']);
+    expect(againstChart.querySelector('.period-chart__bar')?.getAttribute('fill')).toBe(
+      'var(--dd-perspective-against)',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    const resetChart = await chartFor('For');
+    expect(valuesFor(resetChart)).toEqual(['1.00', '0.30', '0.20', '0.10']);
+  });
+
   it('renders the interactive shot map for the filtered set and keeps it in sync with filters', async () => {
     renderShotLab();
     await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });

@@ -72,6 +72,10 @@
   --dd-footer-from: #123235;
   --dd-footer-to: #0a1d1f;
 
+  /* Perspective accents: orange For, blue Against */
+  --dd-perspective-for: #c2410c;
+  --dd-perspective-against: #1d4ed8;
+
   /* Chart series and data marks */
   --dd-chart-1: #006b6e;
   --dd-chart-2: #0b8a8c;

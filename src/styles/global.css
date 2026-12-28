@@ -2724,6 +2724,7 @@ ul {
 
 .shot-lab__controls-card,
 .shot-lab__summary-panel,
+.shot-lab__period-panel,
 .shot-lab__shot-map-panel {
   display: flex;
   flex-direction: column;
@@ -2767,6 +2768,80 @@ ul {
   display: flex;
   flex-direction: column;
   gap: var(--dd-space-1);
+}
+
+.shot-period__body,
+.shot-period__state,
+.period-chart,
+.period-chart__plot {
+  min-width: 0;
+}
+
+.period-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-3);
+  margin: 0;
+}
+
+.period-chart__plot svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.period-chart__caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-2);
+  min-width: 0;
+}
+
+.period-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2) var(--dd-space-5);
+  color: var(--dd-slate);
+  font-size: var(--dd-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.period-chart__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+  white-space: nowrap;
+}
+
+.period-chart__legend-swatch {
+  flex: none;
+}
+
+.period-chart__legend-swatch--bar {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.period-chart__legend-swatch--goal {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.period-chart__note,
+.period-chart__source {
+  margin: 0;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.period-chart__source {
+  margin-top: 0;
 }
 
 .shot-lab__shot-map-panel > div,

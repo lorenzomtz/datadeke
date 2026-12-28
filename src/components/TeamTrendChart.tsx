@@ -29,6 +29,7 @@ import {
 } from '../lib/teamTrends';
 import { formatPerGame } from '../lib/teamOverview';
 import { formatXgShare as formatShare } from '../lib/teamDirectory';
+import { useChartWidth } from '../hooks/useChartWidth';
 import type { TeamPayload } from '../types/data';
 import CapabilityGate from './CapabilityGate';
 import {
@@ -59,34 +60,6 @@ interface TeamPayloadState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   payload: TeamPayload | null;
   error: string | null;
-}
-
-function useChartWidth() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(720);
-
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) {
-      return;
-    }
-    const measure = () => {
-      const next = element.clientWidth;
-      if (next > 0) {
-        setWidth(next);
-      }
-    };
-    measure();
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(measure);
-      observer.observe(element);
-      return () => observer.disconnect();
-    }
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-
-  return { containerRef, width };
 }
 
 function describeTrendPoint(point: TeamTrends['points'][number], mode: TrendMode): string {

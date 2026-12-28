@@ -8,6 +8,14 @@
   },
   "type": "module",
   "description": "DataDeke — hockey visualizations built on public expected-goals models",
+  "homepage": "https://datadeke.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lorenzomtz/datadeke.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lorenzomtz/datadeke/issues"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

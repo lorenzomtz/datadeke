@@ -647,6 +647,56 @@ describe('ShotLabPage', () => {
     ).toBeNull();
   });
 
+  it('renders the shot log ranked by active-model xG with empty-net footnote and empty state', async () => {
+    renderShotLab();
+    await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
+
+    const panel = () => screen.getByRole('region', { name: 'Shot log' });
+    expect(within(panel()).getByText('Top 8 of 15')).toBeTruthy();
+    expect(
+      within(panel()).getByText('1 empty-net attempt excluded from the ranking.'),
+    ).toBeTruthy();
+    const table = within(panel()).getByRole('table', {
+      name: 'Shot log of the most dangerous filtered attempts',
+    });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(8);
+    expect(rows[0].textContent).toContain('Alex Shooter');
+    expect(rows[0].textContent).toContain('ANA · C');
+    expect(rows[0].textContent).toContain('0.400');
+    expect(rows[0].textContent).toContain('Goal');
+    expect(rows[1].textContent).toContain('Alex Shooter');
+    expect(rows[1].textContent).toContain('0.300');
+    expect(rows[1].textContent).toContain('On goal');
+    expect(rows[2].textContent).toContain('Second Shooter');
+    expect(rows[2].textContent).toContain('0.200');
+    expect(rows[3].textContent).toContain('Depth Shooter 1');
+    expect(rows[7].textContent).toContain('Depth Shooter 5');
+    const source = panel().querySelector('.shot-log__source');
+    expect(source?.textContent).toContain('xG data: MoneyPuck.com');
+    expect(source?.textContent).toContain('model moneypuck-xg-2026-2027');
+
+    const perspective = screen.getByRole('group', { name: 'Perspective' });
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));
+    expect(await within(panel()).findByText('Top 8 of 13')).toBeTruthy();
+    expect(
+      within(panel()).getByText('1 empty-net attempt excluded from the ranking.'),
+    ).toBeTruthy();
+    const againstFirst = within(panel())
+      .getByRole('table')
+      .querySelectorAll('tbody tr')[0];
+    expect(againstFirst.textContent).toContain('Connor Opponent');
+    expect(againstFirst.textContent).toContain('EDM · C');
+    expect(againstFirst.textContent).toContain('0.250');
+
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'For' }));
+    fireEvent.change(screen.getByLabelText('Situation'), { target: { value: 'powerPlay' } });
+    fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'ot' } });
+    expect(within(panel()).getByText('Top 0 of 0')).toBeTruthy();
+    expect(within(panel()).getByText('No shot attempts to rank')).toBeTruthy();
+    expect(within(panel()).queryByRole('table')).toBeNull();
+  });
+
   it('renders the interactive shot map for the filtered set and keeps it in sync with filters', async () => {
     renderShotLab();
     await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });

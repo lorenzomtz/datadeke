@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import ActiveModelCredit from '../components/ActiveModelCredit';
 import CapabilityGate from '../components/CapabilityGate';
 import PageScaffold from '../components/PageScaffold';
+import ShotLogPanel from '../components/ShotLogPanel';
 import ShotMapPanel, { type ShotMapDatesStatus } from '../components/ShotMap';
 import ShotPeriodChart from '../components/ShotPeriodChart';
 import ShotSummaryPanel from '../components/ShotSummaryPanel';
@@ -454,6 +455,12 @@ function ShotLabWorkspace() {
         viewMode={filters.viewMode}
         datesError={datesError}
         onRetryDates={() => setDatesReload((version) => version + 1)}
+      />
+
+      <ShotLogPanel
+        shots={filteredShots}
+        players={players}
+        metadata={metadata}
       />
     </div>
   );

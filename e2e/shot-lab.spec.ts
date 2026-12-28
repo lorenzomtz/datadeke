@@ -304,6 +304,79 @@ test('Shot Lab top shooters rank filtered shooters, switch opponent context, and
   expect(errors).toEqual([]);
 });
 
+test('Shot Lab shot log ranks attempts, excludes empty-net attempts, and collapses mobile columns', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const panel = page.getByRole('region', { name: 'Shot log', exact: true });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText('Top 8 of 1605')).toBeVisible();
+  await expect(
+    panel.getByText('19 empty-net attempts excluded from the ranking.'),
+  ).toBeVisible();
+  const table = panel.getByRole('table', {
+    name: 'Shot log of the most dangerous filtered attempts',
+  });
+  const headers = table.getByRole('columnheader');
+  await expect(headers).toHaveText([
+    'Shooter',
+    'Period',
+    'Situation',
+    'Shot type',
+    'Distance (ft)',
+    'xG',
+    'Result',
+  ]);
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(8);
+  await expect(rows.nth(0)).toContainText('Judd Caulfield');
+  await expect(rows.nth(0)).toContainText('ANA · R');
+  await expect(rows.nth(0)).toContainText('2nd · 16:19');
+  await expect(rows.nth(0)).toContainText('5-on-5');
+  await expect(rows.nth(0)).toContainText('4.1 ft');
+  await expect(rows.nth(0)).toContainText('0.635');
+  await expect(rows.nth(0)).toContainText('Goal');
+  await expect(rows.nth(2)).toContainText('Beckett Sennecke');
+  await expect(rows.nth(2)).toContainText('0.530');
+  await expect(panel).toContainText('xG data: MoneyPuck.com');
+  await expect(panel).toContainText('model moneypuck-xg-2026-2027');
+  await expect(panel).toContainText('synced 2026-12-24');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(SHOT_LAB_URL);
+  const mobileTable = page
+    .getByRole('region', { name: 'Shot log', exact: true })
+    .getByRole('table', {
+      name: 'Shot log of the most dangerous filtered attempts',
+    });
+  await expect(mobileTable).toBeVisible();
+  const secondaryHeaders = mobileTable.locator('th[data-priority="secondary"]');
+  await expect(secondaryHeaders).toHaveCount(3);
+  await expect(secondaryHeaders.first()).toBeHidden();
+  const primaryHeaders = mobileTable.locator('th[data-priority="primary"]');
+  await expect(primaryHeaders).toHaveCount(4);
+  await expect(primaryHeaders.first()).toBeVisible();
+  const mobileCells = mobileTable.locator('tbody tr').first().locator('td');
+  await expect(mobileCells).toHaveCount(7);
+  await expect(mobileCells.nth(2)).toBeHidden();
+  await expect(mobileCells.nth(3)).toBeHidden();
+  await expect(mobileCells.nth(4)).toBeHidden();
+  await expect(mobileCells.nth(0)).toBeVisible();
+  await expect(mobileCells.nth(1)).toBeVisible();
+  await expect(mobileCells.nth(5)).toBeVisible();
+  await expect(mobileCells.nth(6)).toBeVisible();
+  const wrap = await mobileTable.locator('..').evaluate((element) => ({
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+  }));
+  expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth + 1);
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
 test('Shot Lab shows a page-level capability state for aggregate-only models', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = collectPageErrors(page);

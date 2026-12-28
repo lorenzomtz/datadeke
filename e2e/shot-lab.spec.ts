@@ -228,7 +228,41 @@ test('Shot Lab period chart renders filtered xG, goals, OT, perspective accents,
     '44.03',
     '1.72',
   ]);
-  await expect(chart.locator('.period-chart__goal-pip circle')).toHaveCount(140);
+  await expect(chart.locator('.period-chart__goal-pip circle')).toHaveCount(17);
+  await expect(chart.locator('.period-chart__goal-overflow text')).toHaveText([
+    '+40',
+    '+33',
+    '+50',
+  ]);
+  const pipBounds = await chart.evaluate((svg) => {
+    const svgRect = svg.getBoundingClientRect();
+    return {
+      svg: {
+        top: svgRect.top,
+        bottom: svgRect.bottom,
+        left: svgRect.left,
+        right: svgRect.right,
+      },
+      pips: Array.from(svg.querySelectorAll('.period-chart__goal-pip circle')).map(
+        (circle) => {
+          const rect = circle.getBoundingClientRect();
+          return {
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rect.left,
+            right: rect.right,
+          };
+        },
+      ),
+    };
+  });
+  expect(pipBounds.pips).toHaveLength(17);
+  for (const pip of pipBounds.pips) {
+    expect(pip.top).toBeGreaterThanOrEqual(pipBounds.svg.top - 0.5);
+    expect(pip.bottom).toBeLessThanOrEqual(pipBounds.svg.bottom + 0.5);
+    expect(pip.left).toBeGreaterThanOrEqual(pipBounds.svg.left - 0.5);
+    expect(pip.right).toBeLessThanOrEqual(pipBounds.svg.right + 0.5);
+  }
   await expect(chart.locator('.period-chart__bar')).toHaveAttribute(
     'fill',
     'var(--dd-perspective-for)',

@@ -177,6 +177,62 @@ function buildRow(
   };
 }
 
+export function buildSkaterPlayerRow(
+  snapshot: ProviderSnapshot,
+  player: PlayerRef,
+  officialStats: SkaterOfficialStats | null | undefined,
+): SkaterDatasetRow | null {
+  if (!snapshot.capabilities.skater || player.positionGroup === 'goalie') {
+    return null;
+  }
+  const record = snapshot.skaters.find(
+    (entry) => entry.playerId === player.playerId,
+  );
+  return buildRow(
+    player,
+    record,
+    officialStats ?? createEmptySkaterOfficialStats(),
+  );
+}
+
+function compareDefaultPlayerRows(
+  left: SkaterDatasetRow,
+  right: SkaterDatasetRow,
+): number {
+  if (left.points === null && right.points !== null) {
+    return 1;
+  }
+  if (left.points !== null && right.points === null) {
+    return -1;
+  }
+  if (left.points !== null && right.points !== null && left.points !== right.points) {
+    return right.points - left.points;
+  }
+  if (left.goals !== null && right.goals !== null && left.goals !== right.goals) {
+    return right.goals - left.goals;
+  }
+  if (left.goals === null && right.goals !== null) {
+    return 1;
+  }
+  if (left.goals !== null && right.goals === null) {
+    return -1;
+  }
+  return (
+    left.name.localeCompare(right.name) ||
+    left.teamAbbrev.localeCompare(right.teamAbbrev) ||
+    left.playerId - right.playerId
+  );
+}
+
+export function chooseDefaultSkaterRow(
+  rows: readonly SkaterDatasetRow[],
+): SkaterDatasetRow | null {
+  if (rows.length === 0) {
+    return null;
+  }
+  return [...rows].sort(compareDefaultPlayerRows)[0] ?? null;
+}
+
 export function buildSkaterDataset(
   snapshot: ProviderSnapshot,
   players: readonly PlayerRef[] | null | undefined,

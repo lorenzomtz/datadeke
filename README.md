@@ -71,8 +71,16 @@ pnpm check           # tests, typecheck, build, and browser checks (CI parity)
 pnpm hooks:install   # opt in to the pre-commit hook that runs pnpm check
 ```
 
+Build and run the production container:
+
+```bash
+docker build --build-arg VITE_SITE_URL=https://datadeke.example -t datadeke:latest .
+docker run --rm -p 8080:8080 datadeke:latest
+```
+
 See [Getting Started](docs/getting-started.md) for the full clone-to-sync walkthrough, cache/reset options,
-asset handling, and troubleshooting.
+asset handling, and troubleshooting, and [Docker Deployment](docs/deployment.md) for the image contract,
+build arguments, runtime port and healthcheck, data refresh, and the `homelab-infra` handoff.
 
 ## Local checks and CI
 
@@ -86,7 +94,9 @@ pnpm check
 the first red check. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 on every pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`,
 uses Node.js 22.22.2 from `.nvmrc`, uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`), and
-installs Playwright Chromium with system dependencies before running checks.
+installs Playwright Chromium with system dependencies before running checks. A separate `docker` job builds
+the production image with `VITE_SITE_URL=https://datadeke.example` and runs `scripts/docker-smoke.sh` against
+the container's HTTP contract.
 
 To run the browser smoke checks on their own, install Chromium once and run the suite:
 
@@ -161,6 +171,7 @@ an unavailable state instead of substituting another provider’s values. Page d
 ## Documentation
 
 - [Getting Started](docs/getting-started.md) — clone, run, sync, cache reset, assets, troubleshooting.
+- [Docker Deployment](docs/deployment.md) — production image, build arguments, port and healthcheck, cache/compression, data refresh, homelab handoff.
 - [Provider Setup](docs/providers.md) — provider matrix, local configuration, access rules, attribution, key handling, data issues.
 - [Architecture](docs/architecture.md) — SPA structure, data flow, Provider registry, Capability gating, provenance, Page map, visualization and Model Hub responsibilities.
 - [League Data Pipeline](docs/data-pipeline.md) — sync configuration, refresh modes, canonical entities, validation, adapter contract, delivered files.
@@ -214,22 +225,27 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 
 ```text
 .
+├── .dockerignore                     # keeps tests, caches, docs, env, and keys out of the image build context
 ├── .github/
 │   ├── pull_request_template.md      # issue-linked PR body (Summary, Evidence, Merge Danger)
 │   ├── scripts/issue-resolution.mjs  # comment on linked issues after merge (+ test)
 │   └── workflows/
-│       ├── ci.yml                    # pull-request/main check gate (pnpm check)
+│       ├── ci.yml                    # pull-request/main check gate (pnpm check + Docker build/smoke)
 │       └── issue-resolution.yml
 ├── .githooks/pre-commit              # opt-in hook running pnpm check
 ├── .nvmrc                            # pinned Node.js version (22.22.2)
 ├── .npmrc                            # engine-strict install guard
 ├── CODING_STANDARDS.md               # review-only judgement calls
 ├── CONTRIBUTING.md                   # workflow, standards, adding provider adapters
+├── Dockerfile                        # Node 22.22.2/pnpm 12.18.0 build stage + non-root nginx runtime stage
 ├── design-system.html                # committed design-system preview entry for browser smoke checks
+├── docker/
+│   └── default.conf.template         # port, cache, compression, MIME, and healthcheck nginx config
 ├── docs/
 │   ├── agents/                       # issue tracker, triage labels, domain docs guidance
 │   ├── architecture.md               # app/data flow, registry, provenance, Page map
 │   ├── data-pipeline.md              # sync config, schema, adapter contract, validation
+│   ├── deployment.md                 # Docker build/run contract, data refresh, homelab handoff
 │   ├── derived-analytics.md          # derived formulas, provenance contract, capability gating
 │   ├── design-system.md              # Glacier tokens and UI primitives
 │   ├── getting-started.md            # clone to running app and synced snapshot
@@ -244,6 +260,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── og-image.png                  # social preview image
 │   └── site.webmanifest              # install metadata
 ├── scripts/
+│   ├── docker-smoke.sh               # container HTTP and image-contract smoke test
 │   ├── sync-data.mjs                 # `pnpm data` CLI
 │   └── data/                         # config, Provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
 │       └── adapters/

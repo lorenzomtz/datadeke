@@ -1,0 +1,37 @@
+# Version control and local tooling
+.git
+.gitignore
+.githooks
+.github
+.agents
+skills-lock.json
+
+# Dependencies, caches, and generated output (rebuilt inside the build stage)
+node_modules
+**/node_modules
+dist
+.cache
+test-results
+playwright-report
+blob-report
+.DS_Store
+
+# Environment files and credentials never enter the build context
+.env
+.env.*
+.secrets
+*.key
+**/*.key
+*.pem
+**/*.pem
+
+# Documentation and data-sync tooling are not needed by the image build
+docs
+*.md
+scripts
+
+# Tests are not needed in the image build; playwright.config.ts stays for tsc -b
+e2e
+**/*.test.ts
+**/*.test.tsx
+**/*.test.mjs

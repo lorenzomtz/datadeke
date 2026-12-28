@@ -31,3 +31,13 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Run checks
         run: pnpm check
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --build-arg VITE_SITE_URL=https://datadeke.example -t datadeke:ci .
+      - name: Smoke test production image
+        run: scripts/docker-smoke.sh datadeke:ci https://datadeke.example

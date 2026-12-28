@@ -11,7 +11,8 @@ leaders card (top-five skater G−xG, team total/context, and bar scales), the O
 (GSAx and xGA faced alongside official goalie stats), the Overview recent-form card (official completed
 games joined to active-model game-log xGF–xGA), the Shot Lab shot summary panel (attempts, shots on
 goal, goals, expected goals, goals − xG, shooting %, average distance, and high-danger attempts for the
-filtered shot set), the Team switcher's derived xG-share badge (through
+filtered shot set), the Shot Lab expected-goals-by-period chart (summed xG and goal pips per period),
+the Team switcher's derived xG-share badge (through
 `teamDirectory.computeXgShare()`), and the Model Hub formula reference. Other Page-level metric views
 consume the same module as they land.
 
@@ -91,6 +92,7 @@ validate every canonical input field beyond those generic numeric checks.
 | Average shot distance | `mean(distanceFeet)` across shot attempts | `derived` | Requires a finite non-negative `distanceFeet` on every shot attempt. Missing distance makes the average `unavailable`; partial records are never silently dropped. |
 | High-danger attempts | Count of shot attempts with `distanceFeet <= 25` and shot angle within ±45° of the center line from the net (`abs(atan2(abs(y), 89 - x)) <= 45°`) | `derived` | Uses the documented DataDeke high-danger rule: **25 feet or closer to the net** (25 ft included, constant `HIGH_DANGER_DISTANCE_FEET = 25`) and **within a 45° angle to either side of the center** (45° included), measured from normalized shot coordinates with the net at `(89, 0)`. Requires a finite non-negative `distanceFeet` and valid normalized coordinates on every shot attempt; missing values → `unavailable`. This is a transparent proxy, not a provider's arena/zone classification. |
 | Period splits | Group shot attempts by `period`; sum `xg`, count goals (`goal = true`), attempts, and shots on goal (`onGoal = true`) | `derived` | Requires both `periodSplits` and `shotLevel` Capabilities plus `period`, `xg`, `goal`, and `onGoal` on every shot attempt. Missing values → `unavailable`. |
+| Shot period chart | Group the current filtered shot set by period (`1st`, `2nd`, `3rd`, and `OT` only when overtime attempts exist or the period filter selects OT); per period sum active-model `xg` and count attempts and goals (`goal = true`). Bar accent is `--dd-perspective-for` for For and `--dd-perspective-against` for Against; value label uses two decimals and `—` for an empty period. | `derived` | Periods with attempts but a missing/invalid `xg` mark that period's xG unavailable (`—` and no bar) rather than zero; empty selections show an empty state with no NaN/Infinity. Values from other models or filtered-out periods/attempts are never included. |
 | Game-log values | Per game: provider `xgHome`/`xgAway` and `goalsHome`/`goalsAway` from the team's perspective, plus `goals − xG` | `provider` fields + `derived` differences | Requires `gameLog` Capability. Partial game logs keep their row with missing fields marked `unavailable` and a reason; values are never interpolated. |
 | Game-log trends | Rolling average over up to 5 games for xGF/xGA per game; cumulative sum for `goals − xG` | `derived` | Uses the game log in `gameId` order. If any game row lacks a required value, the affected sparkline series is unavailable rather than interpolated or silently skipped. |
 | Trend chart summary | Last-five xGF and xGA: mean of the last up to 5 game values. Last-10 xG share: sum(xGF) ÷ (sum(xGF) + sum(xGA)) over the last up to 10 games. Attempts per game: active-provider attempts (shot-level count when available, otherwise provider-published attempts) ÷ `gamesPlayed`. | `derived` | Rolling/Per game series require `gameLog` and both xGF/xGA values for every plotted game. Official game dates, opponents, results, and scores come from `teams/{abbrev}.json`; missing official games or xG values make the series unavailable. Missing provider attempts or games played make attempts per game unavailable. |
@@ -102,7 +104,10 @@ validate every canonical input field beyond those generic numeric checks.
 | Goalie GSAx | Provider-published `gsax`, `goalsSavedAboveExpected`, or `gsaa`, or `xG allowed − goals allowed` from shot-level records with `goalieInNet = true` | `provider` or `derived` | Field lookup order is `gsax`, `goalsSavedAboveExpected`, `gsaa`. Shot-level derivation requires `goalie` and `shotLevel` Capabilities plus `goalieId`, `goalieInNet`, `xg`, and `goal` on the relevant shots and excludes empty-net shots (`goalieInNet = false`). Positive is good; negative is below expected. Missing goalie context → `unavailable`, never zero. |
 
 The Shot Lab shot summary panel (`src/components/ShotSummaryPanel.tsx`) consumes
-`buildShotSummary()` in `src/lib/shotSummary.ts`. Its zero-attempt state shows dashes and an empty-state
+`buildShotSummary()` in `src/lib/shotSummary.ts`. The Shot Lab expected-goals-by-period chart
+(`src/components/ShotPeriodChart.tsx`) consumes `buildShotPeriodData()` in `src/lib/shotPeriods.ts`
+and renders an Observable Plot column chart with responsive width, goal pips, and perspective accents.
+The summary panel's zero-attempt state shows dashes and an empty-state
 note for all eight metrics instead of misleading zeroes, and all values format with shared locale-aware
 number helpers in `src/lib/numberFormat.ts` (locale separators and the true minus sign `−` for negative
 signed values). `SHOT_SUMMARY_DEFINITIONS` in `src/lib/derivedAnalytics.ts` holds the definitions for

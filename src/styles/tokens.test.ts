@@ -54,6 +54,8 @@ describe('design tokens', () => {
       '--dd-shadow-popover',
       '--dd-focus-ring',
       '--dd-chart-grid',
+      '--dd-perspective-for',
+      '--dd-perspective-against',
       '--dd-duration-fast',
       '--dd-duration-base',
       '--dd-ease-standard',
@@ -142,11 +144,22 @@ describe('design tokens', () => {
     }
   });
 
-  it('meets WCAG non-text contrast for chart series against the canvas and surface', () => {
+  it('meets WCAG non-text contrast for chart series and perspective accents against the canvas and surface', () => {
     for (let index = 1; index <= 6; index += 1) {
       const color = tokens[`--dd-chart-${index}`];
       expect(contrastRatio(color, tokens['--dd-bg']), `chart ${index} on canvas`).toBeGreaterThanOrEqual(3);
       expect(contrastRatio(color, tokens['--dd-surface']), `chart ${index} on surface`).toBeGreaterThanOrEqual(3);
+    }
+
+    for (const token of ['--dd-perspective-for', '--dd-perspective-against']) {
+      const color = tokens[token];
+      expect(color, token).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(contrastRatio(color, tokens['--dd-bg']), `${token} on canvas`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(color, tokens['--dd-surface']), `${token} on surface`).toBeGreaterThanOrEqual(3);
+      expect(
+        contrastRatio(color, tokens['--dd-surface-muted']),
+        `${token} on subtle surface`,
+      ).toBeGreaterThanOrEqual(3);
     }
   });
 });

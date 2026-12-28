@@ -210,6 +210,62 @@ test('Shot Lab resets filters when the active model changes', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test('Shot Lab period chart renders filtered xG, goals, OT, perspective accents, and empty state', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const chart = page.getByRole('img', {
+    name: 'Expected goals by period for Anaheim Ducks · For',
+  });
+  await expect(chart).toBeVisible();
+  await expect(chart.locator('.period-chart__bar rect')).toHaveCount(4);
+  await expect(chart.locator('.period-chart__value text')).toHaveText([
+    '34.04',
+    '41.96',
+    '44.03',
+    '1.72',
+  ]);
+  await expect(chart.locator('.period-chart__goal-pip circle')).toHaveCount(140);
+  await expect(chart.locator('.period-chart__bar')).toHaveAttribute(
+    'fill',
+    'var(--dd-perspective-for)',
+  );
+  const legend = page.getByLabel('Expected goals by period legend');
+  await expect(legend).toContainText('xG');
+  await expect(legend).toContainText('goals');
+
+  await selectByLabel(page, 'Situation').selectOption('5on5');
+  await expect(chart.locator('.period-chart__bar rect')).toHaveCount(3);
+  await expect(chart.locator('.period-chart__value text')).toHaveText([
+    '24.60',
+    '29.65',
+    '22.52',
+  ]);
+  await expect(chart).not.toContainText('OT');
+
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await chooseSegment(page, 'Perspective', 'Against');
+  const againstChart = page.getByRole('img', {
+    name: 'Expected goals by period for Anaheim Ducks · Against',
+  });
+  await expect(againstChart).toBeVisible();
+  await expect(againstChart.locator('.period-chart__bar')).toHaveAttribute(
+    'fill',
+    'var(--dd-perspective-against)',
+  );
+
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await chooseSegment(page, 'Perspective', 'For');
+  await selectByLabel(page, 'Situation').selectOption('5on5');
+  await selectByLabel(page, 'Period').selectOption('ot');
+  await expect(page.getByText('No period xG for these filters')).toBeVisible();
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
 test('Shot Lab shows a page-level capability state for aggregate-only models', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = collectPageErrors(page);

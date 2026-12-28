@@ -6,18 +6,19 @@ DataDeke is an independent hockey analytics workspace for exploring publicly ava
 models across every NHL team, skater, and shot. It does not train or publish an expected-goals model of its
 own; it normalizes and presents outputs from user-configurable Public model providers with clear attribution.
 
-> **Status:** Foundation is in place — branding and metadata (#1), app shell and routing (#2), design system
-> (#3), league-wide data sync and delivery (#5), Public model provider registry and configuration (#8), PR
-> template and linkage workflow (#41–#43), developer documentation (#7), responsive browser smoke checks
-> (#39), the league-wide team switcher (#4), the derived-analytics and provenance layer (#6), the
-> MoneyPuck default provider adapter (#9), the Natural Stat Trick aggregate-only key-based adapter
-> (#10), the onice.dev free-plan aggregate-only adapter (#11), the Puck Nightly shot-level open-data
-> adapter (#12), and the active-model selector, persistence, and capability gating (#13). Overview is
-> live, Model Hub includes active-model selection plus the live formula and provenance reference, Shot
-> Lab has a live filter and perspective workspace with an interactive D3 offensive-zone shot map
-> and xG hexbin heat map, and Players and Standings are Placeholder Pages. The
-> analysis Page milestones remain. Track work in
-> [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
+> **Status:** Milestones M1–M5 are complete. Platform foundations include branding and metadata (#1), app
+> shell and routing (#2), design system (#3), league-wide data sync and delivery (#5), Public model
+> provider registry and configuration (#8), PR template and linkage workflow (#41–#43), developer
+> documentation (#7), coding standards (#40), CI and check guardrails (#38), responsive browser smoke
+> checks (#39), the league-wide team switcher (#4), and the derived-analytics and provenance layer (#6).
+> Model Hub is live with active-model selection, persistence, capability gating (#13), provider cards,
+> capability matrix, cross-model comparison (#15), and formula/provenance reference (#14) alongside all
+> four provider adapters — MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly
+> (#12). Overview is live. Shot Lab is live with its filter workspace, Shot Summary, expected-goals-by-
+> period chart, top shooters, interactive D3 offensive-zone shot map, xG hexbin heat map, and shot log
+> with attribution. Players is live with its finishing scatter, player card and mini shot map, and
+> league-wide skater leaderboard. Standings remains a Placeholder Page ahead of M6 (Standings & Quality).
+> Track work in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
 
@@ -141,11 +142,11 @@ provenance and provider model metadata on every result. See [Derived Analytics a
 for formulas and assumptions, and [Architecture](docs/architecture.md) for data flow, provenance rules,
 visualization responsibilities, and Model Hub behavior.
 
-| Page | Route | Current state | Planned content |
+| Page | Route | Current state | Details |
 | --- | --- | --- | --- |
 | Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card |
-| Shot Lab | `#/shot-lab` | Live filter, shot summary, shot-map, and heat-map workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, a live Shot Summary panel (Attempts, Shots on goal, Goals, Expected goals, Goals − xG, Shooting %, Average distance, High-danger attempts) with perspective chip, zero-attempt dashes/note, and shared definitions, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, screen-reader shot summary, legend, and provider attribution, plus a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips are live; planned xG-by-period chart, top shooters, and shot log with attribution |
-| Players | `#/players` | Placeholder | League-wide finishing scatter, player card with mini shot map, bounded leaderboard |
+| Shot Lab | `#/shot-lab` | Live filter, shot summary, period chart, top shooters, shot-map, heat-map, and shot log workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, a live Shot Summary panel (Attempts, Shots on goal, Goals, Expected goals, Goals − xG, Shooting %, Average distance, High-danger attempts) with perspective chip, zero-attempt dashes/note, and shared definitions, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, screen-reader shot summary, legend, and provider attribution, a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips, an Observable Plot expected-goals-by-period chart, a top-shooters panel, and a shot log with attribution |
+| Players | `#/players` | Live finishing scatter, player card with mini shot map, and league-wide skater leaderboard | League-wide finishing scatter, player card with mini shot map, and bounded leaderboard with shared selection across Overview and Players |
 | Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
 | Model Hub | `#/models` | Live selector, provider cards, capability matrix, comparison, and formula reference | Active-model selector, provider cards with setup guidance, Capability matrix, side-by-side comparison, derived-analytics formula table, provenance labels, and active-model attribution |
 
@@ -153,7 +154,7 @@ Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and ke
 scope. The top-bar Team switcher lists every club grouped by conference/division, supports name/common
 name/abbreviation search, shows current record and points, and adds xG-share badges when the active provider
 has team values. The selected team persists in `?team=<ABBR>` and `localStorage` and drives Overview and
-Shot Lab (and the upcoming Players analysis); Standings stays league-wide. When the active provider lacks a Capability, the affected Page shows
+Shot Lab, and Players; Standings stays league-wide. When the active provider lacks a Capability, the affected Page shows
 an unavailable state instead of substituting another provider’s values. Page details are in the
 [Page map](docs/architecture.md#page-map).
 
@@ -263,8 +264,11 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   │   ├── providerRegistry.mjs/.d.mts     # provider metadata, validation, status, Capability labels
 │   │   └── router.ts                 # canonical hash Route resolution
 │   ├── pages/
+│   │   ├── ModelHubPage.tsx          # live Model Hub Page
 │   │   ├── OverviewPage.tsx          # live team Overview Page
-│   │   └── PlaceholderPage.tsx       # Placeholder Pages for upcoming milestones
+│   │   ├── PlayersPage.tsx           # live Players Page
+│   │   ├── PlaceholderPage.tsx       # Standings placeholder ahead of M6
+│   │   └── ShotLabPage.tsx           # live Shot Lab Page
 │   ├── preview/
 │   │   ├── main.tsx                  # design-system preview entry
 │   │   └── DesignSystemPreview.tsx   # shared primitive showcase for browser checks
@@ -288,25 +292,26 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 
 Work is organized into six milestones in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues):
 
-1. **M1 — Platform, Brand & League Data** — **In progress.** Branding (#1), app shell/routing (#2), design
+1. **M1 — Platform, Brand & League Data** — **Complete.** Branding (#1), app shell/routing (#2), design
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
    (#40), CI/check guardrails (#38), responsive browser smoke checks (#39), the league-wide team switcher
-   (#4), and the derived-analytics layer (#6) are complete.
-2. **M2 — Model Hub & Public Providers** — **In progress.** Registry/contract/config (#8) and all four
+   (#4), and the derived-analytics layer (#6).
+2. **M2 — Model Hub & Public Providers** — **Complete.** Registry/contract/config (#8), all four
    provider adapters — MoneyPuck (#9), Natural Stat Trick (#10), onice.dev (#11), and Puck Nightly
-   (#12) — plus active-model selection/persistence/Capability gating (#13) are complete. Model Hub
-   (#14) and cross-model comparison (#15) remain.
-3. **M3 — Overview** — Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map
-   xG density preview, goaltending (GSAx) card, and recent-form card are live.
-4. **M4 — Shot Lab** — **In progress.** Filter/perspective workspace, shooter search, reset
-   behavior, attempt count, aggregate-only capability state (#22), the interactive D3
-   offensive-zone shot map with xG-scaled outcome markers, tooltips, and legend (#23), and the
-   xG hexbin heat map with Shots / xG heat / Both modes, thinning, Low/High legend, and bin
-   tooltips (#24), plus the live Shot Summary panel (#25) are complete. Planned: period chart,
-   top shooters, and shot log with attribution.
-5. **M5 — Players** — Planned: finishing scatter, player card with mini shot map, and league leaderboard.
-6. **M6 — Standings & Quality** — Planned: pace map, conference tables, cut-line insights, cross-page QA,
-   responsive smoke checks, and accessibility QA.
+   (#12) — active-model selection/persistence/Capability gating (#13), Model Hub (#14), and
+   cross-model comparison (#15).
+3. **M3 — Overview** — **Complete.** Team header/KPIs, expected-goals trend chart, finishing leaders,
+   shot-map xG density preview, goaltending (GSAx) card, and recent-form card are live.
+4. **M4 — Shot Lab** — **Complete.** Filter/perspective workspace, shooter search, reset behavior,
+   attempt count, aggregate-only capability state (#22), the interactive D3 offensive-zone shot map
+   with xG-scaled outcome markers, tooltips, and legend (#23), the xG hexbin heat map with Shots /
+   xG heat / Both modes, thinning, Low/High legend, and bin tooltips (#24), the Shot Summary panel
+   (#25), the expected-goals-by-period chart (#26), top shooters (#27), and the shot log with
+   attribution (#28).
+5. **M5 — Players** — **Complete.** Finishing scatter and skater dataset (#29), player card with mini
+   shot map (#30), and league-wide skater leaderboard (#31) are live.
+6. **M6 — Standings & Quality** — **Next.** Planned: pace map, conference tables, cut-line insights,
+   cross-page QA, responsive smoke checks, and accessibility QA.
 
 See the issue tracker for feature specs, acceptance criteria, dependencies, and attribution requirements.
 

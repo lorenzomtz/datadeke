@@ -5,7 +5,7 @@ The design system lives in two shared modules:
 - `src/styles/tokens.css` — published design tokens for the Glacier palette, typography, spacing, radii, shadows, motion, chart series, provider badges, and state colours.
 - `src/components/ui/` — reusable React primitives with styles in `src/styles/ui.css`.
 
-Use these primitives instead of re-implementing page-specific controls, cards, badges, tables, or state panels. Overview, PlaceholderPage, and AppShell already reuse them.
+Use these primitives instead of re-implementing page-specific controls, cards, badges, tables, or state panels. Overview, Shot Lab, Players, Model Hub, the Standings placeholder, and AppShell already reuse them.
 
 ## Tokens
 

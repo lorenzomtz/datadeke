@@ -39,7 +39,7 @@ pnpm typecheck       # TypeScript project build check
 pnpm check           # tests, typecheck, build, and browser checks (CI parity)
 ```
 
-Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; Shot Lab has a live filter workspace with an interactive D3 offensive-zone shot map and xG hexbin heat map while Players and Standings remain placeholders until their feature milestones land. The top-bar Team switcher loads all 32 teams from `public/data/league.json`, supports search, keyboard navigation, and Escape/outside-click close, and persists the selected team in `?team=<ABBR>` and `localStorage`. Overview, Shot Lab, and Players reflect the selected team; Standings stays league-wide.
+Open `http://localhost:5173/`. The default Route normalizes to `#/overview`. Use `#/shot-lab`, `#/players`, `#/standings`, and `#/models` to visit the other Pages; Overview, Shot Lab (filter workspace, Shot Summary, expected-goals-by-period chart, top shooters, interactive D3 offensive-zone shot map, xG hexbin heat map, and shot log), Players (finishing scatter, player card with mini shot map, and league-wide skater leaderboard), and Model Hub are live, while Standings remains a placeholder ahead of M6. The top-bar Team switcher loads all 32 teams from `public/data/league.json`, supports search, keyboard navigation, and Escape/outside-click close, and persists the selected team in `?team=<ABBR>` and `localStorage`. Overview, Shot Lab, and Players reflect the selected team; Standings stays league-wide.
 
 ## Responsive browser checks
 

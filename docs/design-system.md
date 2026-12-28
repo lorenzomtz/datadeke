@@ -9,7 +9,7 @@ Use these primitives instead of re-implementing page-specific controls, cards, b
 
 ## Tokens
 
-Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate brand or UI colours; the documented data-mark exceptions are the dedicated sequential `--dd-heat-*` ramp for shot-density heatmaps (yellow → orange → red) and the `--dd-perspective-for` / `--dd-perspective-against` accents (orange For / blue Against) for perspective-aware Shot Lab chart bars, pips, legends, and list bars. These data-mark accents must not be used for UI chrome or brand elements.
+Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate brand or UI colours; the documented data-mark exceptions are the dedicated sequential `--dd-heat-*` ramp for shot-density heatmaps (yellow → orange → red), the `--dd-perspective-for` / `--dd-perspective-against` accents (orange For / blue Against) for perspective-aware Shot Lab chart bars, pips, legends, and list bars, and the `--dd-position-forward` / `--dd-position-defense` accents (orange Fwd / blue Def) for the Players finishing scatter. These data-mark accents must not be used for UI chrome or brand elements.
 
 | Group | Tokens | Notes |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate 
 | Motion | `--dd-duration-fast`, `--dd-duration-base`, `--dd-ease-standard` | Paired with `prefers-reduced-motion`. |
 | Chart series | `--dd-chart-1`…`--dd-chart-6`, `--dd-chart-grid` | Each series mark meets 3:1 non-text contrast against canvas and surface. |
 | Perspective accents | `--dd-perspective-for`, `--dd-perspective-against` | Orange For and blue Against accents for perspective-aware chart bars, pips, and legends; paired with text/direct labels and 3:1 non-text contrast. |
+| Position accents | `--dd-position-forward`, `--dd-position-defense` | Orange Fwd and blue Def data-mark accents for the Players finishing scatter; paired with direct labels and 3:1 non-text contrast. |
 | Heatmap | `--dd-heat-low`, `--dd-heat-mid`, `--dd-heat-high` | Conventional yellow → orange → red sequential shot-density ramp; paired with bin opacity scaling, `--dd-slate` cell outlines that preserve 3:1 mark contrast, legend labels, and tooltips. |
 | Provider badges | `--dd-provider-<id>-bg`, `--dd-provider-<id>-fg` | `moneypuck`, `naturalstattrick`, `onice`, `pucknightly`. |
 | State colours | `--dd-success-*`, `--dd-warning-*`, `--dd-danger-*`, `--dd-info-*`, `--dd-unavailable-*` | Each foreground/background pair meets WCAG AA text contrast. |

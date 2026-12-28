@@ -56,6 +56,8 @@ describe('design tokens', () => {
       '--dd-chart-grid',
       '--dd-perspective-for',
       '--dd-perspective-against',
+      '--dd-position-forward',
+      '--dd-position-defense',
       '--dd-duration-fast',
       '--dd-duration-base',
       '--dd-ease-standard',
@@ -151,7 +153,12 @@ describe('design tokens', () => {
       expect(contrastRatio(color, tokens['--dd-surface']), `chart ${index} on surface`).toBeGreaterThanOrEqual(3);
     }
 
-    for (const token of ['--dd-perspective-for', '--dd-perspective-against']) {
+    for (const token of [
+      '--dd-perspective-for',
+      '--dd-perspective-against',
+      '--dd-position-forward',
+      '--dd-position-defense',
+    ]) {
       const color = tokens[token];
       expect(color, token).toMatch(/^#[0-9a-f]{6}$/i);
       expect(contrastRatio(color, tokens['--dd-bg']), `${token} on canvas`).toBeGreaterThanOrEqual(3);

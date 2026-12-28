@@ -76,6 +76,10 @@
   --dd-perspective-for: #c2410c;
   --dd-perspective-against: #1d4ed8;
 
+  /* Position data-mark accents: orange Fwd, blue Def (never UI chrome) */
+  --dd-position-forward: #c2410c;
+  --dd-position-defense: #1d4ed8;
+
   /* Chart series and data marks */
   --dd-chart-1: #006b6e;
   --dd-chart-2: #0b8a8c;

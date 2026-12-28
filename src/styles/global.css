@@ -3332,6 +3332,210 @@ ul {
 }
 
 /* --------------------------------------------------------------------------
+   Players workspace
+   -------------------------------------------------------------------------- */
+
+.players-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.players-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.players-panel__head {
+  margin-bottom: 0;
+}
+
+.finishing-scatter__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-3);
+  min-width: 0;
+}
+
+.finishing-scatter__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--dd-space-3) var(--dd-space-5);
+  min-width: 0;
+}
+
+.finishing-scatter__count {
+  margin: 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+}
+
+.finishing-scatter__state {
+  max-width: 44rem;
+}
+
+.finishing-scatter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-3);
+  min-width: 0;
+  margin: 0;
+}
+
+.finishing-scatter__plot-frame {
+  position: relative;
+  min-width: 0;
+}
+
+.finishing-scatter__plot {
+  min-width: 0;
+}
+
+.finishing-scatter__plot svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.finishing-scatter__interactive {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+
+.finishing-scatter__interactive:focus-visible {
+  outline: var(--dd-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--dd-radius-sm);
+}
+
+.finishing-scatter__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.finishing-scatter__selection-ring {
+  fill: none;
+  stroke: var(--dd-ink);
+  stroke-width: 2px;
+  stroke-dasharray: 4 3;
+}
+
+.finishing-scatter__hover-ring {
+  fill: none;
+  stroke: var(--dd-accent-deep);
+  stroke-width: 2px;
+}
+
+.finishing-scatter__tooltip {
+  position: absolute;
+  z-index: 1;
+  width: 228px;
+  max-width: calc(100% - var(--dd-space-4));
+  pointer-events: none;
+}
+
+.finishing-scatter__tooltip .dd-chart-tooltip {
+  min-width: 0;
+  max-width: none;
+}
+
+.finishing-scatter__hint {
+  margin: var(--dd-space-1) 0 0;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.4;
+}
+
+.finishing-scatter__caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-2);
+  min-width: 0;
+}
+
+.finishing-scatter__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2) var(--dd-space-4);
+  color: var(--dd-slate);
+  font-size: var(--dd-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.finishing-scatter__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+  white-space: nowrap;
+}
+
+.finishing-scatter__legend-dot {
+  flex: none;
+  width: var(--dd-space-3);
+  height: var(--dd-space-3);
+  border-radius: var(--dd-radius-pill);
+}
+
+.finishing-scatter__legend-dot--forward {
+  background: var(--dd-position-forward);
+}
+
+.finishing-scatter__legend-dot--defense {
+  background: var(--dd-position-defense);
+}
+
+.finishing-scatter__legend-bubbles {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+}
+
+.finishing-scatter__legend-bubble {
+  display: inline-block;
+  border: 1px solid var(--dd-line);
+  border-radius: var(--dd-radius-pill);
+  background: var(--dd-surface-muted);
+}
+
+.finishing-scatter__legend-bubble--sm {
+  width: var(--dd-space-2);
+  height: var(--dd-space-2);
+}
+
+.finishing-scatter__legend-bubble--lg {
+  width: var(--dd-space-4);
+  height: var(--dd-space-4);
+}
+
+.finishing-scatter__instructions,
+.finishing-scatter__source {
+  margin: 0;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+  .finishing-scatter__controls {
+    align-items: flex-start;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
 

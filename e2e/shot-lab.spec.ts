@@ -266,6 +266,44 @@ test('Shot Lab period chart renders filtered xG, goals, OT, perspective accents,
   expect(errors).toEqual([]);
 });
 
+test('Shot Lab top shooters rank filtered shooters, switch opponent context, and show empty state', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = collectPageErrors(page);
+  await page.goto(SHOT_LAB_URL);
+
+  const panel = page.getByRole('region', { name: 'Top shooters' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText('For · ANA')).toBeVisible();
+  const rows = panel.locator('.top-shooter');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('Cutter Gauthier');
+  await expect(rows.nth(0)).toContainText('ANA · L · 237 attempts · 31 goals');
+  await expect(rows.nth(0)).toContainText('17.51 xG');
+  await expect(rows.nth(0).locator('.top-shooter__bar-fill')).toHaveAttribute('style', /width: 100%/);
+  await expect(rows.nth(1)).toContainText('Beckett Sennecke');
+  await expect(rows.nth(1)).toContainText('16.01 xG');
+  await expect(panel).toContainText('model moneypuck-xg-2026-2027');
+  await expect(panel).toContainText('synced 2026-12-24');
+
+  await chooseSegment(page, 'Perspective', 'Against');
+  await expect(panel.getByText('Against · OPP')).toBeVisible();
+  await expect(rows.nth(0)).toContainText('Leon Draisaitl');
+  await expect(rows.nth(0)).toContainText('EDM · C');
+  await expect(rows.nth(0)).toContainText('1.84 xG');
+  await expect(rows.nth(0).locator('.top-shooter__bar-fill')).toHaveClass(
+    /top-shooter__bar-fill--against/,
+  );
+
+  await chooseSegment(page, 'Perspective', 'For');
+  await selectByLabel(page, 'Situation').selectOption('5on5');
+  await selectByLabel(page, 'Period').selectOption('ot');
+  await expect(panel.getByText('No shooters match these filters')).toBeVisible();
+  await expectNoDocumentOverflow(page);
+  expect(errors).toEqual([]);
+});
+
 test('Shot Lab shows a page-level capability state for aggregate-only models', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = collectPageErrors(page);

@@ -2822,15 +2822,15 @@ ul {
 }
 
 .period-chart__legend-swatch--bar {
-  width: 14px;
-  height: 10px;
-  border-radius: 3px;
+  width: var(--dd-space-4);
+  height: var(--dd-space-2);
+  border-radius: var(--dd-radius-xs);
 }
 
 .period-chart__legend-swatch--goal {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: var(--dd-space-2);
+  height: var(--dd-space-2);
+  border-radius: var(--dd-radius-pill);
 }
 
 .period-chart__note,
@@ -3282,7 +3282,7 @@ ul {
 
   .shot-log__table .dd-table th,
   .shot-log__table .dd-table td {
-    padding: var(--dd-space-2) 6px;
+    padding: var(--dd-space-2) var(--dd-space-1);
   }
 
   .shot-log__shooter-name {

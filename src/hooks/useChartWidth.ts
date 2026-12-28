@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-export const DEFAULT_CHART_WIDTH = 720;
+const DEFAULT_CHART_WIDTH = 720;
 
-export function useChartWidth(initialWidth = DEFAULT_CHART_WIDTH) {
+export function useChartWidth() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(initialWidth);
+  const [width, setWidth] = useState(DEFAULT_CHART_WIDTH);
 
   useEffect(() => {
     const element = containerRef.current;

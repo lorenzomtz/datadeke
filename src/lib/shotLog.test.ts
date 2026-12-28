@@ -228,20 +228,12 @@ describe('buildShotLog', () => {
     expect(data.rows[2].xg).toBeNull();
   });
 
-  it('handles zero-shot selections and custom limits without NaN or Infinity', () => {
+  it('handles zero-shot selections without NaN or Infinity', () => {
     const empty = buildShotLog([]);
     expect(empty.rows).toEqual([]);
     expect(empty.shownCount).toBe(0);
     expect(empty.eligibleCount).toBe(0);
     expect(empty.excludedEmptyNetCount).toBe(0);
     expect(empty.totalAttempts).toBe(0);
-
-    const limited = buildShotLog(
-      Array.from({ length: 4 }, (_, index) => shot({ shotId: index + 1, xg: index + 1 })),
-      { limit: 2 },
-    );
-    expect(limited.rows.map((row) => row.xg)).toEqual([4, 3]);
-    expect(limited.shownCount).toBe(2);
-    expect(limited.eligibleCount).toBe(4);
   });
 });

@@ -48,12 +48,10 @@ export interface ShotLogData {
   eligibleCount: number;
   totalAttempts: number;
   excludedEmptyNetCount: number;
-  emptyNetOnly: boolean;
 }
 
 export interface ShotLogOptions {
   players?: readonly PlayerRef[] | null;
-  limit?: number;
 }
 
 export function formatShotLogPeriod(
@@ -134,16 +132,9 @@ export function buildShotLog(
   shots: readonly Shot[],
   options: ShotLogOptions = {},
 ): ShotLogData {
-  const limit =
-    typeof options.limit === 'number' &&
-    Number.isInteger(options.limit) &&
-    options.limit > 0
-      ? options.limit
-      : SHOT_LOG_LIMIT;
   const emptyNetCount = shots.filter((shot) => shot.emptyNet === true).length;
   const hasNonEmptyNet = shots.some((shot) => shot.emptyNet !== true);
   const excludedEmptyNetCount = hasNonEmptyNet ? emptyNetCount : 0;
-  const emptyNetOnly = shots.length > 0 && emptyNetCount === shots.length;
   const pool = hasNonEmptyNet
     ? shots.filter((shot) => shot.emptyNet !== true)
     : [...shots];
@@ -157,7 +148,7 @@ export function buildShotLog(
   }));
   pending.sort(comparePendingShots);
   const rows = pending
-    .slice(0, limit)
+    .slice(0, SHOT_LOG_LIMIT)
     .map((entry) => buildRow(entry, playersById));
 
   return {
@@ -166,6 +157,5 @@ export function buildShotLog(
     eligibleCount: pool.length,
     totalAttempts: shots.length,
     excludedEmptyNetCount,
-    emptyNetOnly,
   };
 }

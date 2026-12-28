@@ -1,0 +1,133 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  createEmptySkaterOfficialStats,
+  parseSkaterOfficialStats,
+  type SkaterOfficialStats,
+} from '../lib/skaterDataset';
+import { useTeamContext } from './TeamContext';
+
+const OFFICIAL_STATS_BATCH_SIZE = 24;
+
+interface PlayersDataContextValue {
+  officialStatsByPlayer: ReadonlyMap<number, SkaterOfficialStats>;
+  requestOfficialStats: (playerIds: readonly number[]) => void;
+}
+
+const PlayersDataContext = createContext<PlayersDataContextValue | null>(null);
+
+export function PlayersDataProvider({ children }: { children: ReactNode }) {
+  const { loadPlayerPayload } = useTeamContext();
+  const loadPlayerPayloadRef = useRef(loadPlayerPayload);
+  loadPlayerPayloadRef.current = loadPlayerPayload;
+  const [officialStatsByPlayer, setOfficialStatsByPlayer] = useState<
+    Map<number, SkaterOfficialStats>
+  >(new Map());
+  const requestedRef = useRef<Set<number>>(new Set());
+  const queueRef = useRef<number[]>([]);
+  const runningRef = useRef(false);
+  const mountedRef = useRef(true);
+  const controllerRef = useRef(new AbortController());
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    return () => {
+      mountedRef.current = false;
+      controller.abort();
+    };
+  }, []);
+
+  const runQueue = useCallback(() => {
+    if (runningRef.current) {
+      return;
+    }
+    runningRef.current = true;
+    void (async () => {
+      while (mountedRef.current && queueRef.current.length > 0) {
+        const chunk = queueRef.current.splice(0, OFFICIAL_STATS_BATCH_SIZE);
+        const results = await Promise.all(
+          chunk.map(async (playerId) => {
+            try {
+              const payload = await loadPlayerPayloadRef.current(
+                playerId,
+                controllerRef.current.signal,
+              );
+              return [
+                playerId,
+                payload
+                  ? parseSkaterOfficialStats(payload.player.seasonStats)
+                  : createEmptySkaterOfficialStats(),
+              ] as const;
+            } catch {
+              return [playerId, createEmptySkaterOfficialStats()] as const;
+            }
+          }),
+        );
+        if (!mountedRef.current) {
+          break;
+        }
+        setOfficialStatsByPlayer((current) => {
+          const next = new Map(current);
+          for (const [playerId, stats] of results) {
+            next.set(playerId, stats);
+          }
+          return next;
+        });
+      }
+      runningRef.current = false;
+    })();
+  }, []);
+
+  const requestOfficialStats = useCallback(
+    (playerIds: readonly number[]) => {
+      const added: number[] = [];
+      for (const raw of playerIds) {
+        if (
+          typeof raw !== 'number' ||
+          !Number.isInteger(raw) ||
+          raw <= 0 ||
+          requestedRef.current.has(raw)
+        ) {
+          continue;
+        }
+        requestedRef.current.add(raw);
+        added.push(raw);
+      }
+      if (added.length === 0) {
+        return;
+      }
+      queueRef.current.push(...added);
+      runQueue();
+    },
+    [runQueue],
+  );
+
+  const value = useMemo<PlayersDataContextValue>(
+    () => ({ officialStatsByPlayer, requestOfficialStats }),
+    [officialStatsByPlayer, requestOfficialStats],
+  );
+
+  return (
+    <PlayersDataContext.Provider value={value}>
+      {children}
+    </PlayersDataContext.Provider>
+  );
+}
+
+export function usePlayersData(): PlayersDataContextValue {
+  const context = useContext(PlayersDataContext);
+  if (!context) {
+    throw new Error('usePlayersData must be used inside a PlayersDataProvider.');
+  }
+  return context;
+}

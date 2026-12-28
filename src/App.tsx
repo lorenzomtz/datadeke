@@ -7,6 +7,7 @@ import { resolveHashRoute } from './lib/router';
 import OverviewPage from './pages/OverviewPage';
 import ModelHubPage from './pages/ModelHubPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import PlayersPage from './pages/PlayersPage';
 import ShotLabPage from './pages/ShotLabPage';
 
 function AppRoutes() {
@@ -37,6 +38,8 @@ function AppRoutes() {
         <OverviewPage />
       ) : page === 'shotLab' ? (
         <ShotLabPage />
+      ) : page === 'players' ? (
+        <PlayersPage />
       ) : page === 'modelHub' ? (
         <ModelHubPage />
       ) : (

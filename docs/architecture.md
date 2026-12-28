@@ -177,7 +177,7 @@ provenance reference, and active-model attribution. Its contract:
 ## Documentation map
 
 - [Getting Started](getting-started.md) — clone, run, sync, cache reset, assets.
-- [Docker Deployment](deployment.md) — production image, runtime contract, data refresh, homelab handoff.
+- [Docker Deployment](deployment.md) — production image, runtime contract, data refresh, homelab production deployment.
 - [Provider Setup](providers.md) — access tiers, configuration, attribution, terms, key handling, reporting issues.
 - [League Data Pipeline](data-pipeline.md) — full sync configuration, schema, validation, adapter contract.
 - [Derived Analytics and Provenance](derived-analytics.md) — formula reference, provenance labels, input fields, capability gating, league averages, goalie GSAx.

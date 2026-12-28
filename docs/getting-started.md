@@ -132,7 +132,7 @@ Raw NHL responses and provider downloads are cached one file per URL under `.cac
 ## Next steps
 
 - [Provider Setup](providers.md) — access tiers, local configuration, attribution, terms, and key handling.
-- [Docker Deployment](deployment.md) — production image build/run, port and healthcheck, cache/compression, data refresh, homelab handoff.
+- [Docker Deployment](deployment.md) — production image build/run, port and healthcheck, cache/compression, data refresh, homelab production deployment.
 - [Architecture](architecture.md) — data flow, Provider registry, Capability gating, provenance, visualization responsibilities, and Page map.
 - [Derived Analytics and Provenance](derived-analytics.md) — formula reference, provenance labels, missing-data behavior, league averages, and goalie GSAx.
 - [League Data Pipeline](data-pipeline.md) — full configuration and pipeline reference.

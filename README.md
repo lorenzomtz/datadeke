@@ -32,6 +32,13 @@ own; it normalizes and presents outputs from user-configurable Public model prov
   affiliated with or endorsed by any provider, and each adapter follows that provider’s published terms and
   access rules.
 
+## Production
+
+The live site is deployed at <https://datadeke.com>. It runs from a Dockerized origin in a homelab LXC
+container behind a Cloudflare Tunnel, with Cloudflare DNS/TLS and edge hardening. See
+[Docker Deployment](docs/deployment.md#production-deployment) for the deployment summary, image
+build/deploy sequence, and edge configuration; private operational details live in `homelab-infra`.
+
 ## Quick start
 
 Requires [Node.js](https://nodejs.org/) 22.22.2+ and [pnpm](https://pnpm.io/) 12.
@@ -74,13 +81,13 @@ pnpm hooks:install   # opt in to the pre-commit hook that runs pnpm check
 Build and run the production container:
 
 ```bash
-docker build --build-arg VITE_SITE_URL=https://datadeke.example -t datadeke:latest .
+docker buildx build --platform linux/amd64 --build-arg VITE_SITE_URL=https://datadeke.com -t datadeke:latest --load .
 docker run --rm -p 8080:8080 datadeke:latest
 ```
 
 See [Getting Started](docs/getting-started.md) for the full clone-to-sync walkthrough, cache/reset options,
 asset handling, and troubleshooting, and [Docker Deployment](docs/deployment.md) for the image contract,
-build arguments, runtime port and healthcheck, data refresh, and the `homelab-infra` handoff.
+build arguments, runtime port and healthcheck, data refresh, and production homelab deployment.
 
 ## Local checks and CI
 
@@ -95,8 +102,8 @@ the first red check. GitHub Actions runs the same command in [`.github/workflows
 on every pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`,
 uses Node.js 22.22.2 from `.nvmrc`, uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`), and
 installs Playwright Chromium with system dependencies before running checks. A separate `docker` job builds
-the production image with `VITE_SITE_URL=https://datadeke.example` and runs `scripts/docker-smoke.sh` against
-the container's HTTP contract.
+the production image with a non-production test origin (`VITE_SITE_URL=https://datadeke.example`) and runs
+`scripts/docker-smoke.sh` against the container's HTTP contract.
 
 To run the browser smoke checks on their own, install Chromium once and run the suite:
 
@@ -171,7 +178,7 @@ an unavailable state instead of substituting another provider’s values. Page d
 ## Documentation
 
 - [Getting Started](docs/getting-started.md) — clone, run, sync, cache reset, assets, troubleshooting.
-- [Docker Deployment](docs/deployment.md) — production image, build arguments, port and healthcheck, cache/compression, data refresh, homelab handoff.
+- [Docker Deployment](docs/deployment.md) — production image, build arguments, port and healthcheck, cache/compression, data refresh, homelab LXC/Cloudflare deployment.
 - [Provider Setup](docs/providers.md) — provider matrix, local configuration, access rules, attribution, key handling, data issues.
 - [Architecture](docs/architecture.md) — SPA structure, data flow, Provider registry, Capability gating, provenance, Page map, visualization and Model Hub responsibilities.
 - [League Data Pipeline](docs/data-pipeline.md) — sync configuration, refresh modes, canonical entities, validation, adapter contract, delivered files.
@@ -245,7 +252,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── agents/                       # issue tracker, triage labels, domain docs guidance
 │   ├── architecture.md               # app/data flow, registry, provenance, Page map
 │   ├── data-pipeline.md              # sync config, schema, adapter contract, validation
-│   ├── deployment.md                 # Docker build/run contract, data refresh, homelab handoff
+│   ├── deployment.md                 # Docker build/run contract, data refresh, homelab production deployment
 │   ├── derived-analytics.md          # derived formulas, provenance contract, capability gating
 │   ├── design-system.md              # Glacier tokens and UI primitives
 │   ├── getting-started.md            # clone to running app and synced snapshot

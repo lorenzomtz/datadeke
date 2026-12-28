@@ -1,8 +1,10 @@
 # Docker Deployment
 
 DataDeke is a client-side React SPA with no application server or database at runtime. The repository
-owns the production image and its runtime contract. The homelab service, reverse proxy/ingress, DNS/TLS,
-and custom-domain routing live in the separate `homelab-infra` repository.
+owns the production image and its runtime contract. The production site is live at
+<https://datadeke.com>, running from a homelab LXC container (CT 112) behind a Cloudflare Tunnel
+(CT 113). The homelab service definitions, Cloudflare ingress, DNS/TLS, and edge hardening live in the
+separate `homelab-infra` repository.
 
 ## Image
 
@@ -26,13 +28,13 @@ The image is dominated by the baked `public/data/` snapshot (about 260 MB at the
 ### Build
 
 ```bash
-docker build \
-  --build-arg VITE_SITE_URL=https://datadeke.example \
-  -t datadeke:latest .
+docker buildx build --platform linux/amd64 \
+  --build-arg VITE_SITE_URL=https://datadeke.com \
+  -t datadeke:113e74f-prod --load .
 ```
 
-- Replace `https://datadeke.example` with the production custom-domain origin. The value must include the
-  scheme and must not include a trailing path.
+- The production origin is `https://datadeke.com`. The value must include the scheme and must not include
+  a trailing path.
 - `VITE_SITE_URL` is baked into `index.html` at build time. Changing it requires rebuilding the image;
   passing it at `docker run` has no effect.
 - Pinned Node.js `22.22.2` and pnpm `12.18.0` versions plus `pnpm-lock.yaml` make the build repeatable from
@@ -52,13 +54,14 @@ docker run --rm \
   datadeke:latest
 ```
 
-Open `http://localhost:8080/`; the default hash route normalizes to `#/overview`.
+Open `http://localhost:8080/`; the default hash route normalizes to `#/overview`. The homelab
+production instance is served at <https://datadeke.com>.
 
 ## Configuration
 
 | Name | Kind | Default | Purpose |
 | --- | --- | --- | --- |
-| `VITE_SITE_URL` | build argument | `http://localhost:5173` | Public origin for absolute Open Graph/Twitter and metadata URLs. Use the custom-domain origin in production. |
+| `VITE_SITE_URL` | build argument | `http://localhost:5173` | Public origin for absolute Open Graph/Twitter and metadata URLs. Production uses `https://datadeke.com`. |
 | `PORT` | runtime environment variable | `8080` | Port nginx listens on inside the container. The container runs as non-root, so use a port above 1024 unless the runtime grants `CAP_NET_BIND_SERVICE`. |
 
 `EXPOSE 8080` is declared for the default port. To publish on a different container port, set `PORT` and
@@ -113,8 +116,9 @@ docker inspect --format '{{json .State.Health}}' datadeke
 - nginx gzip compression is enabled for JavaScript, CSS, JSON, web manifest, SVG, and plain text responses
   (`gzip_vary on`, `gzip_proxied any`, level 5, minimum 256 bytes). Pre-compressed fonts and images are
   served as-is.
-- Brotli is not part of the stock nginx build; if required, terminate Brotli at the homelab reverse proxy
-  in front of the container.
+- Brotli is not part of the stock nginx build; if required, terminate Brotli at the homelab edge in
+  front of the container. Production preserves the origin `Cache-Control` headers through Cloudflare
+  (Browser Cache TTL = Respect Existing Headers).
 - MIME types are explicit for the contract: `application/json` for `.json`, `application/manifest+json`
   for `.webmanifest`, `image/svg+xml` for `.svg`, `image/png` for `.png`, plus the image's standard
   JavaScript, CSS, HTML, and WOFF/WOFF2 mappings.
@@ -142,25 +146,75 @@ The runtime image bakes the committed `public/data/` snapshot from the build con
   The mounted directory must use the same delivered snapshot layout and be readable (directories
   traversable) by UID 101. The baked snapshot remains the canonical default.
 
-## Handoff to `homelab-infra`
+## Homelab handoff and production deployment
 
-This repository provides the image and the contract below; `homelab-infra` owns the compose/service
-definition, reverse proxy/ingress for the custom domain, DNS, and TLS.
+This repository provides the image and the contract below; the private `homelab-infra` repository
+owns the origin Compose definition, Cloudflare Tunnel ingress for `datadeke.com`, DNS/TLS, edge
+hardening, and backup/restore runbooks.
 
 | Handoff item | Contract |
 | --- | --- |
-| Image | Build from this repository's `Dockerfile` with `VITE_SITE_URL=https://<custom-domain>`, tagged for the homelab (for example `datadeke:<git-sha>` or a registry-published `<registry>/datadeke:<tag>`). Registry publishing is not automated in this repository yet. |
-| Port | Container listens on `8080` by default; override with `PORT` (for example `8080` internally and publish only to the reverse proxy). |
-| Config / env | Build-time `VITE_SITE_URL=https://<custom-domain>` only; runtime `PORT` optional. No runtime secrets or provider keys. |
-| Healthcheck | Container `HEALTHCHECK` or external HTTP probe `GET /healthz` on the configured port; expect HTTP `200`. |
-| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, and `/healthz`. Serve at origin root as built; subpath hosting would require a separate Vite base-path build argument and proxy rewrite. |
-| TLS / compression | Terminate TLS at the reverse proxy; optional Brotli can be enabled there. The container already serves gzip. |
+| Image | Build from this repository's `Dockerfile` with `VITE_SITE_URL=https://datadeke.com`, tagged for the homelab (production uses `datadeke:113e74f-prod`; future releases use `datadeke:<git-sha>-prod`). Registry publishing is not automated in this repository yet. |
+| Port | Container listens on `8080` by default; production publishes port `8080` on the private origin network and only the Cloudflare Tunnel can reach it. |
+| Config / env | Build-time `VITE_SITE_URL=https://datadeke.com` only; runtime `PORT=8080`. No runtime secrets or provider keys. |
+| Healthcheck | Container `HEALTHCHECK` (`GET http://127.0.0.1:8080/healthz`) plus external probe at `https://datadeke.com/healthz`; expect HTTP `200`. |
+| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, and `/healthz`. Serve at origin root as built. |
+| TLS / compression | TLS terminates at Cloudflare; the Cloudflare Tunnel forwards plain HTTP to the origin container on the private LAN. The container serves gzip. |
 | Data refresh | Snapshot is baked at build time; `pnpm data` runs outside image builds with network and optional provider keys, followed by an image rebuild/redeploy. Optional read-only mount at `/usr/share/nginx/html/data` supports separate refresh. |
-| Architecture | Multi-arch base images; build for the homelab platform (`linux/amd64` or `linux/arm64`) with buildx/`--platform`. |
+| Architecture | Production builds for the homelab `linux/amd64` platform with buildx/`--platform`. |
 
-Reverse-proxy service definitions, custom-domain routing, DNS/TLS, and the homelab Notion page remain
-follow-ups in `homelab-infra`. Publishing the image to a registry (for example GHCR) and scheduled data
-refreshes are also follow-ups outside this image contract.
+### Production deployment
+
+The production deployment is live at **<https://datadeke.com>** and was verified on 2026-12-27.
+Internal connection details, credentials, and operational steps deliberately stay in the private
+`homelab-infra` repository.
+
+**Origin — homelab LXC CT 112 `datadeke`**
+
+| | |
+| --- | --- |
+| Host | Proxmox LXC container (`CT 112`, unprivileged Debian 12) |
+| Resources | 1 core, 256 MB RAM, 512 MB swap, 8 GB disk |
+| Runtime | Docker Engine `29.10.2` + Compose plugin `5.8.1` |
+| Compose | Single `datadeke` service — `restart: unless-stopped`, `no-new-privileges`, publishes container port `8080`, no volumes/mounts |
+| Image | `datadeke:113e74f-prod` built from commit `113e74f` with `VITE_SITE_URL=https://datadeke.com` for `linux/amd64`; stored locally in the container's Docker daemon (no registry push yet) |
+| State | Stateless: no database, user data, or persistent volume; `public/data/` is baked into the image |
+| Health | Container healthcheck healthy at `/healthz` |
+
+The image build and smoke-test commands for this deployment:
+
+```bash
+git checkout 113e74f
+docker buildx build --platform linux/amd64 \
+  --build-arg VITE_SITE_URL=https://datadeke.com \
+  -t datadeke:113e74f-prod --load .
+scripts/docker-smoke.sh datadeke:113e74f-prod https://datadeke.com
+```
+
+The homelab deploy loads that image into the CT 112 Docker daemon and runs `docker compose up -d`
+with the private `homelab-infra` Compose file. Do not expose port `8080` publicly; only the
+Cloudflare Tunnel reaches the origin.
+
+**Public ingress — LXC CT 113 `cloudflared` + Cloudflare edge**
+
+| | |
+| --- | --- |
+| Public hostnames | `https://datadeke.com` apex; `https://www.datadeke.com` 301-redirects to the apex preserving path/query |
+| Registrar / DNS | Registered at Namecheap and delegated to Cloudflare DNS; zone active with DNSSEC enabled; only proxied apex and `www` records remain (no MX, SPF TXT, CAA, or wildcard records) |
+| Ingress | Homelab LXC CT 113 runs `cloudflared` `2026.12.2` as an outbound-only systemd service for a remotely managed Cloudflare Tunnel |
+| Routing | Only hostname `datadeke.com` → HTTP origin port `8080`, fallback `http_status:404`; no WARP routing and no inbound router port forwards |
+| Tunnel token | Stored outside this repository in the private homelab secret/backup stores; never committed to git |
+| TLS | Cloudflare Universal SSL (Let's Encrypt); Always Use HTTPS; HSTS `max-age=15552000`; minimum TLS 1.2 with TLS 1.3 enabled |
+| Edge security | Cloudflare Free Managed Ruleset; WAF custom rules block methods other than `GET`/`HEAD`/`OPTIONS` and common scanner paths; one per-IP rate-limiting rule on `/`, `/index.html`, `/healthz`; static response headers `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` (origin still sends `X-Content-Type-Options: nosniff`) |
+| Caching | Browser Cache TTL = Respect Existing Headers, preserving nginx `Cache-Control` for `/assets/*`, `/data/*`, brand assets, and HTML |
+
+Verified from the public internet: `https://datadeke.com/` 200 with metadata pointing at
+`https://datadeke.com`; `/healthz` 200 `ok`; HTTP and `www` 301 redirects to the HTTPS apex; TLS
+certificate valid 2026-12-28 → 2027-03-28; `/data/manifest.json` and brand assets `no-cache`; hashed
+`/assets/*` immutable + gzip; unknown paths 404; WAF-blocked methods and scanner paths 403.
+
+Publishing the image to a registry (for example GHCR) and scheduled data refreshes remain follow-ups
+outside this image contract.
 
 ## Local smoke test and CI
 
@@ -169,10 +223,11 @@ refreshes are also follow-ups outside this image contract.
 gzip, cache headers, data JSON, hash assets, fonts, and brand assets.
 
 ```bash
-docker build \
-  --build-arg VITE_SITE_URL=https://datadeke.example \
-  -t datadeke:smoke .
-scripts/docker-smoke.sh datadeke:smoke https://datadeke.example
+docker buildx build --platform linux/amd64 \
+  --build-arg VITE_SITE_URL=https://datadeke.com \
+  -t datadeke:smoke --load .
+scripts/docker-smoke.sh datadeke:smoke https://datadeke.com
 ```
 
-CI runs the same Docker build and smoke test in addition to `pnpm check`.
+CI runs the same Docker build and smoke test (using `https://datadeke.example` as a non-production
+test origin) in addition to `pnpm check`.

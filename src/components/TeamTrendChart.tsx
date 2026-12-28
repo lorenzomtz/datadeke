@@ -128,7 +128,11 @@ function TrendChartBody({
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const instructionsId = useId();
-  const { containerRef: plotContainerRef, width: plotWidth } = useChartWidth();
+  const {
+    containerRef: plotContainerRef,
+    setContainerRef: setPlotContainerRef,
+    width: plotWidth,
+  } = useChartWidth();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const points = trends.points;
   const geometry = useMemo(
@@ -364,7 +368,7 @@ function TrendChartBody({
     <>
       <figure className="trend-chart" style={TREND_TOOLTIP_STYLE}>
         <div className="trend-chart__plot-frame">
-          <div ref={plotContainerRef} className="trend-chart__plot" />
+          <div ref={setPlotContainerRef} className="trend-chart__plot" />
           <div
             ref={surfaceRef}
             className="trend-chart__interactive"

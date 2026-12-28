@@ -2,6 +2,10 @@ import { scaleLinear } from 'd3-scale';
 import type { PlayerRef, Shot } from '../types/data';
 import { nonNegativeNumber } from './derivedAnalytics';
 import { EMPTY_VALUE, formatDecimal } from './numberFormat';
+import {
+  normalizeShotTeamAbbrev,
+  resolveShotShooterIdentity,
+} from './shotIdentity';
 import type { ShotLabPerspective } from './shotLabFilters';
 
 export const TOP_SHOOTERS_LIMIT = 5;
@@ -38,35 +42,16 @@ interface ShooterTotals {
   playerId: number | null;
   name: string;
   teamAbbrev: string;
+  positionCode: string | null;
+  headshotUrl: string | null;
   attempts: number;
   goals: number;
   xgSum: number;
   missingXg: boolean;
 }
 
-function normalizeAbbrev(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toUpperCase() : '';
-}
-
 function normalizeName(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
-function validPlayerId(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0
-    ? value
-    : null;
-}
-
-function shotName(shot: Shot): string | null {
-  const record = shot as Record<string, unknown>;
-  for (const field of ['playerName', 'shooterName']) {
-    const value = record[field];
-    if (typeof value === 'string' && value.trim()) {
-      return value.trim().replace(/\s+/g, ' ');
-    }
-  }
-  return null;
 }
 
 function resolveShooterKey(
@@ -118,33 +103,34 @@ export function buildTopShooters(
   const playersById = new Map(
     (options.players ?? []).map((player) => [player.playerId, player] as const),
   );
-  const selectedTeam = normalizeAbbrev(options.selectedTeamAbbrev);
+  const selectedTeam = normalizeShotTeamAbbrev(options.selectedTeamAbbrev);
   const perspective = options.perspective ?? 'for';
   const totals = new Map<string, ShooterTotals>();
 
   for (const shot of shots) {
-    const playerId = validPlayerId(shot.playerId);
-    const player = playerId === null ? undefined : playersById.get(playerId);
-    const fallbackShotName = shotName(shot);
-    const resolvedName =
-      (typeof player?.name === 'string' ? player.name.trim() : '') ||
-      fallbackShotName ||
-      (playerId === null ? 'Unknown shooter' : `Player ${playerId}`);
-    const shotTeam = normalizeAbbrev(shot.teamAbbrev) || 'UNK';
+    const identity = resolveShotShooterIdentity(shot, playersById);
     const displayTeam =
-      perspective === 'for' && selectedTeam ? selectedTeam : shotTeam;
-    const key = resolveShooterKey(playerId, shotTeam, resolvedName);
+      perspective === 'for' && selectedTeam
+        ? selectedTeam
+        : identity.teamAbbrev;
+    const key = resolveShooterKey(
+      identity.playerId,
+      identity.teamAbbrev,
+      identity.name,
+    );
     const current = totals.get(key) ?? {
       key,
-      playerId,
-      name: resolvedName,
+      playerId: identity.playerId,
+      name: identity.name,
       teamAbbrev: displayTeam,
+      positionCode: identity.positionCode,
+      headshotUrl: identity.headshotUrl,
       attempts: 0,
       goals: 0,
       xgSum: 0,
       missingXg: false,
     };
-    current.name = resolvedName;
+    current.name = identity.name;
     current.teamAbbrev = displayTeam;
     current.attempts += 1;
     if (shot.goal === true) {
@@ -161,15 +147,13 @@ export function buildTopShooters(
 
   const eligible = [...totals.values()]
     .map((entry) => {
-      const player =
-        entry.playerId === null ? undefined : playersById.get(entry.playerId);
       const row: Omit<TopShooterRow, 'rank' | 'barPct'> = {
         key: entry.key,
         playerId: entry.playerId,
         name: entry.name,
         teamAbbrev: entry.teamAbbrev,
-        positionCode: player?.positionCode ?? null,
-        headshotUrl: player?.headshotUrl ?? null,
+        positionCode: entry.positionCode,
+        headshotUrl: entry.headshotUrl,
         attempts: entry.attempts,
         goals: entry.goals,
         xg: entry.missingXg ? null : entry.xgSum,

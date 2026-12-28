@@ -25,6 +25,7 @@ const PERIOD_CHART_MARGIN_LEFT = 16;
 const PERIOD_CHART_HEADROOM = 1.45;
 const GOAL_PIP_BASE_OFFSET = 24;
 const GOAL_PIP_GAP = 9;
+export const SHOT_PERIOD_MAX_GOAL_PIPS = 5;
 
 export interface ShotPeriodChartProps {
   shots: readonly Shot[];
@@ -66,7 +67,7 @@ export default function ShotPeriodChart({
     () => buildShotPeriodData(shots, { periodFilter }),
     [periodFilter, shots],
   );
-  const { containerRef, width } = useChartWidth();
+  const { containerRef, setContainerRef, width } = useChartWidth();
   const accent = perspectiveAccent(perspective);
 
   useEffect(() => {
@@ -82,10 +83,17 @@ export default function ShotPeriodChart({
       ...row,
       barXg: row.xg ?? 0,
       valueLabel: formatShotPeriodValue(row),
+      goalOverflowLabel:
+        row.goals > SHOT_PERIOD_MAX_GOAL_PIPS
+          ? `+${row.goals - SHOT_PERIOD_MAX_GOAL_PIPS}`
+          : '',
     }));
     const yMax = data.maxXg > 0 ? data.maxXg * PERIOD_CHART_HEADROOM : 1;
-    const maxGoals = Math.max(...data.rows.map((row) => row.goals), 0);
-    const pipMarks = Array.from({ length: maxGoals }, (_, pipIndex) => {
+    const maxPips = Math.min(
+      Math.max(...data.rows.map((row) => row.goals), 0),
+      SHOT_PERIOD_MAX_GOAL_PIPS,
+    );
+    const pipMarks = Array.from({ length: maxPips }, (_, pipIndex) => {
       const pipRows = chartRows.filter((row) => row.goals > pipIndex);
       return dot(pipRows, {
         x: 'label',
@@ -98,6 +106,27 @@ export default function ShotPeriodChart({
         className: 'period-chart__goal-pip',
       });
     });
+    const overflowRows = chartRows.filter((row) => row.goalOverflowLabel);
+    const overflowMarks =
+      overflowRows.length > 0
+        ? [
+            text(overflowRows, {
+              x: 'label',
+              y: 'barXg',
+              text: 'goalOverflowLabel',
+              dy: -(
+                GOAL_PIP_BASE_OFFSET +
+                SHOT_PERIOD_MAX_GOAL_PIPS * GOAL_PIP_GAP +
+                2
+              ),
+              fill: accent,
+              fontFamily: 'var(--dd-font-mono)',
+              fontSize: 10,
+              fontWeight: 600,
+              className: 'period-chart__goal-overflow',
+            }),
+          ]
+        : [];
     const midLine = yMax / 2;
     const element = plot({
       figure: false,
@@ -161,6 +190,7 @@ export default function ShotPeriodChart({
           className: 'period-chart__value',
         }),
         ...pipMarks,
+        ...overflowMarks,
       ],
     }) as SVGSVGElement;
     element.setAttribute('role', 'img');
@@ -208,7 +238,7 @@ export default function ShotPeriodChart({
           />
         ) : (
           <figure className="period-chart" data-perspective={perspective}>
-            <div ref={containerRef} className="period-chart__plot" />
+            <div ref={setContainerRef} className="period-chart__plot" />
             <figcaption className="period-chart__caption">
               <div
                 className="period-chart__legend"

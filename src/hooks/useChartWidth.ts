@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const DEFAULT_CHART_WIDTH = 720;
+const DEFAULT_CHART_WIDTH = 720;
 
-export function useChartWidth(initialWidth = DEFAULT_CHART_WIDTH) {
+export function useChartWidth() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(initialWidth);
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(DEFAULT_CHART_WIDTH);
+  const setContainerRef = useCallback((element: HTMLDivElement | null) => {
+    containerRef.current = element;
+    setNode((current) => (current === element ? current : element));
+  }, []);
 
   useEffect(() => {
-    const element = containerRef.current;
-    if (!element) {
+    if (!node) {
       return;
     }
     const measure = () => {
-      const next = element.clientWidth;
+      const next = node.clientWidth;
       if (next > 0) {
         setWidth(next);
       }
@@ -20,12 +24,12 @@ export function useChartWidth(initialWidth = DEFAULT_CHART_WIDTH) {
     measure();
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(measure);
-      observer.observe(element);
+      observer.observe(node);
       return () => observer.disconnect();
     }
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, []);
+  }, [node]);
 
-  return { containerRef, width };
+  return { containerRef, setContainerRef, width } as const;
 }

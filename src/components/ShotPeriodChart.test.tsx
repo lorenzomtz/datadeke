@@ -1,8 +1,10 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderValueMetadata, Shot } from '../types/data';
-import ShotPeriodChart from './ShotPeriodChart';
+import ShotPeriodChart, {
+  SHOT_PERIOD_MAX_GOAL_PIPS,
+} from './ShotPeriodChart';
 
 const METADATA: ProviderValueMetadata = {
   providerId: 'moneypuck',
@@ -140,6 +142,22 @@ describe('ShotPeriodChart', () => {
     expect(document.body.textContent).not.toContain('Infinity');
   });
 
+  it('bounds goal pips and shows an overflow count for high-scoring periods', async () => {
+    const shots = Array.from({ length: 9 }, (_, index) =>
+      shot({ shotId: index + 1, period: 1, xg: 0.1, goal: true }),
+    );
+    render(<ShotPeriodChart {...props({ shots })} />);
+
+    const chart = await screen.findByRole('img', {
+      name: 'Expected goals by period for Anaheim Ducks · For',
+    });
+    expect(chart.querySelectorAll('.period-chart__goal-pip circle')).toHaveLength(
+      SHOT_PERIOD_MAX_GOAL_PIPS,
+    );
+    expect(chart.querySelector('.period-chart__goal-overflow')?.textContent).toBe('+4');
+    expect(chart.textContent).not.toContain('NaN');
+  });
+
   it('keeps the period filter OT context visible in the chart labels', async () => {
     render(
       <ShotPeriodChart
@@ -159,6 +177,47 @@ describe('ShotPeriodChart', () => {
     expect(values).toEqual(['—', '—', '—', '0.50']);
     expect(chart.querySelectorAll('.period-chart__goal-pip circle')).toHaveLength(1);
     expect(within(chart).queryByText('NaN')).toBeNull();
+  });
+
+  it('attaches ResizeObserver again when returning from an empty selection', async () => {
+    let callback: ResizeObserverCallback | null = null;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    class ResizeObserverMock {
+      constructor(next: ResizeObserverCallback) {
+        callback = next;
+      }
+      observe() {
+        observe();
+      }
+      unobserve() {}
+      disconnect() {
+        disconnect();
+      }
+    }
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
+
+    try {
+      const { rerender, unmount } = render(
+        <ShotPeriodChart {...props({ shots: [] })} />,
+      );
+      expect(screen.getByText('No period xG for these filters')).toBeTruthy();
+      expect(callback).toBeNull();
+
+      rerender(<ShotPeriodChart {...props()} />);
+      const chart = await screen.findByRole('img', {
+        name: 'Expected goals by period for Anaheim Ducks · For',
+      });
+      await waitFor(() => expect(chart.getAttribute('width')).toBe('360'));
+      expect(observe).toHaveBeenCalled();
+      expect(callback).not.toBeNull();
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
   });
 
   it('redraws to the measured container width via ResizeObserver', async () => {

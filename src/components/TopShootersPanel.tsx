@@ -100,7 +100,9 @@ export default function TopShootersPanel({
         className="shot-lab__panel-head"
         title="Top shooters"
         titleId="shot-lab-top-shooters-title"
-        description={`Top five shooters by summed active-model xG · ${selectedTeamName} selection`}
+        description={`Top five shooters by summed active-model xG · ${
+          perspective === 'for' ? selectedTeamName : `${selectedTeamName} opponents`
+        }`}
         actions={
           <Chip dot tone="accent">
             {chipLabel}

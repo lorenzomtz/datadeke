@@ -2726,7 +2726,8 @@ ul {
 .shot-lab__summary-panel,
 .shot-lab__period-panel,
 .shot-lab__top-shooters-panel,
-.shot-lab__shot-map-panel {
+.shot-lab__shot-map-panel,
+.shot-lab__shot-log-panel {
   display: flex;
   flex-direction: column;
   gap: var(--dd-space-4);
@@ -2821,15 +2822,15 @@ ul {
 }
 
 .period-chart__legend-swatch--bar {
-  width: 14px;
-  height: 10px;
-  border-radius: 3px;
+  width: var(--dd-space-4);
+  height: var(--dd-space-2);
+  border-radius: var(--dd-radius-xs);
 }
 
 .period-chart__legend-swatch--goal {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: var(--dd-space-2);
+  height: var(--dd-space-2);
+  border-radius: var(--dd-radius-pill);
 }
 
 .period-chart__note,
@@ -2957,6 +2958,59 @@ ul {
 }
 
 .top-shooters__source {
+  margin-top: 0;
+}
+
+.shot-log__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-3);
+  min-width: 0;
+}
+
+.shot-log__state {
+  max-width: 44rem;
+}
+
+.shot-log__shooter {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--dd-space-1) / 2);
+  min-width: 0;
+}
+
+.shot-log__shooter-name {
+  color: var(--dd-ink);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.shot-log__shooter-meta {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.4;
+}
+
+.shot-log__xg {
+  font-family: var(--dd-font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shot-log__result {
+  white-space: nowrap;
+}
+
+.shot-log__exclusion {
+  margin: 0;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+}
+
+.shot-log__source {
   margin-top: 0;
 }
 
@@ -3224,6 +3278,15 @@ ul {
 @media (max-width: 680px) {
   .shot-lab__controls {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shot-log__table .dd-table th,
+  .shot-log__table .dd-table td {
+    padding: var(--dd-space-2) var(--dd-space-1);
+  }
+
+  .shot-log__shooter-name {
+    overflow-wrap: anywhere;
   }
 }
 

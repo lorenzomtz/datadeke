@@ -72,7 +72,7 @@
   --dd-footer-from: #123235;
   --dd-footer-to: #0a1d1f;
 
-  /* Perspective accents: orange For, blue Against */
+  /* Perspective data-mark accents: orange For, blue Against (never UI chrome) */
   --dd-perspective-for: #c2410c;
   --dd-perspective-against: #1d4ed8;
 

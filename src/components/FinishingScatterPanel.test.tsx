@@ -271,7 +271,7 @@ describe('FinishingScatterPanel', () => {
     expect(chart.getAttribute('aria-description')).toContain(
       'xG data: MoneyPuck.com · model scatter-model-1',
     );
-    expect(chart.querySelectorAll('.finishing-scatter__dot circle')).toHaveLength(3);
+    expect(chart.querySelectorAll('.finishing-scatter__dot path')).toHaveLength(3);
     const counts = await screen.findByRole('status', { name: 'Scatter counts' });
     expect(counts.textContent).toContain('3 skaters shown');
     expect(counts.textContent).toContain('2 Fwd');
@@ -290,7 +290,7 @@ describe('FinishingScatterPanel', () => {
     expect(labels).toEqual(['Blake Defense', 'Alex Forward', 'Casey Depth']);
 
     const fills = Array.from(
-      chart.querySelectorAll('.finishing-scatter__dot circle'),
+      chart.querySelectorAll('.finishing-scatter__dot path'),
     ).map((circle) => circle.getAttribute('fill'));
     expect(fills).toEqual([
       'var(--dd-position-forward)',
@@ -313,7 +313,7 @@ describe('FinishingScatterPanel', () => {
       ).toContain('2 skaters shown'),
     );
     expect(
-      document.querySelectorAll('.finishing-scatter__dot circle'),
+      document.querySelectorAll('.finishing-scatter__dot path'),
     ).toHaveLength(2);
     const forwardLabels = Array.from(
       document.querySelectorAll('.finishing-scatter__label text'),
@@ -329,7 +329,7 @@ describe('FinishingScatterPanel', () => {
     );
     expect(screen.getByText('2 skaters')).toBeTruthy();
     expect(
-      document.querySelectorAll('.finishing-scatter__dot circle'),
+      document.querySelectorAll('.finishing-scatter__dot path'),
     ).toHaveLength(2);
     expect(document.querySelector('.finishing-scatter__dot')).not.toBeNull();
 

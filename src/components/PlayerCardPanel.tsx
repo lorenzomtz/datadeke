@@ -3,6 +3,7 @@ import {
   useId,
   useMemo,
   type CSSProperties,
+  type ReactNode,
 } from 'react';
 import {
   usePlayersData,
@@ -11,8 +12,11 @@ import { useTeamContext } from '../context/TeamContext';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
 import { useSkaterDataset } from '../hooks/useSkaterDataset';
 import {
+  SHOT_OUTCOME_LABELS,
+  SHOT_OUTCOMES,
   buildShotMapData,
   formatShotXg,
+  type ShotOutcome,
 } from '../lib/shotMap';
 import { snapshotMetadata } from '../lib/derivedAnalytics';
 import {
@@ -35,6 +39,7 @@ import {
   Avatar,
   ButtonLink,
   Card,
+  Chip,
   Eyebrow,
   ProvenanceBadge,
   SectionHeader,
@@ -53,6 +58,24 @@ function positionGroupLabel(row: SkaterDatasetRow): string {
   return row.positionGroup === 'defense' ? 'Defense' : 'Forward';
 }
 
+function PlayerCardShell({ children }: { children: ReactNode }) {
+  return (
+    <Card
+      as="section"
+      tone="subtle"
+      className="players-panel player-card-panel"
+      aria-labelledby="player-card-title"
+    >
+      <SectionHeader
+        className="players-panel__head"
+        title="Player card"
+        titleId="player-card-title"
+      />
+      {children}
+    </Card>
+  );
+}
+
 export default function PlayerCardPanel() {
   const {
     leagueStatus,
@@ -66,11 +89,11 @@ export default function PlayerCardPanel() {
     setSelectedPlayerId,
   } = useTeamContext();
   const { players, status: playerIndexStatus } = usePlayerIndex();
-  const { officialStatsByPlayer, requestOfficialStats } = usePlayersData();
-  const teamDataset = useSkaterDataset({ scope: 'selected' });
+  const { officialStatsByPlayer, requestOfficialStats, scope } = usePlayersData();
+  const teamDataset = useSkaterDataset({ scope });
   const clipId = useId().replace(/:/g, '');
 
-  const selectedRef = useMemo(
+  const selectedPlayer = useMemo(
     () =>
       players?.find(
         (player) =>
@@ -81,10 +104,10 @@ export default function PlayerCardPanel() {
   );
 
   useEffect(() => {
-    if (selectedRef) {
-      requestOfficialStats([selectedRef.playerId]);
+    if (selectedPlayer) {
+      requestOfficialStats([selectedPlayer.playerId]);
     }
-  }, [requestOfficialStats, selectedRef]);
+  }, [requestOfficialStats, selectedPlayer]);
 
   const fallbackRow = useMemo(
     () => chooseDefaultSkaterRow(teamDataset.data?.rows ?? []),
@@ -92,7 +115,7 @@ export default function PlayerCardPanel() {
   );
 
   useEffect(() => {
-    if (selectedRef) {
+    if (selectedPlayer) {
       return;
     }
     if (
@@ -105,7 +128,7 @@ export default function PlayerCardPanel() {
   }, [
     fallbackRow,
     selectedPlayerId,
-    selectedRef,
+    selectedPlayer,
     setSelectedPlayerId,
     teamDataset.status,
   ]);
@@ -116,17 +139,17 @@ export default function PlayerCardPanel() {
   );
 
   const selectedRow = useMemo(() => {
-    if (!activeProviderSnapshot || !selectedRef) {
+    if (!activeProviderSnapshot || !selectedPlayer) {
       return null;
     }
-    const official = officialStatsByPlayer.get(selectedRef.playerId);
+    const official = officialStatsByPlayer.get(selectedPlayer.playerId);
     if (!official) {
       return null;
     }
-    return buildSkaterPlayerRow(activeProviderSnapshot, selectedRef, official);
-  }, [activeProviderSnapshot, officialStatsByPlayer, selectedRef]);
+    return buildSkaterPlayerRow(activeProviderSnapshot, selectedPlayer, official);
+  }, [activeProviderSnapshot, officialStatsByPlayer, selectedPlayer]);
 
-  const row = selectedRef ? selectedRow : fallbackRow;
+  const row = selectedPlayer ? selectedRow : fallbackRow;
 
   const playerShots = useMemo(() => {
     if (!activeProviderSnapshot || !row) {
@@ -152,23 +175,13 @@ export default function PlayerCardPanel() {
 
   if (leagueStatus !== 'ready') {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          state={leagueStatus === 'error' ? 'error' : 'loading'}
-          title={leagueStatus === 'error' ? 'Player card unavailable' : 'Loading player card'}
-          description="Reading the selected skater and active-model shot data."
-        />
-      </Card>
+                  state={leagueStatus === 'error' ? 'error' : 'loading'}
+                  title={leagueStatus === 'error' ? 'Player card unavailable' : 'Loading player card'}
+                  description="Reading the selected skater and active-model shot data."
+                />
+      </PlayerCardShell>
     );
   }
 
@@ -178,24 +191,14 @@ export default function PlayerCardPanel() {
     activeModelStatus === 'idle'
   ) {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          className="player-card__state"
-          state="loading"
-          title="Loading player card"
-          description="Reading the selected skater, official stats, and active-model shot data."
-        />
-      </Card>
+                  className="player-card__state"
+                  state="loading"
+                  title="Loading player card"
+                  description="Reading the selected skater, official stats, and active-model shot data."
+                />
+      </PlayerCardShell>
     );
   }
 
@@ -206,133 +209,82 @@ export default function PlayerCardPanel() {
     !metadata
   ) {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          className="player-card__state"
-          state={activeModelStatus === 'error' ? 'error' : 'unavailable'}
-          title="Player card unavailable"
-          description={
-            activeModelError ??
-            'The active model data needed for the player card is unavailable.'
-          }
-          action={
-            <ButtonLink href="#/models" size="sm">
-              View supported models
-            </ButtonLink>
-          }
-        />
-      </Card>
+                  className="player-card__state"
+                  state={activeModelStatus === 'error' ? 'error' : 'unavailable'}
+                  title="Player card unavailable"
+                  description={
+                    activeModelError ??
+                    'The active model data needed for the player card is unavailable.'
+                  }
+                  action={
+                    <ButtonLink href="#/models" size="sm">
+                      View supported models
+                    </ButtonLink>
+                  }
+                />
+      </PlayerCardShell>
     );
   }
 
   if (teamDataset.status === 'loading') {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          className="player-card__state"
-          state="loading"
-          title="Loading player card"
-          description="Reading the selected skater, official stats, and active-model shot data."
-        />
-      </Card>
+                  className="player-card__state"
+                  state="loading"
+                  title="Loading player card"
+                  description="Reading the selected skater, official stats, and active-model shot data."
+                />
+      </PlayerCardShell>
     );
   }
 
   if (teamDataset.result && teamDataset.result.value === null) {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          className="player-card__state"
-          state="unavailable"
-          title="Player card unavailable"
-          description={
-            teamDataset.result.reason ??
-            'The active model does not publish skater xG for this view.'
-          }
-          action={
-            <ButtonLink href="#/models" size="sm">
-              View supported models
-            </ButtonLink>
-          }
-        />
-      </Card>
+                  className="player-card__state"
+                  state="unavailable"
+                  title="Player card unavailable"
+                  description={
+                    teamDataset.result.reason ??
+                    'The active model does not publish skater xG for this view.'
+                  }
+                  action={
+                    <ButtonLink href="#/models" size="sm">
+                      View supported models
+                    </ButtonLink>
+                  }
+                />
+      </PlayerCardShell>
     );
   }
 
-  if (selectedRef && !row) {
+  if (selectedPlayer && !row) {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          className="player-card__state"
-          state="loading"
-          title="Loading player card"
-          description={`Reading official stats for ${selectedRef.name}.`}
-        />
-      </Card>
+                  className="player-card__state"
+                  state="loading"
+                  title="Loading player card"
+                  description={`Reading official stats for ${selectedPlayer.name}.`}
+                />
+      </PlayerCardShell>
     );
   }
 
   if (!row) {
     return (
-      <Card
-        as="section"
-        tone="subtle"
-        className="players-panel player-card-panel"
-        aria-labelledby="player-card-title"
-        onClick={undefined}
-      >
-        <SectionHeader
-          className="players-panel__head"
-          title="Player card"
-          titleId="player-card-title"
-        />
+      <PlayerCardShell>
         <StatePanel
-          className="player-card__state"
-          state="empty"
-          title="No skater selected"
-          description="Select a skater from the scatter or leaderboard to view their profile."
-        />
-      </Card>
+                  className="player-card__state"
+                  state="empty"
+                  title="No skater selected"
+                  description="Select a skater from the scatter or leaderboard to view their profile."
+                />
+      </PlayerCardShell>
     );
   }
 
@@ -347,6 +299,9 @@ export default function PlayerCardPanel() {
     '--player-card-team-secondary': team?.colors.secondary ?? 'var(--dd-accent-bright)',
   } as CSSProperties;
 
+  const cardAttempts = activeProviderSnapshot.capabilities.shotLevel
+    ? playerShots.length
+    : row.attempts;
   const statItems: StatGridItem[] = [
     {
       key: 'xg',
@@ -404,11 +359,11 @@ export default function PlayerCardPanel() {
     {
       key: 'attempts',
       label: 'Attempts',
-      value: row.attempts,
+      value: cardAttempts,
       format: (value) => formatInteger(value),
       unavailableLabel: EMPTY_VALUE,
       unavailableReason:
-        row.attempts === null
+        cardAttempts === null
           ? 'Shot attempts are unavailable for this player.'
           : null,
     },
@@ -420,6 +375,18 @@ export default function PlayerCardPanel() {
     { key: 'a', label: 'A', value: row.assists },
     { key: 'pts', label: 'PTS', value: row.points },
   ];
+  const shotOutcomeCounts = {
+    goal: 0,
+    'shot-on-goal': 0,
+    miss: 0,
+    blocked: 0,
+  } as Record<ShotOutcome, number>;
+  for (const marker of shotMap?.markers ?? []) {
+    shotOutcomeCounts[marker.outcome] += 1;
+  }
+  const outcomeSummary = SHOT_OUTCOMES.map(
+    (outcome) => `${SHOT_OUTCOME_LABELS[outcome]} ${shotOutcomeCounts[outcome]}`,
+  ).join(', ');
 
   let mapContent;
   if (!activeProviderSnapshot.capabilities.shotLevel) {
@@ -456,6 +423,7 @@ export default function PlayerCardPanel() {
           viewBox={`${SHOT_MAP_RINK_VIEWBOX.x} ${SHOT_MAP_RINK_VIEWBOX.y} ${SHOT_MAP_RINK_VIEWBOX.width} ${SHOT_MAP_RINK_VIEWBOX.height}`}
           role="img"
           aria-label={`Mini shot map for ${row.name}`}
+          aria-description={`${formatInteger(shotMap.mappedAttempts)} of ${formatInteger(shotMap.totalAttempts)} active-model shot attempts mapped to the rink. Outcomes: ${outcomeSummary}.`}
         >
           <ShotRinkBase clipId={clipId} />
           <g
@@ -492,6 +460,37 @@ export default function PlayerCardPanel() {
             ))}
           </g>
         </svg>
+        <div
+          className="player-card__map-legend"
+          role="group"
+          aria-label="Mini shot map legend"
+        >
+          {SHOT_OUTCOMES.map((outcome) => (
+            <span className="player-card__map-legend-item" key={outcome}>
+              <svg
+                className="shot-map__legend-swatch"
+                viewBox="-2.8 -2.8 5.6 5.6"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <g className={`shot-map__marker--${outcome}`}>
+                  {outcome === 'blocked' ? (
+                    <path
+                      className="shot-map__marker-shape"
+                      d="M0,-1.7L1.7,0L0,1.7L-1.7,0Z"
+                    />
+                  ) : (
+                    <circle className="shot-map__marker-shape" cx="0" cy="0" r="1.7" />
+                  )}
+                  {outcome === 'goal' && (
+                    <circle className="shot-map__marker-core" cx="0" cy="0" r="0.65" />
+                  )}
+                </g>
+              </svg>
+              {`${SHOT_OUTCOME_LABELS[outcome]} (${shotOutcomeCounts[outcome]})`}
+            </span>
+          ))}
+        </div>
         <figcaption className="player-card__map-caption">
           {`${formatInteger(shotMap.mappedAttempts)} of ${formatInteger(
             shotMap.totalAttempts,
@@ -514,7 +513,13 @@ export default function PlayerCardPanel() {
         className="players-panel__head"
         title="Player card"
         titleId="player-card-title"
-        description={`Selected skater profile · ${selectedTeamAbbrev ? `Team context ${selectedTeamAbbrev}` : 'League selection'}`}
+        description={`Selected skater profile · ${
+          scope === 'all'
+            ? 'All 32 teams'
+            : selectedTeamAbbrev
+              ? `${selectedTeam?.team.name ?? selectedTeamAbbrev} · Selected team`
+              : 'Selected team'
+        }`}
       />
       <div className="player-card__body">
         <div className="player-card__profile">
@@ -552,34 +557,41 @@ export default function PlayerCardPanel() {
                 </p>
               </div>
             </div>
-            <dl className="player-card__tags" aria-label="Player summary tags">
+            <div
+              className="player-card__tags"
+              role="group"
+              aria-label="Player summary tags"
+            >
               {tags.map((tag) => (
-                <div className="player-card__tag" key={tag.key}>
-                  <dt>{tag.label}</dt>
-                  <dd>{formatCount(tag.value)}</dd>
-                </div>
+                <Chip className="player-card__tag" key={tag.key}>
+                  <span className="player-card__tag-label">{tag.label}</span>
+                  <span className="player-card__tag-value">
+                    {formatCount(tag.value)}
+                  </span>
+                </Chip>
               ))}
-            </dl>
+            </div>
           </div>
-          <StatGrid
-            className="player-card__stats"
-            label={`Player stats for ${row.name}`}
-            items={statItems}
-          />
+          <Card tone="subtle" className="player-card__stats-card">
+            <StatGrid
+              className="player-card__stats"
+              label={`Player stats for ${row.name}`}
+              items={statItems}
+            />
+          </Card>
           <p className="dd-provenance-note player-card__source">
             <ProvenanceBadge provenance="derived" variant="text" />
             <span>
               Skater stats combine official NHL games, goals, assists, points,
-              shots, and TOI with active-model skater xG ·{' '}
-              {metadata.attribution.text} · model {metadata.modelVersion} · synced{' '}
-              {formatSyncedDate(metadata.syncedAt)}.
+              shots, and TOI with active-model skater xG · model{' '}
+              {metadata.modelVersion} · synced {formatSyncedDate(metadata.syncedAt)}.
             </span>
           </p>
         </div>
-        <div className="player-card__map-section">
+        <Card tone="subtle" className="player-card__map-section">
           <h3 className="player-card__map-title">Mini shot map</h3>
           {mapContent}
-        </div>
+        </Card>
       </div>
     </Card>
   );

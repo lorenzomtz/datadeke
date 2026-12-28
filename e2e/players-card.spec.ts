@@ -9,6 +9,9 @@ test('Players player card renders the default skater and follows leaderboard and
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = collectPageErrors(page);
   await page.goto(PLAYERS_URL);
+  await expect(
+    page.getByRole('link', { name: 'xG data: MoneyPuck.com' }).first(),
+  ).toBeVisible();
 
   const card = page.getByRole('region', { name: 'Player card' });
   await expect(card).toBeVisible();
@@ -35,13 +38,18 @@ test('Players player card renders the default skater and follows leaderboard and
   await expect(stat('xG/60')).toHaveText('1.45');
   await expect(stat('Shooting %')).toHaveText('19.7%');
   await expect(stat('Finishing / 60')).toHaveText('+1.12');
-  await expect(stat('Attempts')).toHaveText('304');
+  await expect(stat('Attempts')).toHaveText('237');
   await expect(card).toContainText('model moneypuck-xg-2026-2027');
 
   const map = card.getByRole('img', { name: 'Mini shot map for Cutter Gauthier' });
   await expect(map).toBeVisible();
   await expect(map.locator('.player-card__shot')).toHaveCount(237);
   await expect(card).toContainText('237 of 237 shot attempts mapped');
+  const mapLegend = card.getByRole('group', { name: 'Mini shot map legend' });
+  await expect(mapLegend).toContainText('Goal (31)');
+  await expect(mapLegend).toContainText('Shot on goal (');
+  await expect(mapLegend).toContainText('Missed (');
+  await expect(mapLegend).toContainText('Blocked (');
 
   // Selecting a leaderboard row updates the player card.
   const leaderboard = page.getByRole('table', { name: 'League-wide skater leaderboard' });

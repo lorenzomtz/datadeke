@@ -24,7 +24,7 @@ import {
   formatSignedNumber,
 } from '../lib/numberFormat';
 import { formatSyncedDate } from '../lib/teamDirectory';
-import { ChartTooltip, type ChartTooltipItem } from './ui';
+import { ChartTooltip, ProvenanceBadge, type ChartTooltipItem } from './ui';
 
 const TOOLTIP_WIDTH = 228;
 const TOOLTIP_ESTIMATED_HEIGHT = 218;
@@ -83,10 +83,11 @@ function describePoint(point: FinishingScatterPoint): string {
   )}, finishing/60 ${formatSignedNumber(
     point.y,
     2,
-  )}, total G−xG ${formatSignedNumber(
-    point.goalsMinusXg ?? 0,
-    2,
-  )}, total xG ${formatDecimal(point.totalXg, 2)}.`;
+  )}, total G−xG ${
+    point.goalsMinusXg === null
+      ? '—'
+      : formatSignedNumber(point.goalsMinusXg, 2)
+  }, total xG ${formatDecimal(point.totalXg, 2)}.`;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -212,6 +213,8 @@ export default function FinishingScatterChart({
           x: 'x',
           y: 'y',
           r: 'totalXg',
+          symbol: (point: FinishingScatterPoint) =>
+            point.positionGroup === 'defense' ? 'square' : 'circle',
           fill: (point) =>
             point.positionGroup === 'defense'
               ? 'var(--dd-position-defense)'
@@ -329,9 +332,12 @@ export default function FinishingScatterChart({
       return;
     }
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
-      if (activeIndex >= 0) {
+      const index = activeIndex >= 0 ? activeIndex : 0;
+      const nextPoint = keyboardPoints[index];
+      if (nextPoint) {
         event.preventDefault();
-        onSelectPlayer(keyboardPoints[activeIndex].playerId);
+        setHoveredPlayerId(nextPoint.playerId);
+        onSelectPlayer(nextPoint.playerId);
       }
       return;
     }
@@ -349,7 +355,7 @@ export default function FinishingScatterChart({
     ) {
       const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
       if (activeIndex < 0) {
-        nextIndex = 0;
+        nextIndex = forward ? 0 : lastIndex;
       } else {
         nextIndex = (activeIndex + (forward ? 1 : -1) + keyboardPoints.length) %
           keyboardPoints.length;
@@ -397,8 +403,13 @@ export default function FinishingScatterChart({
           }}
           onFocus={() => {
             if (hoveredPlayerId === null) {
+              const selectedInPoints =
+                selectedPlayerId !== null &&
+                data.points.some((point) => point.playerId === selectedPlayerId)
+                  ? selectedPlayerId
+                  : null;
               setHoveredPlayerId(
-                selectedPlayerId ??
+                selectedInPoints ??
                   data.labelPlayerIds[0] ??
                   data.points[0]?.playerId ??
                   null,
@@ -471,14 +482,14 @@ export default function FinishingScatterChart({
               className="finishing-scatter__legend-dot finishing-scatter__legend-dot--forward"
               aria-hidden="true"
             />
-            Forwards
+            Forwards (circle)
           </span>
           <span className="finishing-scatter__legend-item">
             <span
               className="finishing-scatter__legend-dot finishing-scatter__legend-dot--defense"
               aria-hidden="true"
             />
-            Defense
+            Defense (square)
           </span>
           <span className="finishing-scatter__legend-item">
             <span className="finishing-scatter__legend-bubbles" aria-hidden="true">
@@ -493,9 +504,12 @@ export default function FinishingScatterChart({
           Arrow keys cycle skaters.
         </p>
         <p className="dd-provenance-note finishing-scatter__source">
-          Derived by DataDeke from active-model skater xG and official games,
-          goals, and time on ice · {metadata.attribution.text} · model{' '}
-          {metadata.modelVersion} · synced {formatSyncedDate(metadata.syncedAt)}.
+          <ProvenanceBadge provenance="derived" variant="text" />
+          <span>
+            Derived by DataDeke from active-model skater xG and official games,
+            goals, and time on ice · model {metadata.modelVersion} · synced{' '}
+            {formatSyncedDate(metadata.syncedAt)}.
+          </span>
         </p>
       </figcaption>
     </figure>

@@ -9,7 +9,7 @@ Use these primitives instead of re-implementing page-specific controls, cards, b
 
 ## Tokens
 
-Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate brand or UI colours; the documented data-mark exceptions are the dedicated sequential `--dd-heat-*` ramp for shot-density heatmaps (yellow → orange → red), the `--dd-perspective-for` / `--dd-perspective-against` accents (orange For / blue Against) for perspective-aware Shot Lab chart bars, pips, legends, and list bars, and the `--dd-position-forward` / `--dd-position-defense` accents (orange Fwd / blue Def) for the Players finishing scatter. These data-mark accents must not be used for UI chrome or brand elements.
+Glacier is the locked DataDeke UI and brand palette. Do not introduce alternate brand or UI colours; the documented data-mark exceptions are the dedicated sequential `--dd-heat-*` ramp for shot-density heatmaps (yellow → orange → red), the `--dd-perspective-for` / `--dd-perspective-against` accents (orange For / blue Against) for perspective-aware Shot Lab chart bars, pips, legends, and list bars, and the `--dd-position-forward` / `--dd-position-defense` accents (orange Fwd / blue Def) for the Players finishing scatter. These data-mark accents must not be used for UI chrome or brand elements. The Players Player card hero may additionally use canonical NHL team identity colours (`team.colors.primary`/`secondary` from the league snapshot) for its decorative gradient and watermark; those values are data-driven identity accents only and are never used for controls, status, or other Page chrome.
 
 | Group | Tokens | Notes |
 | --- | --- | --- |

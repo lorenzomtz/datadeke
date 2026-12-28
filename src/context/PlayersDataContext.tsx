@@ -12,14 +12,17 @@ import {
   createEmptySkaterOfficialStats,
   parseSkaterOfficialStats,
   type SkaterOfficialStats,
+  type SkaterScope,
 } from '../lib/skaterDataset';
-import { useTeamContext } from './TeamContext';
+import { useTeamContext, useTeamScopedState } from './TeamContext';
 
 const OFFICIAL_STATS_BATCH_SIZE = 24;
 
 interface PlayersDataContextValue {
   officialStatsByPlayer: ReadonlyMap<number, SkaterOfficialStats>;
   requestOfficialStats: (playerIds: readonly number[]) => void;
+  scope: SkaterScope;
+  setScope: (scope: SkaterScope) => void;
 }
 
 const PlayersDataContext = createContext<PlayersDataContextValue | null>(null);
@@ -31,6 +34,7 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
   const [officialStatsByPlayer, setOfficialStatsByPlayer] = useState<
     Map<number, SkaterOfficialStats>
   >(new Map());
+  const [scope, setScope] = useTeamScopedState<SkaterScope>('selected');
   const requestedRef = useRef<Set<number>>(new Set());
   const queueRef = useRef<number[]>([]);
   const runningRef = useRef(false);
@@ -57,20 +61,25 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
         const chunk = queueRef.current.splice(0, OFFICIAL_STATS_BATCH_SIZE);
         const results = await Promise.all(
           chunk.map(async (playerId) => {
-            try {
-              const payload = await loadPlayerPayloadRef.current(
-                playerId,
-                controllerRef.current.signal,
-              );
-              return [
-                playerId,
-                payload
-                  ? parseSkaterOfficialStats(payload.player.seasonStats)
-                  : createEmptySkaterOfficialStats(),
-              ] as const;
-            } catch {
-              return [playerId, createEmptySkaterOfficialStats()] as const;
+            for (let attempt = 0; attempt < 2; attempt += 1) {
+              try {
+                const payload = await loadPlayerPayloadRef.current(
+                  playerId,
+                  controllerRef.current.signal,
+                );
+                return [
+                  playerId,
+                  payload
+                    ? parseSkaterOfficialStats(payload.player.seasonStats)
+                    : createEmptySkaterOfficialStats(),
+                ] as const;
+              } catch {
+                if (attempt === 1) {
+                  break;
+                }
+              }
             }
+            return [playerId, createEmptySkaterOfficialStats()] as const;
           }),
         );
         if (!mountedRef.current) {
@@ -113,8 +122,8 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<PlayersDataContextValue>(
-    () => ({ officialStatsByPlayer, requestOfficialStats }),
-    [officialStatsByPlayer, requestOfficialStats],
+    () => ({ officialStatsByPlayer, requestOfficialStats, scope, setScope }),
+    [officialStatsByPlayer, requestOfficialStats, scope, setScope],
   );
 
   return (

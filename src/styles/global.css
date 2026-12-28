@@ -3335,6 +3335,10 @@ ul {
    Players workspace
    -------------------------------------------------------------------------- */
 
+.players-workspace__credit {
+  margin: 0 0 var(--dd-space-3);
+}
+
 .players-workspace {
   display: flex;
   flex-direction: column;
@@ -3491,10 +3495,12 @@ ul {
 
 .finishing-scatter__legend-dot--forward {
   background: var(--dd-position-forward);
+  border-radius: var(--dd-radius-pill);
 }
 
 .finishing-scatter__legend-dot--defense {
   background: var(--dd-position-defense);
+  border-radius: var(--dd-radius-xs);
 }
 
 .finishing-scatter__legend-bubbles {
@@ -3839,24 +3845,16 @@ ul {
 }
 
 .player-card__tag {
-  display: inline-flex;
   align-items: baseline;
   gap: var(--dd-space-1);
-  padding: var(--dd-space-1) var(--dd-space-2);
-  border: 1px solid var(--dd-line);
-  border-radius: var(--dd-radius-pill);
-  background: var(--dd-surface);
 }
 
-.player-card__tag dt {
+.player-card__tag-label {
   color: var(--dd-muted);
-  font-size: var(--dd-text-xs);
   font-weight: 500;
-  line-height: 1.3;
 }
 
-.player-card__tag dd {
-  margin: 0;
+.player-card__tag-value {
   color: var(--dd-ink);
   font-family: var(--dd-font-mono);
   font-size: var(--dd-text-sm);
@@ -3865,11 +3863,12 @@ ul {
   font-variant-numeric: tabular-nums;
 }
 
-.player-card__stats {
+.player-card__stats-card {
   padding: var(--dd-space-3);
-  border: 1px solid var(--dd-line);
-  border-radius: var(--dd-radius-md);
-  background: var(--dd-surface);
+}
+
+.player-card__stats {
+  margin: 0;
 }
 
 .player-card__source {
@@ -3886,9 +3885,6 @@ ul {
   gap: var(--dd-space-3);
   min-width: 0;
   padding: var(--dd-space-3);
-  border: 1px solid var(--dd-line);
-  border-radius: var(--dd-radius-md);
-  background: var(--dd-surface);
 }
 
 .player-card__map-title {
@@ -3915,6 +3911,24 @@ ul {
   border: 1px solid var(--dd-line);
   border-radius: var(--dd-radius-sm);
   background: var(--dd-surface-muted);
+}
+
+.player-card__map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2) var(--dd-space-3);
+  color: var(--dd-slate);
+  font-size: var(--dd-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.player-card__map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+  white-space: nowrap;
 }
 
 .player-card__map-caption {

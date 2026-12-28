@@ -69,17 +69,17 @@ export function buildFinishingScatter(
       totalXg: Math.max(0, row.xg ?? 0),
     }),
   );
-  const filtered =
-    position === 'all'
-      ? eligible
-      : eligible.filter((point) => point.positionGroup === position);
   const positionCounts: Record<SkaterPositionGroup, number> = {
     forward: 0,
     defense: 0,
   };
-  for (const point of filtered) {
+  for (const point of eligible) {
     positionCounts[point.positionGroup] += 1;
   }
+  const filtered =
+    position === 'all'
+      ? eligible
+      : eligible.filter((point) => point.positionGroup === position);
   const labelPlayerIds = [...filtered]
     .sort(compareLabels)
     .slice(0, SCATTER_TOP_LABEL_LIMIT)

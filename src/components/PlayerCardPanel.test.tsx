@@ -383,7 +383,7 @@ describe('PlayerCardPanel', () => {
     expect(statValue(stats, 'xG/60')).toBe('3.00');
     expect(statValue(stats, 'Shooting %')).toBe('20.0%');
     expect(statValue(stats, 'Finishing / 60')).toBe('−0.60');
-    expect(statValue(stats, 'Attempts')).toBe('100');
+    expect(statValue(stats, 'Attempts')).toBe('3');
     expect(
       screen.getByText(/combine official NHL games, goals, assists, points, shots, and TOI/i),
     ).toBeTruthy();

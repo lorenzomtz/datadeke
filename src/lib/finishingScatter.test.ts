@@ -71,10 +71,11 @@ describe('buildFinishingScatter', () => {
 
     const forwards = buildFinishingScatter(data, { position: 'forward' });
     expect(forwards.points.map((point) => point.playerId)).toEqual([1]);
-    expect(forwards.positionCounts).toEqual({ forward: 1, defense: 0 });
+    expect(forwards.positionCounts).toEqual({ forward: 1, defense: 1 });
 
     const defense = buildFinishingScatter(data, { position: 'defense' });
     expect(defense.points.map((point) => point.playerId)).toEqual([2]);
+    expect(defense.positionCounts).toEqual({ forward: 1, defense: 1 });
   });
 
   it('labels the top five by absolute finishing/60 plus the selected player', () => {

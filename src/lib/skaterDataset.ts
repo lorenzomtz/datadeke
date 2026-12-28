@@ -97,7 +97,7 @@ export interface SkaterDatasetOptions {
   minGamesPlayed?: number;
 }
 
-function normalizeAbbrev(value: unknown): string {
+export function normalizeSkaterTeamAbbrev(value: unknown): string {
   return typeof value === 'string' ? value.trim().toUpperCase() : '';
 }
 
@@ -157,7 +157,7 @@ function buildRow(
   return {
     playerId: player.playerId,
     name: player.name,
-    teamAbbrev: normalizeAbbrev(player.teamAbbrev) || 'UNK',
+    teamAbbrev: normalizeSkaterTeamAbbrev(player.teamAbbrev) || 'UNK',
     sweaterNumber: player.sweaterNumber,
     positionCode: player.positionCode,
     positionGroup: player.positionGroup === 'defense' ? 'defense' : 'forward',
@@ -259,7 +259,7 @@ export function buildSkaterDataset(
     }
   }
 
-  const selectedTeam = normalizeAbbrev(options.selectedTeamAbbrev);
+  const selectedTeam = normalizeSkaterTeamAbbrev(options.selectedTeamAbbrev);
   const allLeague = options.scope === 'all';
   const minGamesPlayed = allLeague
     ? options.minGamesPlayed ?? ALL_LEAGUE_MIN_GAMES_PLAYED
@@ -273,7 +273,7 @@ export function buildSkaterDataset(
     if (player.positionGroup === 'goalie') {
       continue;
     }
-    const teamAbbrev = normalizeAbbrev(player.teamAbbrev);
+    const teamAbbrev = normalizeSkaterTeamAbbrev(player.teamAbbrev);
     if (!allLeague && teamAbbrev !== selectedTeam) {
       continue;
     }

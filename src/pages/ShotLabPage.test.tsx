@@ -599,6 +599,54 @@ describe('ShotLabPage', () => {
     expect(valuesFor(resetChart)).toEqual(['1.00', '0.30', '0.20', '0.10']);
   });
 
+  it('renders top shooters for the filtered active-model shots and switches opponent context', async () => {
+    renderShotLab();
+    await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
+
+    const panel = () => screen.getByRole('region', { name: 'Top shooters' });
+    expect(within(panel()).getByText('For · ANA')).toBeTruthy();
+    const list = () =>
+      within(panel()).getByRole('list', { name: 'Top shooters by expected goals' });
+    const initialRows = within(list()).getAllByRole('listitem');
+    expect(initialRows).toHaveLength(5);
+    expect(initialRows[0].textContent).toContain('Alex Shooter');
+    expect(initialRows[0].textContent).toContain('ANA · C');
+    expect(initialRows[0].textContent).toContain('2 attempts');
+    expect(initialRows[0].textContent).toContain('1 goal');
+    expect(initialRows[0].textContent).toContain('0.70 xG');
+    expect(initialRows[1].textContent).toContain('Second Shooter');
+    expect(initialRows[1].textContent).toContain('0.20 xG');
+    expect(initialRows[2].textContent).toContain('Third Shooter');
+    expect(initialRows[2].textContent).toContain('0.10 xG');
+    expect(initialRows[3].textContent).toContain('Depth Shooter 1');
+    expect(initialRows[4].textContent).toContain('Depth Shooter 10');
+    expect(initialRows[0].querySelector('.top-shooter__bar-fill')?.getAttribute('style')).toContain(
+      'width: 100%',
+    );
+
+    const perspective = screen.getByRole('group', { name: 'Perspective' });
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));
+    expect(await screen.findByText('Against · OPP')).toBeTruthy();
+    const againstRows = within(list()).getAllByRole('listitem');
+    expect(againstRows[0].textContent).toContain('Connor Opponent');
+    expect(againstRows[0].textContent).toContain('EDM · C');
+    expect(againstRows[0].textContent).toContain('0.40 xG');
+    expect(againstRows[1].textContent).toContain('Vegas Shooter');
+    expect(againstRows[1].textContent).toContain('VGK · C');
+    expect(againstRows[1].textContent).toContain('0.20 xG');
+    expect(againstRows[0].querySelector('.top-shooter__bar-fill')?.className).toContain(
+      'top-shooter__bar-fill--against',
+    );
+
+    fireEvent.click(within(perspective).getByRole('radio', { name: 'For' }));
+    fireEvent.change(screen.getByLabelText('Situation'), { target: { value: 'powerPlay' } });
+    fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'ot' } });
+    expect(within(panel()).getByText('No shooters match these filters')).toBeTruthy();
+    expect(
+      within(panel()).queryByRole('list', { name: 'Top shooters by expected goals' }),
+    ).toBeNull();
+  });
+
   it('renders the interactive shot map for the filtered set and keeps it in sync with filters', async () => {
     renderShotLab();
     await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });

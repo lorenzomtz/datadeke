@@ -2725,6 +2725,7 @@ ul {
 .shot-lab__controls-card,
 .shot-lab__summary-panel,
 .shot-lab__period-panel,
+.shot-lab__top-shooters-panel,
 .shot-lab__shot-map-panel {
   display: flex;
   flex-direction: column;
@@ -2841,6 +2842,121 @@ ul {
 }
 
 .period-chart__source {
+  margin-top: 0;
+}
+
+.top-shooters__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-3);
+  min-width: 0;
+}
+
+.top-shooters__state {
+  max-width: 44rem;
+}
+
+.top-shooters__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-shooter + .top-shooter {
+  border-top: 1px solid var(--dd-line);
+}
+
+.top-shooter {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rank avatar identity value'
+    'rank avatar bar bar';
+  align-items: center;
+  gap: var(--dd-space-1) var(--dd-space-3);
+  min-width: 0;
+  padding: var(--dd-space-3) var(--dd-space-2);
+}
+
+.top-shooter__rank {
+  grid-area: rank;
+  min-width: 1.25rem;
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.top-shooter__avatar {
+  grid-area: avatar;
+}
+
+.top-shooter__identity {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--dd-space-1) / 2);
+  grid-area: identity;
+  min-width: 0;
+}
+
+.top-shooter__name {
+  overflow: hidden;
+  color: var(--dd-ink);
+  font-size: var(--dd-text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-shooter__meta {
+  color: var(--dd-muted);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.top-shooter__value {
+  grid-area: value;
+  color: var(--dd-ink);
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.top-shooter__bar {
+  display: block;
+  grid-area: bar;
+  height: var(--dd-space-2);
+  overflow: hidden;
+  border: 1px solid var(--dd-line);
+  border-radius: var(--dd-radius-pill);
+  background: var(--dd-surface);
+}
+
+.top-shooter__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--dd-radius-pill);
+}
+
+.top-shooter__bar-fill--for {
+  background: var(--dd-perspective-for);
+}
+
+.top-shooter__bar-fill--against {
+  background: var(--dd-perspective-against);
+}
+
+.top-shooters__source {
   margin-top: 0;
 }
 

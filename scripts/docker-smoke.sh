@@ -51,6 +51,14 @@ assert_status() {
   [ "$code" = "$expected" ] || fail "$label expected HTTP $expected, got $code"
 }
 
+assert_revalidates() {
+  local headers="$1" url="$2" label="$3" etag code
+  etag="$(header_value "$headers" "ETag" || true)"
+  [ -n "$etag" ] || fail "$label missing ETag for revalidation"
+  code="$(curl -sS -o /dev/null -w '%{http_code}' -H "If-None-Match: ${etag}" "$url")" || fail "$label conditional request failed"
+  [ "$code" = "304" ] || fail "$label expected 304 on revalidation, got $code"
+}
+
 BASE="http://127.0.0.1:${HOST_PORT}"
 
 echo "Starting $IMAGE on container port $CONTAINER_PORT (host port $HOST_PORT)..."
@@ -89,10 +97,7 @@ fetch "$BASE/" "$TMP_DIR/index"
 assert_header "$TMP_DIR/index.headers" "Content-Type" '^text/html' "/"
 assert_header "$TMP_DIR/index.headers" "Cache-Control" 'no-cache' "/"
 grep -Fq '<div id="root">' "$TMP_DIR/index.body" || fail "/ does not serve the SPA shell"
-INDEX_ETAG="$(header_value "$TMP_DIR/index.headers" "ETag" || true)"
-[ -n "$INDEX_ETAG" ] || fail "/ missing ETag for revalidation"
-code="$(curl -sS -o /dev/null -w '%{http_code}' -H "If-None-Match: ${INDEX_ETAG}" "$BASE/")" || fail "/ conditional request failed"
-[ "$code" = "304" ] || fail "/ expected 304 on revalidation, got $code"
+assert_revalidates "$TMP_DIR/index.headers" "$BASE/" "/"
 grep -Fq "content=\"${EXPECTED_SITE_URL}/\"" "$TMP_DIR/index.body" || fail "/ metadata og:url does not point at ${EXPECTED_SITE_URL}"
 grep -Fq "content=\"${EXPECTED_SITE_URL}/og-image.png\"" "$TMP_DIR/index.body" ||
   fail "/ metadata og:image does not point at ${EXPECTED_SITE_URL}"
@@ -125,10 +130,7 @@ fetch "$BASE/data/manifest.json" "$TMP_DIR/manifest" --compressed
 assert_header "$TMP_DIR/manifest.headers" "Content-Type" '^application/json' "/data/manifest.json"
 assert_header "$TMP_DIR/manifest.headers" "Cache-Control" 'no-cache' "/data/manifest.json"
 assert_header "$TMP_DIR/manifest.headers" "Content-Encoding" '^gzip$' "/data/manifest.json"
-MANIFEST_ETAG="$(header_value "$TMP_DIR/manifest.headers" "ETag" || true)"
-[ -n "$MANIFEST_ETAG" ] || fail "/data/manifest.json missing ETag for revalidation"
-code="$(curl -sS -o /dev/null -w '%{http_code}' -H "If-None-Match: ${MANIFEST_ETAG}" "$BASE/data/manifest.json")" || fail "/data/manifest.json conditional request failed"
-[ "$code" = "304" ] || fail "/data/manifest.json expected 304 on revalidation, got $code"
+assert_revalidates "$TMP_DIR/manifest.headers" "$BASE/data/manifest.json" "/data/manifest.json"
 assert_status "$BASE/data/league.json" 200 "/data/league.json"
 
 # Brand assets and web manifest MIME types
@@ -141,7 +143,13 @@ assert_header "$TMP_DIR/webmanifest.headers" "Content-Type" '^application/manife
 assert_header "$TMP_DIR/webmanifest.headers" "Cache-Control" 'no-cache' "/site.webmanifest"
 fetch "$BASE/design-system.html" "$TMP_DIR/design"
 assert_header "$TMP_DIR/design.headers" "Cache-Control" 'no-cache' "/design-system.html"
+assert_status "$BASE/not-a-route" 404 "unknown path"
 assert_status "$BASE/assets/missing-file.js" 404 "missing hashed asset"
+curl -sS -D "$TMP_DIR/missing.headers" -o /dev/null "$BASE/assets/missing-file.js"
+missing_cache="$(header_value "$TMP_DIR/missing.headers" "Cache-Control" || true)"
+if printf '%s' "$missing_cache" | grep -Eiq 'immutable'; then
+  fail "missing hashed asset must not be immutable-cached (got '$missing_cache')"
+fi
 
 # Image contract: non-root, configurable port, static-only contents
 uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
@@ -151,9 +159,18 @@ uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
 exposed="$(docker inspect --format '{{json .Config.ExposedPorts}}' "$IMAGE")"
 printf '%s' "$exposed" | grep -Fq '"8080/tcp"' || fail "image does not expose port 8080 (got $exposed)"
 
-docker run --rm --entrypoint sh "$IMAGE" -c \
-  'test ! -e /app && test ! -e /usr/src/app && test ! -e /usr/share/nginx/html/node_modules && test ! -e /usr/share/nginx/html/.env' ||
-  fail "image contains source, dependencies, or env files"
+docker run --rm --entrypoint sh "$IMAGE" -c '
+  set -eu
+  test ! -e /app
+  test ! -e /usr/src/app
+  test ! -e /usr/share/nginx/html/src
+  test ! -e /usr/share/nginx/html/docs
+  test ! -e /usr/share/nginx/html/node_modules
+  test ! -e /usr/share/nginx/html/package.json
+  if find /usr/share/nginx/html -type f \( -name ".env*" -o -name "*.key" -o -name "*.pem" -o -name "*.ts" -o -name "*.tsx" -o -name "*.test.*" -o -name "*.md" \) | grep -q .; then
+    exit 1
+  fi
+' || fail "image contains source, tests, dependencies, caches, or secret files"
 docker run --rm --entrypoint sh "$IMAGE" -c \
   'test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html/design-system.html && test -f /usr/share/nginx/html/data/manifest.json' ||
   fail "image is missing static build output"

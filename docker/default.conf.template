@@ -1,8 +1,9 @@
 # Rendered to /etc/nginx/conf.d/default.conf by 20-envsubst-on-templates.sh.
 # Only ${PORT} is substituted; nginx variables such as $uri are preserved.
 
-# Content-hashed Vite outputs are immutable; HTML, manifests, brand assets, and
-# the data snapshot revalidate so a rebuilt deploy is never served stale.
+# Successful content-hashed Vite outputs are immutable; HTML, manifests, brand
+# assets, and the data snapshot revalidate so a rebuilt deploy is never stale.
+# Error responses (such as a missing asset 404) do not receive these headers.
 map $uri $cache_control {
     ~^/assets/ "public, max-age=31536000, immutable";
     default "no-cache";
@@ -32,13 +33,14 @@ server {
         text/css
         text/plain;
 
-    add_header Cache-Control $cache_control always;
-    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control $cache_control;
+    add_header X-Content-Type-Options "nosniff";
 
     location = /healthz {
         access_log off;
         default_type text/plain;
         add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
         return 200 "ok\n";
     }
 
@@ -51,6 +53,6 @@ server {
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ =404;
     }
 }

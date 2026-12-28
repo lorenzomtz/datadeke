@@ -225,7 +225,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 
 ```text
 .
-├── .dockerignore                     # keeps source, tests, caches, docs, env, and keys out of image builds
+├── .dockerignore                     # keeps tests, caches, docs, env, and keys out of the image build context
 ├── .github/
 │   ├── pull_request_template.md      # issue-linked PR body (Summary, Evidence, Merge Danger)
 │   ├── scripts/issue-resolution.mjs  # comment on linked issues after merge (+ test)

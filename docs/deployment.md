@@ -35,9 +35,11 @@ docker build \
   scheme and must not include a trailing path.
 - `VITE_SITE_URL` is baked into `index.html` at build time. Changing it requires rebuilding the image;
   passing it at `docker run` has no effect.
-- Equal `node:22.22.2` and pnpm `12.18.0` versions with `pnpm-lock.yaml` make the build reproducible.
-  Base images support both `linux/amd64` and `linux/arm64`; use `--platform` or buildx when targeting a
-  specific homelab architecture.
+- Pinned Node.js `22.22.2` and pnpm `12.18.0` versions plus `pnpm-lock.yaml` make the build repeatable from
+  the existing lockfile. Base images use version tags (`node:22.22.2-bookworm-slim`,
+  `nginxinc/nginx-unprivileged:1.27-alpine`) rather than digest pins. Base images support both
+  `linux/amd64` and `linux/arm64`; use `--platform` or buildx when targeting a specific homelab
+  architecture.
 - No manual steps or local files are required; the existing lockfile and committed `public/data/` snapshot
   are used.
 
@@ -78,8 +80,8 @@ build arguments or baked into the image.
 The container serves:
 
 - `/` and `/design-system.html` — the SPA and design-system preview documents; hash routes such as
-  `#/overview`, `#/shot-lab`, `#/players`, `#/standings`, and `#/models` resolve in the browser. Unknown
-  non-asset paths fall back to `index.html`.
+  `#/overview`, `#/shot-lab`, `#/players`, `#/standings`, and `#/models` resolve in the browser with no
+  history-mode rewrite. Unknown paths return `404`.
 - `/assets/*` — content-hashed Vite JavaScript, CSS, and local font assets.
 - `/data/*` — the delivered split-JSON league snapshot (`manifest.json`, `league.json`, teams, players,
   providers).
@@ -88,12 +90,9 @@ The container serves:
 
 ### Healthcheck
 
-The image defines:
-
-```dockerfile
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/healthz"
-```
+The image defines a Docker `HEALTHCHECK` (see [`Dockerfile`](../Dockerfile)) with a 30-second interval,
+3-second timeout, 5-second start period, and 3 retries that requests `http://127.0.0.1:${PORT}/healthz`
+with `wget`.
 
 `/healthz` is also suitable as a homelab HTTP probe (`GET /healthz` on the configured container port,
 expect `200`). Inspect the container health while it runs:
@@ -106,7 +105,7 @@ docker inspect --format '{{json .State.Health}}' datadeke
 
 | Path | `Cache-Control` | Notes |
 | --- | --- | --- |
-| `/assets/*` | `public, max-age=31536000, immutable` | Content-hashed filenames; safe to cache indefinitely. |
+| `/assets/*` | `public, max-age=31536000, immutable` | Existing content-hashed files; safe to cache indefinitely. Missing assets return `404` without the immutable header. |
 | `/`, `/index.html`, `/design-system.html`, `/site.webmanifest`, `/favicon.svg`, `/og-image.png` | `no-cache` | Revalidated with ETag/Last-Modified so rebuilt deploys do not serve stale metadata. |
 | `/data/*` | `no-cache` | Revalidated with ETag/Last-Modified so a new snapshot is not served stale. |
 | `/healthz` | `no-store` | Not cached; access logging disabled. |
@@ -154,7 +153,7 @@ definition, reverse proxy/ingress for the custom domain, DNS, and TLS.
 | Port | Container listens on `8080` by default; override with `PORT` (for example `8080` internally and publish only to the reverse proxy). |
 | Config / env | Build-time `VITE_SITE_URL=https://<custom-domain>` only; runtime `PORT` optional. No runtime secrets or provider keys. |
 | Healthcheck | Container `HEALTHCHECK` or external HTTP probe `GET /healthz` on the configured port; expect HTTP `200`. |
-| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, and `/healthz`. Serve at origin root as built. |
+| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, and `/healthz`. Serve at origin root as built; subpath hosting would require a separate Vite base-path build argument and proxy rewrite. |
 | TLS / compression | Terminate TLS at the reverse proxy; optional Brotli can be enabled there. The container already serves gzip. |
 | Data refresh | Snapshot is baked at build time; `pnpm data` runs outside image builds with network and optional provider keys, followed by an image rebuild/redeploy. Optional read-only mount at `/usr/share/nginx/html/data` supports separate refresh. |
 | Architecture | Multi-arch base images; build for the homelab platform (`linux/amd64` or `linux/arm64`) with buildx/`--platform`. |

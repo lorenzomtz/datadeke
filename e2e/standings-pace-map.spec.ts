@@ -34,7 +34,7 @@ test('Standings pace map renders all 32 teams with legend, snapshot date, notes,
   await expect(legend).toContainText('West (blue)');
   await expect(legend).toContainText('Bubble size = points');
   await expect(legend).toContainText('Dashed rules = league averages');
-  await expect(page.getByText(/Official NHL standings snapshot · 2026-12-24/)).toBeVisible();
+  await expect(page.getByText(/Official NHL standings snapshot · 2026-12-24/).first()).toBeVisible();
 
   // Hover the top-ranked Edmonton bubble.
   const edmonton = page.locator('.pace-map__dot circle').first();

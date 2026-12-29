@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import ConferenceStandingsTables from '../components/ConferenceStandingsTables';
+import LeagueInsightsRail from '../components/LeagueInsightsRail';
 import PaceMapPanel from '../components/PaceMapPanel';
 import PageScaffold from '../components/PageScaffold';
 import { Button, Chip, StatePanel } from '../components/ui';
@@ -61,6 +62,7 @@ export default function StandingsPage() {
         <div className="standings-page__workspace">
           <div className="standings-page__top">
             <PaceMapPanel league={league} />
+            <LeagueInsightsRail standings={standings} />
           </div>
           <ConferenceStandingsTables standings={standings} />
         </div>

@@ -44,6 +44,7 @@ export interface ConferenceStandings {
 export interface StandingsTable {
   conferences: ConferenceStandings[];
   teams: StandingsTeam[];
+  snapshotDate: string;
 }
 
 export type StreakResult = 'W' | 'L' | 'OT';
@@ -269,5 +270,6 @@ export function buildStandings(league: LeagueIndex): StandingsTable {
       const seeded = seedsByAbbrev.get(team.teamAbbrev);
       return seeded ?? team;
     }),
+    snapshotDate: league.snapshotDate,
   };
 }

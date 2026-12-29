@@ -115,10 +115,14 @@ the production image with a non-production test origin (`VITE_SITE_URL=https://d
 `scripts/docker-smoke.sh` against the container's HTTP contract.
 
 After CI succeeds on `main`, [`.github/workflows/release.yml`](.github/workflows/release.yml) builds,
-smoke-tests, and publishes an immutable GHCR production image, then dispatches the deploy to `homelab-infra`.
-PRs and non-`main` pushes never publish or dispatch. See
+smoke-tests, and publishes an immutable GHCR production image, then dispatches the deploy to `homelab-infra`,
+which pulls the image into CT 112, verifies `/healthz` and `/release.json`, and commits the Compose pin back
+to `homelab-infra`. PRs and non-`main` pushes never publish or dispatch. Cross-repo setup requires the
+`HOMELAB_INFRA_DISPATCH_TOKEN` secret (fine-grained PAT scoped only to `homelab-infra`; rotate before expiry)
+and a public-read `ghcr.io/lorenzomtz/datadeke` package. See
 [Docker Deployment](docs/deployment.md#release-images-and-ghcr) for the image tag contract, required GHCR
-package visibility and dispatch secret, release serialization, and manual fallback.
+package visibility and dispatch secret, release serialization, host deploy prerequisites, rotation
+reminders, and manual fallback.
 
 To run the browser smoke checks on their own, install Chromium once and run the suite:
 

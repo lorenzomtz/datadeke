@@ -148,17 +148,21 @@ export function buildTeamDirectory(
       : [],
   );
 
-  const teamOptions: TeamOption[] = league.teams.map((team) => {
+  const teamOptions: TeamOption[] = [];
+  for (const team of league.teams) {
     const standings = standingsByAbbrev.get(team.abbrev);
     if (!standings) {
+      if (league.standings.length === 0) {
+        continue;
+      }
       throw new Error(`Standings row is missing for team ${team.abbrev}.`);
     }
-    return {
+    teamOptions.push({
       team,
       standings,
       xgShare: computeXgShare(providerRecordsByAbbrev.get(team.abbrev)),
-    };
-  });
+    });
+  }
 
   const groupMap = new Map<string, TeamGroup>();
   for (const entry of teamOptions) {

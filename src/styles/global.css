@@ -2702,8 +2702,214 @@ ul {
   line-height: 1.55;
 }
 
-.placeholder-state {
-  max-width: 44rem;
+/* --------------------------------------------------------------------------
+   Standings Page and pace map
+   -------------------------------------------------------------------------- */
+
+.standings-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2) var(--dd-space-3);
+  margin: 0 0 var(--dd-space-4);
+  min-width: 0;
+}
+
+.standings-page__note {
+  margin: 0;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.standings-page__workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.standings-page__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dd-space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.standings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.standings-panel__head {
+  margin-bottom: 0;
+}
+
+.pace-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-3);
+  min-width: 0;
+  margin: 0;
+}
+
+.pace-map__plot-frame {
+  position: relative;
+  min-width: 0;
+}
+
+.pace-map__plot {
+  min-width: 0;
+}
+
+.pace-map__plot svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.pace-map__interactive {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+
+.pace-map__interactive:focus-visible {
+  outline: var(--dd-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--dd-radius-sm);
+}
+
+.pace-map__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pace-map__hover-ring {
+  fill: none;
+  stroke: var(--dd-accent-deep);
+  stroke-width: 2px;
+}
+
+.pace-map__tooltip {
+  position: absolute;
+  z-index: 2;
+  width: 260px;
+  max-width: calc(100% - var(--dd-space-4));
+  pointer-events: none;
+}
+
+.pace-map__tooltip .dd-chart-tooltip {
+  min-width: 0;
+  max-width: none;
+}
+
+.pace-map__tooltip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-2);
+  min-width: 0;
+}
+
+.pace-map__caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-2);
+  min-width: 0;
+}
+
+.pace-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dd-space-2) var(--dd-space-4);
+  color: var(--dd-slate);
+  font-size: var(--dd-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.pace-map__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+}
+
+.pace-map__legend-dot {
+  flex: none;
+  width: var(--dd-space-3);
+  height: var(--dd-space-3);
+  border-radius: var(--dd-radius-pill);
+}
+
+.pace-map__legend-dot--east {
+  background: var(--dd-conference-east);
+}
+
+.pace-map__legend-dot--west {
+  background: var(--dd-conference-west);
+}
+
+.pace-map__legend-dot--non-seeded {
+  background: var(--dd-muted);
+  opacity: 0.36;
+}
+
+.pace-map__legend-bubbles {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-1);
+}
+
+.pace-map__legend-bubble {
+  display: inline-block;
+  border: 1px solid var(--dd-line);
+  border-radius: var(--dd-radius-pill);
+  background: var(--dd-surface-muted);
+}
+
+.pace-map__legend-bubble--sm {
+  width: var(--dd-space-2);
+  height: var(--dd-space-2);
+}
+
+.pace-map__legend-bubble--lg {
+  width: var(--dd-space-4);
+  height: var(--dd-space-4);
+}
+
+.pace-map__legend-rule {
+  flex: none;
+  width: calc(var(--dd-space-4) + var(--dd-space-1));
+  border-top: 2px dashed var(--dd-muted);
+}
+
+.pace-map__instructions,
+.pace-map__source {
+  margin: 0;
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pace-map__table-team {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-2);
+  font-weight: 600;
+}
+
+.pace-map__table-team .dd-team-logo--sm {
+  width: 22px;
+  height: 22px;
 }
 
 /* --------------------------------------------------------------------------

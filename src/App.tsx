@@ -6,9 +6,9 @@ import type { PageKey } from './lib/pageMeta';
 import { resolveHashRoute } from './lib/router';
 import OverviewPage from './pages/OverviewPage';
 import ModelHubPage from './pages/ModelHubPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import PlayersPage from './pages/PlayersPage';
 import ShotLabPage from './pages/ShotLabPage';
+import StandingsPage from './pages/StandingsPage';
 
 function AppRoutes() {
   const [page, setPage] = useState<PageKey>(() => resolveHashRoute(window.location.hash).page);
@@ -40,10 +40,10 @@ function AppRoutes() {
         <ShotLabPage />
       ) : page === 'players' ? (
         <PlayersPage />
-      ) : page === 'modelHub' ? (
-        <ModelHubPage />
+      ) : page === 'standings' ? (
+        <StandingsPage />
       ) : (
-        <PlaceholderPage page={page} />
+        <ModelHubPage />
       )}
     </AppShell>
   );

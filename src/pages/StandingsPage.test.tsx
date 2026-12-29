@@ -113,8 +113,8 @@ describe('Standings Page', () => {
     expect(legend.textContent).toContain('seeded playoff team');
 
     expect(
-      screen.getByText(/Official NHL standings snapshot · 2026-12-24/i),
-    ).toBeTruthy();
+      screen.getAllByText(/Official NHL standings snapshot · 2026-12-24/i).length,
+    ).toBeGreaterThan(0);
 
     const table = screen.getByRole('table', { name: 'League pace map data' });
     expect(table.querySelectorAll('tbody tr')).toHaveLength(32);
@@ -207,6 +207,89 @@ describe('Standings Page', () => {
     const lightning = eastRows.find((row) => row.textContent?.includes('TBL'));
     expect(lightning?.textContent).toContain('OT1');
     expect(lightning?.querySelector('.dd-badge--warning')).not.toBeNull();
+  });
+
+  it('renders the league insights rail with computed leaders, cut lines for both conferences, and format footnote', async () => {
+    const source: LeagueDataSource = {
+      loadLeague: vi.fn(async () => baseLeague),
+      loadProvider: vi.fn(async (meta) => snapshotFor(meta)),
+    };
+    renderStandings(source);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'League insights' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Best offense' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Stingiest defense' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Top record' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Playoff cut line' }),
+    ).toBeTruthy();
+
+    const rail = screen.getByRole('region', { name: 'League insights' });
+    expect(rail.textContent).toContain('NJD');
+    expect(rail.textContent).toContain('New Jersey Devils');
+    expect(rail.textContent).toContain('4.00');
+    expect(rail.textContent).toContain('152 goals in 38 games');
+    expect(rail.textContent).toContain('CAR');
+    expect(rail.textContent).toContain('Carolina Hurricanes');
+    expect(rail.textContent).toContain('2.14');
+    expect(rail.textContent).toContain('77 goals allowed in 36 games');
+    expect(rail.textContent).toContain('EDM');
+    expect(rail.textContent).toContain('Edmonton Oilers');
+    expect(rail.textContent).toContain('58');
+    expect(rail.textContent).toContain('74.4% points percentage');
+
+    expect(rail.textContent).toContain(
+      'NYI holds the final place by 2 points over NYR (43 to 41 points).',
+    );
+    expect(rail.textContent).toContain(
+      'SJS occupies its division’s third seed with 41 points, while UTA has 45 points and is the top team outside.',
+    );
+    const cutLines = rail.querySelectorAll('.standings-cutline');
+    expect(cutLines).toHaveLength(2);
+    expect(cutLines[0]?.getAttribute('data-branch')).toBe('ahead');
+    expect(cutLines[1]?.getAttribute('data-branch')).toBe('behind');
+    expect(rail.textContent).toContain(
+      'top three teams in each division plus two wild cards per conference qualify',
+    );
+    expect(rail.textContent).toContain(
+      'simplified tiebreakers (wins, goal differential, goals for)',
+    );
+    expect(rail.textContent).toContain('Official NHL standings snapshot · 2026-12-24');
+    expect(rail.querySelectorAll('.standings-insight')).toHaveLength(4);
+  });
+
+  it('updates league insight wording when standings data changes', async () => {
+    const league: LeagueIndex = {
+      ...baseLeague,
+      standings: baseLeague.standings.map((row) =>
+        row.teamAbbrev === 'ANA'
+          ? {
+              ...row,
+              points: 70,
+              wins: 32,
+              goalsFor: 200,
+              goalsAgainst: 100,
+              goalDifferential: 100,
+              gamesPlayed: 40,
+            }
+          : row,
+      ),
+    };
+    const source: LeagueDataSource = {
+      loadLeague: vi.fn(async () => league),
+      loadProvider: vi.fn(async (meta) => snapshotFor(meta)),
+    };
+    renderStandings(source);
+    const rail = await screen.findByRole('region', { name: 'League insights' });
+    expect(rail.textContent).toContain('ANA');
+    expect(rail.textContent).toContain('Anaheim Ducks');
+    expect(rail.textContent).toContain('5.00');
+    expect(rail.textContent).toContain('70');
+    expect(rail.textContent).not.toContain('Edmonton Oilers');
   });
 
   it('shows the accessible team tooltip on keyboard inspection and clears it with Escape', async () => {

@@ -38,6 +38,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Build production image
-        run: docker build --build-arg VITE_SITE_URL=https://datadeke.example -t datadeke:ci .
+        run: docker build --build-arg VITE_SITE_URL=https://datadeke.example --build-arg BUILD_SHA="${GITHUB_SHA}" -t datadeke:ci .
       - name: Smoke test production image
-        run: scripts/docker-smoke.sh datadeke:ci https://datadeke.example
+        run: scripts/docker-smoke.sh datadeke:ci https://datadeke.example "${GITHUB_SHA}"

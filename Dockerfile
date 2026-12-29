@@ -16,9 +16,11 @@ COPY src ./src
 COPY public ./public
 
 ARG VITE_SITE_URL=http://localhost:5173
+ARG BUILD_SHA=unknown
 ENV VITE_SITE_URL=${VITE_SITE_URL}
 
 RUN pnpm build
+RUN node -e "require('fs').writeFileSync('/app/dist/release.json', JSON.stringify({ sha: process.argv[1] }) + '\n')" "${BUILD_SHA}"
 
 # Runtime stage: unprivileged nginx serving the static build only.
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime

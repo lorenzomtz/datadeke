@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Smoke test the DataDeke production image through its public HTTP contract.
-# Usage: scripts/docker-smoke.sh <image> [expected-site-url]
+# Usage: scripts/docker-smoke.sh <image> [expected-site-url] [expected-build-sha]
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="${1:-}"
 EXPECTED_SITE_URL="${2:-http://localhost:5173}"
+EXPECTED_BUILD_SHA="${3:-${EXPECTED_BUILD_SHA:-}}"
 
 if [ -z "$IMAGE" ]; then
   echo "usage: $0 <image> [expected-site-url]" >&2
@@ -125,6 +127,17 @@ fetch "$BASE$FONT_PATH" "$TMP_DIR/font"
 assert_header "$TMP_DIR/font.headers" "Content-Type" '^font/woff2' "$FONT_PATH"
 assert_header "$TMP_DIR/font.headers" "Cache-Control" 'immutable' "$FONT_PATH"
 
+# Release metadata revalidates and matches the expected build when provided
+if ! command -v node >/dev/null 2>&1; then
+  fail "node is required to validate /release.json"
+fi
+fetch "$BASE/release.json" "$TMP_DIR/release"
+assert_header "$TMP_DIR/release.headers" "Content-Type" '^application/json' "/release.json"
+assert_header "$TMP_DIR/release.headers" "Cache-Control" 'no-cache' "/release.json"
+assert_revalidates "$TMP_DIR/release.headers" "$BASE/release.json" "/release.json"
+node "$SCRIPT_DIR/check-release-json.mjs" "$TMP_DIR/release.body" "$EXPECTED_BUILD_SHA" ||
+  fail "/release.json is missing, malformed, or does not match expected sha '${EXPECTED_BUILD_SHA}'"
+
 # Data snapshot JSON revalidates and compresses
 fetch "$BASE/data/manifest.json" "$TMP_DIR/manifest" --compressed
 assert_header "$TMP_DIR/manifest.headers" "Content-Type" '^application/json' "/data/manifest.json"
@@ -172,7 +185,7 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
   fi
 ' || fail "image contains source, tests, dependencies, caches, or secret files"
 docker run --rm --entrypoint sh "$IMAGE" -c \
-  'test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html/design-system.html && test -f /usr/share/nginx/html/data/manifest.json' ||
+  'test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html/design-system.html && test -f /usr/share/nginx/html/data/manifest.json && test -f /usr/share/nginx/html/release.json' ||
   fail "image is missing static build output"
 
 echo "PASS: $IMAGE"

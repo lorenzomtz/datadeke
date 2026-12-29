@@ -132,6 +132,23 @@ describe('league insights', () => {
     );
   });
 
+  it('does not claim the tiebreaker when a tied division seed loses it to first out', () => {
+    const league = withOverrides({
+      ...TIED_EAST,
+      DET: { points: 45, wins: 18, goalDifferential: -5, goalsFor: 115, goalsAgainst: 120 },
+      CBJ: { points: 45, wins: 20, goalDifferential: -10, goalsFor: 110, goalsAgainst: 120 },
+    });
+    const east = buildLeagueInsights(buildStandings(league)).cutLines.find(
+      (line) => line.conferenceAbbrev === 'E',
+    )!;
+    expect(east.branch).toBe('tied');
+    expect(east.qualifiedTeam?.teamAbbrev).toBe('DET');
+    expect(east.firstOutTeam?.teamAbbrev).toBe('CBJ');
+    expect(east.text).toBe(
+      'DET and CBJ are level on 45 points; CBJ holds the tiebreaker, while DET occupies its division’s third seed.',
+    );
+  });
+
   it('explains division-seed edge cases when a qualified seed has fewer points than first out', () => {
     const east = buildLeagueInsights(
       buildStandings(withOverrides(BEHIND_EAST)),

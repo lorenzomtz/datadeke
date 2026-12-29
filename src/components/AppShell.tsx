@@ -106,7 +106,7 @@ export default function AppShell({ page, children }: AppShellProps) {
         </div>
       </aside>
 
-      <header className="mobile-header">
+      <div className="mobile-header">
         <div className="mobile-brand-row">
           <a className="brand-link" href={homeHash} aria-label={`${SITE_NAME} home`}>
             <Brand compact />
@@ -127,7 +127,7 @@ export default function AppShell({ page, children }: AppShellProps) {
             ))}
           </ul>
         </nav>
-      </header>
+      </div>
 
       <div className="shell-main">
         <header className="topbar">

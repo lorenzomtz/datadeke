@@ -166,7 +166,7 @@ test('Shot Lab resets filters when the selected team changes', async ({ page }) 
     '181 attempts',
   );
 
-  await page.getByRole('button', { name: /^Team: Anaheim Ducks/ }).click();
+  await page.getByRole('button', { name: /^Team Anaheim Ducks/ }).click();
   await page.getByRole('menuitemradio', { name: /^Edmonton Oilers/ }).click();
   await expect(
     page.getByRole('heading', { level: 2, name: 'Edmonton Oilers · For' }),
@@ -192,7 +192,7 @@ test('Shot Lab resets filters when the active model changes', async ({ page }) =
     '1,220 attempts',
   );
 
-  await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
+  await page.getByRole('button', { name: /^Model MoneyPuck/ }).click();
   await page.getByRole('menuitemradio', { name: /Puck Nightly/ }).click();
   await expect(page).toHaveURL(/\?team=ANA&model=pucknightly#\/shot-lab/);
   await expect(

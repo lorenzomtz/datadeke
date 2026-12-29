@@ -693,7 +693,7 @@ test('Shot map resets on team and model changes and never mixes model data', asy
     rink.locator('.shot-map__markers .shot-map__marker'),
   ).toHaveCount(1624);
 
-  await page.getByRole('button', { name: /^Team: Anaheim Ducks/ }).click();
+  await page.getByRole('button', { name: /^Team Anaheim Ducks/ }).click();
   await page.getByRole('menuitemradio', { name: /^Edmonton Oilers/ }).click();
   const edmonton = rinkFor(page, 'Edmonton Oilers');
   await expect(edmonton).toBeVisible();
@@ -717,7 +717,7 @@ test('Shot map resets on team and model changes and never mixes model data', asy
   await expect(page.getByRole('tooltip')).toContainText('Dec 1, 2026');
   await expect(page.getByRole('tooltip')).toContainText('xG data: MoneyPuck.com');
 
-  await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
+  await page.getByRole('button', { name: /^Model MoneyPuck/ }).click();
   await page.getByRole('menuitemradio', { name: /Puck Nightly/ }).click();
   await expect(page).toHaveURL(/\?team=EDM&model=pucknightly#\/shot-lab/);
   await expect(page.getByRole('tooltip')).toHaveCount(0);

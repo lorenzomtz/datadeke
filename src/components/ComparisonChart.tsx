@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { dot, line, plot } from '@observablehq/plot';
 import type { ComparisonMetricDefinition } from '../lib/modelComparison';
 import type { ComparisonChartData } from '../lib/modelComparison';
+import { stripNestedPlotAriaLabels } from '../lib/plotAccessibility';
 import { ModelCredit, StatePanel } from './ui';
 
 const SERIES_SYMBOLS = ['circle', 'square', 'triangle', 'diamond'] as const;
@@ -110,7 +111,10 @@ export default function ComparisonChart({ chart, metric }: ComparisonChartProps)
         }),
       ],
     });
-    container.replaceChildren(element);
+    const svg = element as SVGSVGElement;
+    svg.setAttribute('role', 'img');
+    stripNestedPlotAriaLabels(svg);
+    container.replaceChildren(svg);
     return () => container.replaceChildren();
   }, [baseline, domain, metric, points, series]);
 

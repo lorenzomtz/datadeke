@@ -67,7 +67,7 @@ test('Recent form xG values update when the active model changes', async ({ page
   await expect(first.getByText('xGF 4.38')).toBeVisible();
   await expect(first.getByText('xGA 2.77')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
+  await page.getByRole('button', { name: /^Model MoneyPuck/ }).click();
   await page.getByRole('menuitemradio', { name: /Puck Nightly/ }).click();
   await expect(page).toHaveURL(/\?team=ANA&model=pucknightly#\/overview/);
 
@@ -93,7 +93,7 @@ test('Recent form remains usable while switching models at 390px', async ({ page
   await expect(page.getByRole('heading', { name: 'Recent form' })).toBeVisible();
   await expectNoDocumentOverflow(page);
 
-  await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
+  await page.getByRole('button', { name: /^Model MoneyPuck/ }).click();
   await page.getByRole('menuitemradio', { name: /Puck Nightly/ }).click();
   await expect(page).toHaveURL(/\?team=ANA&model=pucknightly#\/overview/);
   await expect(page.getByText('xGF 4.13')).toBeVisible();

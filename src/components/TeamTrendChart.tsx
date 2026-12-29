@@ -30,6 +30,7 @@ import {
 import { formatPerGame } from '../lib/teamOverview';
 import { formatXgShare as formatShare } from '../lib/teamDirectory';
 import { useChartWidth } from '../hooks/useChartWidth';
+import { stripNestedPlotAriaLabels } from '../lib/plotAccessibility';
 import type { TeamPayload } from '../types/data';
 import CapabilityGate from './CapabilityGate';
 import {
@@ -256,6 +257,7 @@ function TrendChartBody({
         }),
       ],
     }) as SVGSVGElement;
+    stripNestedPlotAriaLabels(element);
     element.setAttribute('role', 'img');
     element.classList.add('trend-chart__svg');
     container.replaceChildren(element);

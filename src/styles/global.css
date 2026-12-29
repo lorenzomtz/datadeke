@@ -2753,29 +2753,22 @@ ul {
 
 .standings-insights__list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--dd-space-10) * 3 + var(--dd-space-8))), 1fr));
   gap: var(--dd-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.dd-card.standings-insight {
+.standings-insight {
   display: flex;
   flex-direction: column;
   gap: var(--dd-space-2);
   min-width: 0;
-  padding: var(--dd-space-4);
 }
 
-.eyebrow.standings-insight__label {
+.standings-insight .eyebrow {
   margin: 0;
-  color: var(--dd-muted);
-  font-family: var(--dd-font-mono);
-  font-size: var(--dd-text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .standings-insight__team {
@@ -2785,15 +2778,10 @@ ul {
   min-width: 0;
 }
 
-.standings-insight__team .dd-team-logo--sm {
-  width: 24px;
-  height: 24px;
-}
-
 .standings-insight__identity {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--dd-space-1) / 2);
   min-width: 0;
 }
 
@@ -2850,7 +2838,7 @@ ul {
 }
 
 .standings-cutline__conference {
-  margin: 0 0 2px;
+  margin: 0 0 calc(var(--dd-space-1) / 2);
   color: var(--dd-slate);
   font-size: var(--dd-text-xs);
   font-weight: 600;
@@ -2906,7 +2894,17 @@ ul {
 .pace-map__interactive {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.pace-map__interactive:hover {
+  box-shadow: inset 0 0 0 1px var(--dd-line);
+}
+
+.pace-map__interactive:active {
+  box-shadow: inset 0 0 0 1px var(--dd-accent-line);
 }
 
 .pace-map__interactive:focus-visible {
@@ -3038,11 +3036,6 @@ ul {
   font-weight: 600;
 }
 
-.pace-map__table-team .dd-team-logo--sm {
-  width: 22px;
-  height: 22px;
-}
-
 .standings-tables {
   display: flex;
   flex-direction: column;
@@ -3050,20 +3043,15 @@ ul {
   min-width: 0;
 }
 
-.standings-table .dd-table th,
-.standings-table .dd-table td {
-  padding: 8px var(--dd-space-3);
-}
-
-.standings-table .standings-row--qualified {
+.standings-row--qualified {
   background: color-mix(in srgb, var(--dd-accent-soft) 62%, transparent);
 }
 
-.standings-table .standings-row--qualified td:first-child {
+.standings-row--qualified td:first-child {
   box-shadow: inset 3px 0 0 var(--dd-accent-deep);
 }
 
-.standings-table .standings-row--outside {
+.standings-row--outside {
   background: transparent;
 }
 
@@ -3075,46 +3063,15 @@ ul {
   white-space: nowrap;
 }
 
-.standings-team .dd-team-logo--sm {
-  width: 26px;
-  height: 26px;
-}
-
 .standings-team__abbr {
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-
-.standings-seed {
-  padding: 2px 6px;
-  font-size: 10px;
-  line-height: 1.25;
-}
-
-.standings-seed--division {
-  border-color: transparent;
-  background: var(--dd-ink);
-  color: var(--dd-surface);
-}
-
-.standings-seed--wildcard {
-  border-color: var(--dd-accent-line);
-  background: var(--dd-info-bg);
-  color: var(--dd-info-fg);
 }
 
 .standings-points {
   font-family: var(--dd-font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-}
-
-.standings-streak {
-  padding: 2px 6px;
-  font-family: var(--dd-font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 10px;
-  line-height: 1.25;
 }
 
 .standings-goal-diff {
@@ -3136,8 +3093,8 @@ ul {
   position: relative;
   display: inline-block;
   flex: none;
-  width: 64px;
-  height: 6px;
+  width: var(--dd-space-10);
+  height: calc(var(--dd-space-1) + 2px);
   overflow: hidden;
   border-radius: var(--dd-radius-pill);
   background: color-mix(in srgb, var(--dd-ink) 8%, transparent);
@@ -3165,47 +3122,8 @@ ul {
 }
 
 @media (max-width: 759px) {
-  .standings-table .dd-table__col--secondary {
-    display: none;
-  }
-
-  .standings-table .dd-table th,
-  .standings-table .dd-table td {
-    padding: 8px 4px;
-    font-size: var(--dd-text-xs);
-  }
-
-  .standings-table .dd-table th {
-    font-size: 10px;
-  }
-
-  .standings-table .dd-table th:first-child,
-  .standings-table .dd-table td:first-child {
-    padding-left: var(--dd-space-2);
-  }
-
-  .standings-table .dd-table th:last-child,
-  .standings-table .dd-table td:last-child {
-    padding-right: var(--dd-space-2);
-  }
-
   .standings-team {
     gap: var(--dd-space-1);
-  }
-
-  .standings-team .dd-team-logo--sm {
-    width: 20px;
-    height: 20px;
-  }
-
-  .standings-seed {
-    padding: 1px 4px;
-    font-size: 9px;
-  }
-
-  .standings-streak {
-    padding: 1px 5px;
-    font-size: 10px;
   }
 
   .standings-goal-diff {
@@ -3214,12 +3132,10 @@ ul {
 
   .standings-goal-diff__value {
     min-width: 2.1em;
-    font-size: 10px;
   }
 
   .standings-goal-diff__track {
-    width: 36px;
-    height: 5px;
+    width: var(--dd-space-8);
   }
 }
 
@@ -3599,6 +3515,12 @@ ul {
 .shot-lab__credit {
   padding-top: var(--dd-space-3);
   border-top: 1px solid var(--dd-line);
+}
+
+.shot-lab__page-credit {
+  margin: 0 0 var(--dd-space-3);
+  padding-top: 0;
+  border-top: 0;
 }
 
 .shot-map-panel {

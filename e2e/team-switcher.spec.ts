@@ -9,7 +9,7 @@ for (const viewport of VIEWPORTS) {
     const errors = collectPageErrors(page);
     await page.goto('/#/overview');
 
-    const trigger = page.getByRole('button', { name: /^Team: Anaheim Ducks/ });
+    const trigger = page.getByRole('button', { name: /^Team Anaheim Ducks/ });
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -25,7 +25,7 @@ for (const viewport of VIEWPORTS) {
     await expect(panel.getByText('League snapshot 2026-12-24')).toBeVisible();
     await expect(panel.getByText(/xG share derived from xG data: MoneyPuck\.com/)).toBeVisible();
     await expect(
-      page.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share 51%/ }),
+      page.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG 51%/ }),
     ).toBeVisible();
 
     const box = await panel.boundingBox();
@@ -47,7 +47,7 @@ test('selects a team by search, updates team context, and persists across routes
   const errors = collectPageErrors(page);
   await page.goto('/#/overview');
 
-  const trigger = page.getByRole('button', { name: /^Team: Anaheim Ducks/ });
+  const trigger = page.getByRole('button', { name: /^Team Anaheim Ducks/ });
   await expect(trigger).toBeVisible();
   await trigger.click();
 
@@ -59,7 +59,7 @@ test('selects a team by search, updates team context, and persists across routes
   await oilers.click();
 
   const edmontonTrigger = page.getByRole('button', {
-    name: 'Team: Edmonton Oilers, 27-8-4, 58 pts',
+    name: 'Team Edmonton Oilers 27-8-4 58 pts',
   });
   await expect(edmontonTrigger).toBeVisible();
   await expect(page.getByRole('menu')).toHaveCount(0);
@@ -74,7 +74,7 @@ test('selects a team by search, updates team context, and persists across routes
 
   await page.reload();
   await expect(
-    page.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+    page.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Edmonton Oilers' })).toBeVisible();
 
@@ -83,7 +83,7 @@ test('selects a team by search, updates team context, and persists across routes
   });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shot Lab');
   await expect(
-    page.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+    page.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { level: 2, name: 'Edmonton Oilers · For' }),
@@ -105,7 +105,7 @@ test('supports arrow and Enter navigation, Escape, and focus return in the brows
   const errors = collectPageErrors(page);
   await page.goto('/#/overview');
 
-  const trigger = page.getByRole('button', { name: /^Team: Anaheim Ducks/ });
+  const trigger = page.getByRole('button', { name: /^Team Anaheim Ducks/ });
   await expect(trigger).toBeVisible();
   await trigger.focus();
   await page.keyboard.press('ArrowDown');
@@ -122,7 +122,7 @@ test('supports arrow and Enter navigation, Escape, and focus return in the brows
   await page.keyboard.press('Enter');
 
   const sabresTrigger = page.getByRole('button', {
-    name: 'Team: Buffalo Sabres, 19-13-5, 43 pts',
+    name: 'Team Buffalo Sabres 19-13-5 43 pts',
   });
   await expect(sabresTrigger).toBeVisible();
   await expect(sabresTrigger).toBeFocused();
@@ -147,7 +147,7 @@ test('opens, selects, and closes the team menu with touch taps', async ({ browse
   const errors = collectPageErrors(page);
   await page.goto('/#/overview');
 
-  const trigger = page.getByRole('button', { name: /^Team: Anaheim Ducks/ });
+  const trigger = page.getByRole('button', { name: /^Team Anaheim Ducks/ });
   await expect(trigger).toBeVisible();
   await trigger.tap();
   const menu = page.getByRole('menu', { name: 'Select a team' });
@@ -156,7 +156,7 @@ test('opens, selects, and closes the team menu with touch taps', async ({ browse
 
   await page.getByRole('menuitemradio', { name: /^Edmonton Oilers/ }).tap();
   const edmontonTrigger = page.getByRole('button', {
-    name: 'Team: Edmonton Oilers, 27-8-4, 58 pts',
+    name: 'Team Edmonton Oilers 27-8-4 58 pts',
   });
   await expect(edmontonTrigger).toBeVisible();
   await expect(menu).toHaveCount(0);

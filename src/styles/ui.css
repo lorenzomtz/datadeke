@@ -1305,7 +1305,34 @@ label.dd-option:active:not(.is-disabled) {
 
 /* Responsive primitive behaviour ---------------------------------------- */
 
+@media (max-width: 759px) {
+  .dd-table-wrap--collapse-760 .dd-table__col--secondary {
+    display: none;
+  }
+}
+
+.dd-table--compact th,
+.dd-table--compact td {
+  padding: var(--dd-space-2) var(--dd-space-3);
+}
+
 @media (max-width: 680px) {
+  .dd-table--compact th,
+  .dd-table--compact td {
+    padding: var(--dd-space-2) var(--dd-space-1);
+    font-size: var(--dd-text-xs);
+  }
+
+  .dd-table--compact th:first-child,
+  .dd-table--compact td:first-child {
+    padding-left: var(--dd-space-2);
+  }
+
+  .dd-table--compact th:last-child,
+  .dd-table--compact td:last-child {
+    padding-right: var(--dd-space-2);
+  }
+
   .button {
     min-height: calc(var(--dd-space-8) + var(--dd-space-1));
     padding: 0 var(--dd-space-4);

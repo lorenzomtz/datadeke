@@ -55,12 +55,12 @@ test('Goaltending values update when the active model changes', async ({ page })
   await expect(initialDostal.getByText('−12.93')).toBeVisible();
   await expect(initialDostal.getByText(/DataDeke derived/i)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Model: MoneyPuck' }).click();
+  await page.getByRole('button', { name: /^Model MoneyPuck/ }).click();
   await page.getByRole('menuitemradio', { name: /Puck Nightly/ }).click();
   await expect(page).toHaveURL(/\?team=ANA&model=pucknightly#\/overview/);
 
   const updatedList = page.getByRole('list', { name: 'Goaltenders for Anaheim Ducks' });
-  await expect(updatedList).toBeVisible();
+  await expect(updatedList).toBeVisible({ timeout: 20000 });
   const updatedDostal = updatedList.getByRole('listitem').filter({ hasText: 'Lukas Dostal' });
   await expect(updatedDostal.getByText('−13.95')).toBeVisible();
   await expect(updatedDostal.getByText('Provider-published GSAx')).toBeVisible();

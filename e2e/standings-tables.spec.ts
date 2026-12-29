@@ -32,7 +32,7 @@ test('Conference standings tables render all 32 teams with seeds, qualified rows
   await expect(carolina).toContainText('+66');
   await expect(carolina).toContainText('7–3–0');
   await expect(carolina).toHaveClass(/standings-row--qualified/);
-  await expect(carolina.locator('.standings-seed--division')).toBeVisible();
+  await expect(carolina.getByLabel('Division seed D1')).toBeVisible();
   await expect(carolina.locator('.dd-badge--danger')).toBeVisible();
 
   // A wild card with more points is ranked ahead of a division seed; badges are not ordering claims.
@@ -46,7 +46,7 @@ test('Conference standings tables render all 32 teams with seeds, qualified rows
   expect(buffaloIndex).toBeGreaterThanOrEqual(0);
   expect(islandersIndex).toBeGreaterThan(buffaloIndex);
   await expect(eastRows.nth(buffaloIndex)).toContainText('WC2');
-  await expect(eastRows.nth(buffaloIndex).locator('.standings-seed--wildcard')).toBeVisible();
+  await expect(eastRows.nth(buffaloIndex).getByLabel('Wild card WC2')).toBeVisible();
   await expect(eastRows.nth(islandersIndex)).toContainText('D3');
   await expect(east.locator('tr.standings-row--qualified').nth(0)).toBeVisible();
 

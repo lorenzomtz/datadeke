@@ -24,6 +24,7 @@ import {
   formatSignedNumber,
 } from '../lib/numberFormat';
 import { formatSyncedDate } from '../lib/teamDirectory';
+import { stripNestedPlotAriaLabels } from '../lib/plotAccessibility';
 import { ChartTooltip, ProvenanceBadge, type ChartTooltipItem } from './ui';
 
 const TOOLTIP_WIDTH = 228;
@@ -241,6 +242,7 @@ export default function FinishingScatterChart({
         }),
       ],
     }) as SVGSVGElement;
+    stripNestedPlotAriaLabels(element);
     element.setAttribute('role', 'img');
     element.classList.add('finishing-scatter__svg');
     container.replaceChildren(element);

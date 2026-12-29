@@ -132,7 +132,7 @@ describe('TeamSwitcher', () => {
     renderSwitcher(source);
 
     const trigger = await screen.findByRole('button', {
-      name: 'Team: Anaheim Ducks, 18-18-3, 39 pts',
+      name: 'Team Anaheim Ducks 18-18-3 39 pts',
     });
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -150,18 +150,18 @@ describe('TeamSwitcher', () => {
     await waitFor(() =>
       expect(
         within(menu).getByRole('menuitemradio', {
-          name: /^Edmonton Oilers, 27-8-4, 58 pts, xG share 60%/,
+          name: /^Edmonton Oilers 27-8-4 58 pts xG 60%/,
         }),
       ).toBeTruthy(),
     );
     const oilersOption = within(menu).getByRole('menuitemradio', {
-      name: /^Edmonton Oilers, 27-8-4, 58 pts, xG share 60%/,
+      name: /^Edmonton Oilers 27-8-4 58 pts xG 60%/,
     });
     expect(within(oilersOption).getByText('xG 60%')).toBeTruthy();
     expect(within(oilersOption).getByRole('img', { name: 'Edmonton Oilers logo' })).toBeTruthy();
 
     const mapleLeafs = within(menu).getByRole('menuitemradio', {
-      name: /^Toronto Maple Leafs, 12-21-6, 30 pts, xG share 45%/,
+      name: /^Toronto Maple Leafs 12-21-6 30 pts xG 45%/,
     });
     expect(within(mapleLeafs).getByText('xG 45%')).toBeTruthy();
 
@@ -176,7 +176,7 @@ describe('TeamSwitcher', () => {
   it('searches by full name, common name, and abbreviation and shows an empty state', async () => {
     const source = createDataSource();
     renderSwitcher(source);
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     const search = await screen.findByRole('searchbox', { name: 'Search teams' });
 
@@ -200,25 +200,25 @@ describe('TeamSwitcher', () => {
   it('selects a team with the mouse, updates context, persists it, and returns focus', async () => {
     const source = createDataSource();
     renderSwitcher(source);
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     const oilers = await screen.findByRole('menuitemradio', { name: /^Edmonton Oilers/ });
     fireEvent.click(oilers);
 
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+        screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
       ).toBeTruthy(),
     );
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+      screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
     );
     expect(new URLSearchParams(window.location.search).get('team')).toBe('EDM');
     expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
     expect(window.localStorage.getItem(TEAM_STORAGE_KEY)).toBe('EDM');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }));
     const selected = await screen.findByRole('menuitemradio', { name: /^Edmonton Oilers/ });
     expect(selected.getAttribute('aria-checked')).toBe('true');
   });
@@ -226,7 +226,7 @@ describe('TeamSwitcher', () => {
   it('supports arrow and Enter keyboard navigation, Escape, and focus return', async () => {
     const source = createDataSource();
     renderSwitcher(source);
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     trigger.focus();
 
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
@@ -245,12 +245,12 @@ describe('TeamSwitcher', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Team: Buffalo Sabres, 19-13-5, 43 pts' }),
+        screen.getByRole('button', { name: 'Team Buffalo Sabres 19-13-5 43 pts' }),
       ).toBeTruthy(),
     );
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Team: Buffalo Sabres, 19-13-5, 43 pts' }),
+      screen.getByRole('button', { name: 'Team Buffalo Sabres 19-13-5 43 pts' }),
     );
 
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
@@ -261,14 +261,14 @@ describe('TeamSwitcher', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Team: Buffalo Sabres, 19-13-5, 43 pts' }),
+      screen.getByRole('button', { name: 'Team Buffalo Sabres 19-13-5 43 pts' }),
     );
   });
 
   it('moves from search to results and selects the first result with Enter', async () => {
     const source = createDataSource();
     renderSwitcher(source);
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     const search = await screen.findByRole('searchbox', { name: 'Search teams' });
     fireEvent.change(search, { target: { value: 'Oilers' } });
@@ -279,7 +279,7 @@ describe('TeamSwitcher', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+        screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
       ).toBeTruthy(),
     );
   });
@@ -287,7 +287,7 @@ describe('TeamSwitcher', () => {
   it('closes when clicking outside and shows neutral xG badges when no active model is available', async () => {
     const source = createDataSource();
     renderSwitcher(source, null);
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     const menu = await screen.findByRole('menu');
     expect(within(menu).getAllByText('xG —')).toHaveLength(32);
@@ -305,7 +305,7 @@ describe('TeamSwitcher', () => {
     const source = createDataSource();
     source.loadProvider = vi.fn(async () => pendingProvider);
     renderSwitcher(source, 'moneypuck');
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     await waitFor(() =>
       expect(screen.getByText(/Loading xG share from MoneyPuck/)).toBeTruthy(),
@@ -331,19 +331,19 @@ describe('TeamSwitcher', () => {
       );
     }
     const view = render(<Wrapper />);
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     await waitFor(() =>
-      expect(screen.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share 60%/ })).toBeTruthy(),
+      expect(screen.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG 60%/ })).toBeTruthy(),
     );
     expect(screen.getByRole('link', { name: 'xG data: MoneyPuck.com' })).toBeTruthy();
 
     model = 'pucknightly';
     view.rerender(<Wrapper />);
     await waitFor(() =>
-      expect(screen.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG share 30%/ })).toBeTruthy(),
+      expect(screen.getByRole('menuitemradio', { name: /^Edmonton Oilers.*xG 30%/ })).toBeTruthy(),
     );
     expect(screen.getByRole('link', { name: 'Source: Puck Nightly (pucknightly.com)' })).toBeTruthy();
-    expect(screen.getByRole('menuitemradio', { name: /^Toronto Maple Leafs.*xG share —/ })).toBeTruthy();
+    expect(screen.getByRole('menuitemradio', { name: /^Toronto Maple Leafs.*xG —/ })).toBeTruthy();
   });
 });

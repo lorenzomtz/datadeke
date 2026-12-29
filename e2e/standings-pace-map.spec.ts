@@ -21,7 +21,7 @@ test('Standings pace map renders all 32 teams with legend, snapshot date, notes,
     name: /League pace map for 32 teams/,
   });
   await expect(chart).toBeVisible();
-  await expect(page.locator('.pace-map__dot circle')).toHaveCount(32);
+  await expect(page.locator('.pace-map__dot path')).toHaveCount(32);
   await expect(page.locator('.pace-map__average-rule')).toHaveCount(2);
   await expect(page.locator('.pace-map__label')).toHaveCount(10);
   await expect(chart).toContainText('CONTENDERS');
@@ -30,14 +30,14 @@ test('Standings pace map renders all 32 teams with legend, snapshot date, notes,
   await expect(chart).toContainText('STRUGGLING');
 
   const legend = page.getByRole('group', { name: 'Pace map legend' });
-  await expect(legend).toContainText('East (orange)');
-  await expect(legend).toContainText('West (blue)');
+  await expect(legend).toContainText('East (orange circles)');
+  await expect(legend).toContainText('West (blue diamonds)');
   await expect(legend).toContainText('Bubble size = points');
   await expect(legend).toContainText('Dashed rules = league averages');
   await expect(page.getByText(/Official NHL standings snapshot · 2026-12-24/).first()).toBeVisible();
 
   // Hover the top-ranked Edmonton bubble.
-  const edmonton = page.locator('.pace-map__dot circle').first();
+  const edmonton = page.locator('.pace-map__dot path').first();
   const box = await edmonton.boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
@@ -82,7 +82,7 @@ for (const width of [390, 768, 1024, 1440]) {
 
     const chart = page.getByRole('img', { name: /League pace map for 32 teams/ });
     await expect(chart).toBeVisible();
-    await expect(page.locator('.pace-map__dot circle')).toHaveCount(32);
+    await expect(page.locator('.pace-map__dot path')).toHaveCount(32);
     await expect(page.locator('.pace-map__label')).toHaveCount(width <= 520 ? 6 : 10);
     const chartBox = await chart.boundingBox();
     expect(chartBox).not.toBeNull();
@@ -101,7 +101,7 @@ test('Standings pace map works unchanged when the selected provider is unavailab
   await page.goto('/?team=ANA&model=missing#/standings');
 
   await expect(page.getByText('NHL standings snapshot · 2026-12-24', { exact: true })).toBeVisible();
-  await expect(page.locator('.pace-map__dot circle')).toHaveCount(32);
+  await expect(page.locator('.pace-map__dot path')).toHaveCount(32);
   await expect(
     page.getByText(/model-agnostic and does not change with the active xG provider/i),
   ).toBeVisible();

@@ -9,6 +9,7 @@ import {
 } from '../lib/shotPeriods';
 import { formatSyncedDate } from '../lib/teamDirectory';
 import { useChartWidth } from '../hooks/useChartWidth';
+import { stripNestedPlotAriaLabels } from '../lib/plotAccessibility';
 import {
   Card,
   Chip,
@@ -193,6 +194,7 @@ export default function ShotPeriodChart({
         ...overflowMarks,
       ],
     }) as SVGSVGElement;
+    stripNestedPlotAriaLabels(element);
     element.setAttribute('role', 'img');
     element.classList.add('period-chart__svg');
     container.replaceChildren(element);

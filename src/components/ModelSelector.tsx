@@ -43,13 +43,6 @@ export default function ModelSelector() {
       : null);
   const selectedProviderId = activeModelOption?.providerId ?? activeModelId;
   const loading = activeModelStatus === 'loading' || leagueStatus === 'loading';
-  const triggerLabel = activeName
-    ? `Model: ${activeName}`
-    : leagueStatus === 'loading'
-      ? 'Model: Loading models'
-      : leagueStatus === 'error'
-        ? 'Model: Models unavailable'
-        : 'Model: Not selected';
   const triggerText =
     activeName ??
     (leagueStatus === 'loading'
@@ -57,6 +50,14 @@ export default function ModelSelector() {
       : leagueStatus === 'error'
         ? 'Models unavailable'
         : 'Not selected');
+  const triggerLabel = [
+    'Model',
+    triggerText,
+    activeModelOption?.modelVersion,
+    loading ? 'Loading' : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   useEffect(() => {
     if (!open) {
@@ -184,16 +185,22 @@ export default function ModelSelector() {
         onClick={() => setOpen((current) => !current)}
         onKeyDown={handleTriggerKeyDown}
       >
-        <span className="model-selector__label">Model</span>
+        <span className="model-selector__label">Model</span>{' '}
         <span className="model-selector__value">{triggerText}</span>
         {activeModelOption && (
-          <span className="model-selector__version">{activeModelOption.modelVersion}</span>
+          <>
+            {' '}
+            <span className="model-selector__version">{activeModelOption.modelVersion}</span>
+          </>
         )}
         {loading && (
-          <span className="model-selector__loading" aria-hidden="true">
-            Loading
-          </span>
-        )}
+          <>
+            {' '}
+            <span className="model-selector__loading" aria-hidden="true">
+              Loading
+            </span>
+          </>
+        )}{' '}
         <span className="model-selector__chevron" aria-hidden="true">
           ▾
         </span>

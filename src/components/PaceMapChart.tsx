@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { dot, plot, ruleX, ruleY, text } from '@observablehq/plot';
 import { useChartWidth } from '../hooks/useChartWidth';
+import { stripNestedPlotAriaLabels } from '../lib/plotAccessibility';
 import {
   formatDecimal,
   formatInteger,
@@ -57,7 +58,6 @@ function seedLabel(team: PaceMapTeam): string {
 }
 
 function tooltipItems(team: PaceMapTeam): ChartTooltipItem[] {
-  const color = conferenceColor(team.conferenceAbbrev);
   return [
     {
       key: 'conference',
@@ -71,13 +71,11 @@ function tooltipItems(team: PaceMapTeam): ChartTooltipItem[] {
       key: 'gf',
       label: 'GF / GP',
       value: formatGoalsPerGame(team.goalsForPerGame),
-      color,
     },
     {
       key: 'ga',
       label: 'GA / GP',
       value: formatGoalsPerGame(team.goalsAgainstPerGame),
-      color,
     },
     {
       key: 'diffPerGame',
@@ -253,6 +251,8 @@ export default function PaceMapChart({ data }: PaceMapChartProps) {
           x: 'goalsForPerGame',
           y: 'goalsAgainstPerGame',
           r: 'points',
+          symbol: (team: PaceMapTeam) =>
+            team.conferenceAbbrev.toUpperCase() === 'W' ? 'diamond' : 'circle',
           fill: (team: PaceMapTeam) => conferenceColor(team.conferenceAbbrev),
           fillOpacity: (team: PaceMapTeam) => (team.qualified ? 0.9 : 0.36),
           stroke: 'var(--dd-surface)',
@@ -262,6 +262,7 @@ export default function PaceMapChart({ data }: PaceMapChartProps) {
         ...labelMarks,
       ],
     }) as SVGSVGElement;
+    stripNestedPlotAriaLabels(element);
     element.setAttribute('role', 'img');
     element.classList.add('pace-map__svg');
     container.replaceChildren(element);
@@ -493,14 +494,14 @@ export default function PaceMapChart({ data }: PaceMapChartProps) {
               className="pace-map__legend-dot pace-map__legend-dot--east"
               aria-hidden="true"
             />
-            East (orange)
+            East (orange circles)
           </span>
           <span className="pace-map__legend-item">
             <span
               className="pace-map__legend-dot pace-map__legend-dot--west"
               aria-hidden="true"
             />
-            West (blue)
+            West (blue diamonds)
           </span>
           <span className="pace-map__legend-item">
             <span

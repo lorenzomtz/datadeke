@@ -49,7 +49,7 @@ describe('App shell and routing', () => {
     expect(document.title).toBe('Overview · DataDeke');
 
     const teamButton = await screen.findByRole('button', {
-      name: 'Team: Anaheim Ducks, 18-18-3, 39 pts',
+      name: 'Team Anaheim Ducks 18-18-3 39 pts',
     });
     expect(teamButton.textContent).toContain('Team');
     expect(teamButton.textContent).toContain('Anaheim Ducks');
@@ -222,10 +222,12 @@ describe('App shell and routing', () => {
     await waitFor(() =>
       expect(screen.getByText(/Unknown model “missing”/)).toBeTruthy(),
     );
-    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck'),
+    );
     expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
     expect(
-      screen.getByRole('button', { name: /Model: MoneyPuck/ }).textContent,
+      screen.getByRole('button', { name: /Model MoneyPuck/ }).textContent,
     ).toContain('money-model-1');
 
     act(() => {
@@ -248,14 +250,14 @@ describe('App shell and routing', () => {
   it('updates team context across team Pages and keeps the selection across route changes', async () => {
     render(<App />);
     await waitFor(() => expect(window.location.hash).toBe('#/overview'));
-    const trigger = await screen.findByRole('button', { name: /Team: Anaheim Ducks/ });
+    const trigger = await screen.findByRole('button', { name: /Team Anaheim Ducks/ });
     fireEvent.click(trigger);
     const oilers = await screen.findByRole('menuitemradio', { name: /^Edmonton Oilers/ });
     fireEvent.click(oilers);
 
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+        screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
       ).toBeTruthy(),
     );
     expect(new URLSearchParams(window.location.search).get('team')).toBe('EDM');
@@ -267,14 +269,14 @@ describe('App shell and routing', () => {
     act(() => {
       navigateTo('#/shot-lab');
     });
-    expect(screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' })).toBeTruthy();
 
     act(() => {
       navigateTo('#/standings');
     });
     expect(screen.getByText(/League-wide standings, pace, and cut-line insights/i)).not.toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Team: Edmonton Oilers, 27-8-4, 58 pts' }),
+      screen.getByRole('button', { name: 'Team Edmonton Oilers 27-8-4 58 pts' }),
     ).toBeTruthy();
   });
 });

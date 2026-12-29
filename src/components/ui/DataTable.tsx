@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { cx } from './cx';
 
 export type DataTableColumnPriority = 'primary' | 'secondary';
+export type DataTableDensity = 'default' | 'compact';
+export type DataTableSecondaryCollapse = 'phone' | 'below-760';
 
 export interface DataTableColumn<Row> {
   key: string;
@@ -36,6 +38,8 @@ export interface DataTableProps<Row> {
   scrollable?: boolean;
   stickyHeader?: boolean;
   rowClassName?: (row: Row, index: number) => string | undefined;
+  density?: DataTableDensity;
+  secondaryCollapse?: DataTableSecondaryCollapse;
 }
 
 function cellClasses<Row>(column: DataTableColumn<Row>): string {
@@ -58,6 +62,8 @@ export function DataTable<Row>({
   scrollable = false,
   stickyHeader = false,
   rowClassName,
+  density = 'default',
+  secondaryCollapse = 'phone',
 }: DataTableProps<Row>) {
   if (rows.length === 0) {
     return (
@@ -94,13 +100,14 @@ export function DataTable<Row>({
         'dd-table-wrap',
         scrollable && 'dd-table-wrap--scroll',
         stickyHeader && 'dd-table-wrap--sticky',
+        secondaryCollapse === 'below-760' && 'dd-table-wrap--collapse-760',
         className,
       )}
       role="region"
       aria-label={caption}
       tabIndex={0}
     >
-      <table className="dd-table">
+      <table className={cx('dd-table', density === 'compact' && 'dd-table--compact')}>
         <caption className={hideCaption ? 'sr-only' : 'dd-table__caption'}>{caption}</caption>
         <thead>
           <tr>

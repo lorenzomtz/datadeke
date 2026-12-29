@@ -80,6 +80,10 @@
   --dd-position-forward: #c2410c;
   --dd-position-defense: #1d4ed8;
 
+  /* Conference data-mark accents: orange East, blue West (never UI chrome) */
+  --dd-conference-east: #c2410c;
+  --dd-conference-west: #1d4ed8;
+
   /* Chart series and data marks */
   --dd-chart-1: #006b6e;
   --dd-chart-2: #0b8a8c;

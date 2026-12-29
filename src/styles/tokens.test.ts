@@ -58,6 +58,8 @@ describe('design tokens', () => {
       '--dd-perspective-against',
       '--dd-position-forward',
       '--dd-position-defense',
+      '--dd-conference-east',
+      '--dd-conference-west',
       '--dd-duration-fast',
       '--dd-duration-base',
       '--dd-ease-standard',
@@ -158,6 +160,8 @@ describe('design tokens', () => {
       '--dd-perspective-against',
       '--dd-position-forward',
       '--dd-position-defense',
+      '--dd-conference-east',
+      '--dd-conference-west',
     ]) {
       const color = tokens[token];
       expect(color, token).toMatch(/^#[0-9a-f]{6}$/i);

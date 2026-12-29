@@ -2912,6 +2912,186 @@ ul {
   height: 22px;
 }
 
+.standings-tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-space-4);
+  min-width: 0;
+}
+
+.standings-table .dd-table th,
+.standings-table .dd-table td {
+  padding: 8px var(--dd-space-3);
+}
+
+.standings-table .standings-row--qualified {
+  background: color-mix(in srgb, var(--dd-accent-soft) 62%, transparent);
+}
+
+.standings-table .standings-row--qualified td:first-child {
+  box-shadow: inset 3px 0 0 var(--dd-accent-deep);
+}
+
+.standings-table .standings-row--outside {
+  background: transparent;
+}
+
+.standings-team {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.standings-team .dd-team-logo--sm {
+  width: 26px;
+  height: 26px;
+}
+
+.standings-team__abbr {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.standings-seed {
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.standings-seed--division {
+  border-color: transparent;
+  background: var(--dd-ink);
+  color: var(--dd-surface);
+}
+
+.standings-seed--wildcard {
+  border-color: var(--dd-accent-line);
+  background: var(--dd-info-bg);
+  color: var(--dd-info-fg);
+}
+
+.standings-points {
+  font-family: var(--dd-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.standings-streak {
+  padding: 2px 6px;
+  font-family: var(--dd-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.standings-goal-diff {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dd-space-2);
+  min-width: 0;
+}
+
+.standings-goal-diff__value {
+  min-width: 2.4em;
+  font-family: var(--dd-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.standings-goal-diff__track {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 64px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--dd-radius-pill);
+  background: color-mix(in srgb, var(--dd-ink) 8%, transparent);
+}
+
+.standings-goal-diff__zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: color-mix(in srgb, var(--dd-ink) 42%, transparent);
+}
+
+.standings-goal-diff__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--dd-radius-pill);
+  background: var(--dd-accent-deep);
+}
+
+.standings-goal-diff__fill[data-sign='negative'] {
+  background: var(--dd-muted);
+}
+
+@media (max-width: 759px) {
+  .standings-table .dd-table__col--secondary {
+    display: none;
+  }
+
+  .standings-table .dd-table th,
+  .standings-table .dd-table td {
+    padding: 8px 4px;
+    font-size: var(--dd-text-xs);
+  }
+
+  .standings-table .dd-table th {
+    font-size: 10px;
+  }
+
+  .standings-table .dd-table th:first-child,
+  .standings-table .dd-table td:first-child {
+    padding-left: var(--dd-space-2);
+  }
+
+  .standings-table .dd-table th:last-child,
+  .standings-table .dd-table td:last-child {
+    padding-right: var(--dd-space-2);
+  }
+
+  .standings-team {
+    gap: var(--dd-space-1);
+  }
+
+  .standings-team .dd-team-logo--sm {
+    width: 20px;
+    height: 20px;
+  }
+
+  .standings-seed {
+    padding: 1px 4px;
+    font-size: 9px;
+  }
+
+  .standings-streak {
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+
+  .standings-goal-diff {
+    gap: var(--dd-space-1);
+  }
+
+  .standings-goal-diff__value {
+    min-width: 2.1em;
+    font-size: 10px;
+  }
+
+  .standings-goal-diff__track {
+    width: 36px;
+    height: 5px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Shot Lab filters
    -------------------------------------------------------------------------- */

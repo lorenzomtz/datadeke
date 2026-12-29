@@ -259,6 +259,29 @@ describe('data table and state primitives', () => {
     expect(within(table).getByRole('cell', { name: '3.2' }).getAttribute('data-priority')).toBe('secondary');
   });
 
+  it('supports row-provided class names on data table rows', () => {
+    const rows = [
+      { team: 'Oilers', qualified: true },
+      { team: 'Ducks', qualified: false },
+    ];
+    const tableColumns = [
+      { key: 'team', header: 'Team', render: (row: (typeof rows)[number]) => row.team },
+    ];
+    render(
+      <DataTable
+        caption="Qualified teams"
+        columns={tableColumns}
+        rows={rows}
+        getRowKey={(row) => row.team}
+        rowClassName={(row) => (row.qualified ? 'is-qualified' : 'is-out')}
+      />,
+    );
+    const table = screen.getByRole('table', { name: 'Qualified teams' });
+    const bodyRows = table.querySelectorAll('tbody tr');
+    expect(bodyRows[0]?.className).toContain('is-qualified');
+    expect(bodyRows[1]?.className).toContain('is-out');
+  });
+
   it('renders an empty state for an empty data table', () => {
     render(
       <DataTable

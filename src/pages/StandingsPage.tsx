@@ -1,13 +1,20 @@
+import { useMemo } from 'react';
+import ConferenceStandingsTables from '../components/ConferenceStandingsTables';
 import PaceMapPanel from '../components/PaceMapPanel';
 import PageScaffold from '../components/PageScaffold';
 import { Button, Chip, StatePanel } from '../components/ui';
 import { useTeamContext } from '../context/TeamContext';
+import { buildStandings } from '../lib/standings';
 
 const STANDINGS_DESCRIPTION =
   'League-wide standings, pace, and cut-line insights across all 32 teams.';
 
 export default function StandingsPage() {
   const { leagueStatus, leagueError, league, retry } = useTeamContext();
+  const standings = useMemo(
+    () => (league ? buildStandings(league) : null),
+    [league],
+  );
 
   let content;
   if (leagueStatus === 'loading') {
@@ -31,7 +38,7 @@ export default function StandingsPage() {
         }
       />
     );
-  } else if (league.standings.length === 0) {
+  } else if (league.standings.length === 0 || !standings || standings.teams.length === 0) {
     content = (
       <StatePanel
         state="empty"
@@ -55,6 +62,7 @@ export default function StandingsPage() {
           <div className="standings-page__top">
             <PaceMapPanel league={league} />
           </div>
+          <ConferenceStandingsTables standings={standings} />
         </div>
       </>
     );

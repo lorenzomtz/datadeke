@@ -1,3 +1,4 @@
+import { scaleLinear } from 'd3-scale';
 import type { LeagueIndex, StandingsRow, Team } from '../types/data';
 import {
   EMPTY_VALUE,
@@ -46,6 +47,50 @@ export interface StandingsTable {
 }
 
 export type StreakResult = 'W' | 'L' | 'OT';
+
+export interface GoalDifferentialBar {
+  value: number;
+  mappedPercent: number;
+  zeroPercent: number;
+  leftPercent: number;
+  widthPercent: number;
+  sign: 'positive' | 'negative' | 'zero';
+}
+
+export function maxAbsGoalDifferential(
+  teams: readonly { row: Pick<StandingsRow, 'goalDifferential'> }[],
+): number {
+  let max = 0;
+  for (const team of teams) {
+    const value = Math.abs(team.row.goalDifferential);
+    if (Number.isFinite(value) && value > max) {
+      max = value;
+    }
+  }
+  return max > 0 ? max : 1;
+}
+
+export function goalDifferentialBar(
+  value: number,
+  maxAbsDiff: number,
+): GoalDifferentialBar {
+  const domainMax = Math.abs(maxAbsDiff) > 0 ? Math.abs(maxAbsDiff) : 1;
+  const barScale = scaleLinear()
+    .domain([-domainMax, domainMax])
+    .range([0, 100])
+    .clamp(true);
+  const safeValue = Number.isFinite(value) ? value : 0;
+  const mappedPercent = barScale(safeValue);
+  const zeroPercent = barScale(0);
+  return {
+    value: safeValue,
+    mappedPercent,
+    zeroPercent,
+    leftPercent: Math.min(zeroPercent, mappedPercent),
+    widthPercent: Math.abs(mappedPercent - zeroPercent),
+    sign: safeValue > 0 ? 'positive' : safeValue < 0 ? 'negative' : 'zero',
+  };
+}
 
 const CONFERENCE_ORDER = ['E', 'W'] as const;
 

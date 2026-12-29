@@ -24,6 +24,8 @@ Read [Getting Started](docs/getting-started.md), [Provider Setup](docs/providers
 
 When a PR is merged, the `issue-resolution` workflow comments on linked issues to explain their resolution; no manual bookkeeping comment is required.
 
+Merges to `main` that pass CI also trigger the cross-repo production release: `release.yml` publishes an immutable public GHCR image and dispatches deployment to `homelab-infra`, which deploys CT 112, verifies public health and `/release.json`, and commits the Compose pin. Maintainers: keep the `HOMELAB_INFRA_DISPATCH_TOKEN` secret rotated and the GHCR package public-read; see [Docker Deployment](docs/deployment.md#release-images-and-ghcr) for setup, troubleshooting, and reminders.
+
 ## Coding standards
 
 - **TypeScript and React:** Strict TypeScript is enabled. Keep Page code on normalized contracts (`src/types/data.ts`, `src/lib/modelRegistry.ts`) rather than provider-specific raw fields.

@@ -49,8 +49,30 @@ docker buildx build --platform linux/amd64 \
 
 ### Release images and GHCR
 
-Successful `CI` runs on `main` trigger `.github/workflows/release.yml` (`workflow_run`, `completed`,
-success, `event == push`, branch `main`). The workflow:
+Production delivery spans two repositories: `datadeke` owns the image build, smoke test, immutable GHCR
+publish, and cross-repo dispatch; the private `homelab-infra` repository owns CT 112 deployment,
+verification, Compose pinning, and rollback.
+
+```text
+datadeke main push
+  -> CI (pnpm check + non-production Docker build/smoke)
+  -> release.yml (workflow_run: successful main-branch push CI)
+     -> build linux/amd64 with VITE_SITE_URL=https://datadeke.com and BUILD_SHA=<full-sha>
+     -> scripts/docker-smoke.sh against the production image
+     -> push ghcr.io/lorenzomtz/datadeke:sha-<full-sha>
+     -> verify anonymous public GHCR manifest
+     -> POST repository_dispatch datadeke-release {sha, image, digest} to homelab-infra
+        -> Deploy DataDeke verifies the public manifest digest
+        -> joins Tailscale as ephemeral tag:gh-deploy
+        -> SSH gh-deploy@10.0.0.177 -> sudo /usr/local/sbin/datadeke-deploy <sha>
+        -> CT 112 pulls/restarts; host verifies container health, /healthz, /release.json
+           (rolls back previous Compose/image on failure)
+        -> Deploy DataDeke verifies public /healthz + /release.json
+        -> commits services/datadeke/docker-compose.yml pin to homelab-infra main
+```
+
+The `datadeke` release workflow runs with `contents: read` and `packages: write`, serialized under the
+non-cancelling `datadeke-release` concurrency group, and:
 
 1. Checks out the exact tested commit (`github.event.workflow_run.head_sha`).
 2. Builds `linux/amd64` with `VITE_SITE_URL=https://datadeke.com` and `BUILD_SHA=<commit>`, adding OCI
@@ -61,18 +83,45 @@ success, `event == push`, branch `main`). The workflow:
 6. Dispatches `datadeke-release` to `lorenzomtz/homelab-infra` with `{sha, image, digest}` and fails the
    job clearly if the image push, public-read check, or dispatch fails.
 
-The release workflow runs with `contents: read` and `packages: write`, serialized under the non-cancelling
-`datadeke-release` concurrency group. It requires:
+PRs and non-`main` branches never publish or dispatch.
+
+Required setup for the cross-repo pipeline:
 
 - The `ghcr.io/lorenzomtz/datadeke` GHCR package set to public-read so CT 112 can pull without credentials;
-  the workflow verifies anonymous manifest access after each push.
-- A repository secret `HOMELAB_INFRA_DISPATCH_TOKEN`: a fine-grained PAT scoped to `homelab-infra` with
-  `Contents: read/write` so the workflow can send the `datadeke-release` dispatch.
+  the workflow verifies anonymous manifest access after each push. The first package created from a
+  private repository may start private: if the public-read check fails, set **Packages → datadeke →
+  Package settings → Change visibility → Public** (or
+  `gh api --method PATCH /user/packages/container/datadeke -f visibility=public`) and rerun the release.
+- A `datadeke` repository secret `HOMELAB_INFRA_DISPATCH_TOKEN`: a fine-grained PAT scoped only to
+  `lorenzomtz/homelab-infra` with `Contents: read/write`, used to send the `datadeke-release` dispatch.
+- `homelab-infra` repository secrets: `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` (the full OAuth client
+  secret, `tskey-client-…`, stored without surrounding whitespace), `HOMELAB_SSH_PRIVATE_KEY`, and
+  optionally `HOMELAB_SSH_KNOWN_HOSTS`.
+- Proxmox host prerequisites in `homelab-infra`: root-owned `/usr/local/sbin/datadeke-deploy` (from
+  `scripts/deploy-datadeke.sh`), restricted `gh-deploy` SSH user with key-only auth and sudo access to
+  only that script (`sudo` package installed), `tag:gh-deploy` Tailscale OAuth client and ACL grant for
+  only `10.0.0.177:22`, and CT 112 outbound GHCR access. Full steps live in
+  `homelab-infra/services/datadeke/README.md#automated-deploy-prerequisites`.
+
+Operational reminders:
+
+- Rotate `HOMELAB_INFRA_DISPATCH_TOKEN` before its PAT expiry and update the `datadeke` secret.
+- Keep the GHCR package public-read; re-verify anonymous manifest access if package visibility or ownership
+  changes.
+- Rotate the Tailscale OAuth client/secret and the `gh-deploy` SSH key on schedule, updating the
+  `homelab-infra` secrets; refresh `HOMELAB_SSH_KNOWN_HOSTS` if the host key changes.
+- In `homelab-infra`, reinstall `/usr/local/sbin/datadeke-deploy` whenever `scripts/deploy-datadeke.sh`
+  changes. Any Compose configuration change requires updating the approved-shape check and tests in
+  `scripts/deploy-datadeke.sh` / `scripts/deploy-datadeke.test.sh`; automated releases only change the
+  `image:` line.
+- Rollback is a `Deploy DataDeke` `workflow_dispatch` with the previous published SHA. Emergency manual
+  fallback uses the installed host script with the candidate Compose on stdin (see
+  `homelab-infra/services/datadeke/README.md#emergency-manual-fallback`); build/smoke the image locally
+  first using the commands below if the image still needs to be published.
 
 The deploy side (Compose pinning, CT 112 rollout, verification, and rollback) lives in the private
-`homelab-infra` repository; see its runbook for deployment details. PRs and non-`main` branches never
-publish or dispatch. Manual/emergency fallback: build and smoke-test locally using the commands below, then
-follow the private `homelab-infra` runbook for loading/deploying the image without GitHub Actions.
+`homelab-infra` repository; see `services/datadeke/README.md` there for its runbook, troubleshooting, and
+operational reminders.
 
 ### Run
 
@@ -214,9 +263,10 @@ Internal connection details, credentials, and operational steps deliberately sta
 
 Production releases are driven automatically by `.github/workflows/release.yml` after successful
 `main` CI: build, smoke test, immutable GHCR push, and `datadeke-release` dispatch to `homelab-infra`.
-The private `homelab-infra` repository owns deployment to CT 112 and rollback; see its runbook for details.
-The previous locally built production tag is retired; manual fallback uses the same production build and
-smoke command:
+The private `homelab-infra` repository owns deployment to CT 112, public verification, Compose pinning,
+and rollback; see its `services/datadeke/README.md` runbook for details and reminders. The previous
+locally built production tag is retired; manual validation uses the same production build and smoke
+command:
 
 ```bash
 docker buildx build --platform linux/amd64 \
@@ -226,8 +276,10 @@ docker buildx build --platform linux/amd64 \
 scripts/docker-smoke.sh datadeke:manual https://datadeke.com "$(git rev-parse HEAD)"
 ```
 
-Do not expose port `8080` publicly; only the Cloudflare Tunnel reaches the origin. Private deploy and
-rollback steps live in `homelab-infra`.
+Emergency fallback for an already-published image uses the installed host script (see
+`homelab-infra/services/datadeke/README.md#emergency-manual-fallback`); normal rollback is a
+`Deploy DataDeke` `workflow_dispatch` with the prior published SHA. Do not expose port `8080` publicly;
+only the Cloudflare Tunnel reaches the origin.
 
 **Public ingress — LXC CT 113 `cloudflared` + Cloudflare edge**
 

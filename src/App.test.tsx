@@ -222,7 +222,9 @@ describe('App shell and routing', () => {
     await waitFor(() =>
       expect(screen.getByText(/Unknown model “missing”/)).toBeTruthy(),
     );
-    expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck');
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get('model')).toBe('moneypuck'),
+    );
     expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');
     expect(
       screen.getByRole('button', { name: /Model MoneyPuck/ }).textContent,

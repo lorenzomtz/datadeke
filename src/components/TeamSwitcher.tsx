@@ -231,7 +231,7 @@ export default function TeamSwitcher() {
   const record = selectedTeam ? formatTeamRecord(selectedTeam.standings) : '';
   const points = selectedTeam ? formatTeamPoints(selectedTeam.standings) : '';
   const triggerLabel = selectedTeam
-    ? `Team: ${selectedTeam.team.name}, ${record}, ${points}`
+    ? `Team ${selectedTeam.team.name} ${record} ${points}`
     : undefined;
 
   return (
@@ -254,15 +254,17 @@ export default function TeamSwitcher() {
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
       >
-        <span className="team-switcher__field-label">Team</span>
+        <span className="team-switcher__field-label">Team</span>{' '}
         {selectedTeam && (
-          <TeamLogo
-            abbr={selectedTeam.team.abbrev}
-            name={selectedTeam.team.name}
-            src={selectedTeam.team.logos.light}
-            size="sm"
-            className="team-switcher__trigger-logo"
-          />
+          <>
+            <TeamLogo
+              abbr={selectedTeam.team.abbrev}
+              name={selectedTeam.team.name}
+              src={selectedTeam.team.logos.light}
+              size="sm"
+              className="team-switcher__trigger-logo"
+            />{' '}
+          </>
         )}
         <span className="team-switcher__trigger-copy">
           <span className="team-switcher__team-name">
@@ -274,12 +276,14 @@ export default function TeamSwitcher() {
                   : 'Team unavailable')}
           </span>
           {selectedTeam && (
-            <span className="team-switcher__team-meta">
-              <span>{record}</span>
-              <span>{points}</span>
-            </span>
+            <>
+              {' '}
+              <span className="team-switcher__team-meta">
+                <span>{record}</span> <span>{points}</span>
+              </span>
+            </>
           )}
-        </span>
+        </span>{' '}
         <span className="team-switcher__chevron" aria-hidden="true">
           ▾
         </span>
@@ -333,7 +337,7 @@ export default function TeamSwitcher() {
                       const optionRecord = formatTeamRecord(entry.standings);
                       const optionPoints = formatTeamPoints(entry.standings);
                       const xgText = formatXgShare(entry.xgShare);
-                      const optionLabel = `${entry.team.name}, ${optionRecord}, ${optionPoints}, xG share ${xgText}`;
+                      const optionLabel = `${entry.team.name} ${optionRecord} ${optionPoints} xG ${xgText}`;
 
                       return (
                         <button
@@ -358,16 +362,16 @@ export default function TeamSwitcher() {
                             src={entry.team.logos.light}
                             size="sm"
                             className="team-switcher__option-logo"
-                          />
+                          />{' '}
                           <span className="team-switcher__option-copy">
                             <span className="team-switcher__option-name">
                               {entry.team.name}
-                            </span>
+                            </span>{' '}
                             <span className="team-switcher__option-meta">
-                              <span>{optionRecord}</span>
+                              <span>{optionRecord}</span>{' '}
                               <span>{optionPoints}</span>
                             </span>
-                          </span>
+                          </span>{' '}
                           <TeamXgBadge
                             teamName={entry.team.name}
                             xgShare={entry.xgShare}

@@ -182,7 +182,7 @@ describe('ModelSelector', () => {
       </Wrapper>,
     );
 
-    const trigger = await screen.findByRole('button', { name: /Model: MoneyPuck/ });
+    const trigger = await screen.findByRole('button', { name: /Model MoneyPuck/ });
     expect(trigger.textContent).toContain('MoneyPuck');
     expect(trigger.textContent).toContain('money-model-3');
     expect(document.querySelector('[data-slot="model-selector"]')).toBeTruthy();
@@ -221,7 +221,7 @@ describe('ModelSelector', () => {
     fireEvent.click(nstOption);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Model: Natural Stat Trick/ })).toBeTruthy(),
+      expect(screen.getByRole('button', { name: /Model Natural Stat Trick/ })).toBeTruthy(),
     );
     expect(new URLSearchParams(window.location.search).get('model')).toBe('naturalstattrick');
     expect(new URLSearchParams(window.location.search).get('team')).toBe('ANA');

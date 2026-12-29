@@ -51,8 +51,6 @@ function ShotLabWorkspace() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModel,
-    activeModelOption,
     activeModelStatus,
     activeProviderSnapshot,
     loadTeamPayload,
@@ -270,8 +268,6 @@ function ShotLabWorkspace() {
     setShooterQuery('');
   };
 
-  const modelCredit = activeModel ?? activeModelOption;
-
   return (
     <div className="shot-lab__workspace">
       <Card className="shot-lab__controls-card">
@@ -399,16 +395,6 @@ function ShotLabWorkspace() {
         >
           {summary}
         </p>
-        {modelCredit && (
-          <ActiveModelCredit
-            className="shot-lab__credit"
-            name={modelCredit.name}
-            attribution={modelCredit.attribution}
-            modelVersion={modelCredit.modelVersion}
-            syncedAt={modelCredit.syncedAt}
-            status="ready"
-          />
-        )}
       </Card>
 
       <ShotSummaryPanel
@@ -467,8 +453,20 @@ function ShotLabWorkspace() {
 }
 
 export default function ShotLabPage() {
+  const { activeModel, activeModelOption } = useTeamContext();
+  const modelCredit = activeModel ?? activeModelOption;
   return (
     <PageScaffold page="shotLab">
+      {modelCredit && (
+        <ActiveModelCredit
+          className="shot-lab__credit shot-lab__page-credit"
+          name={modelCredit.name}
+          attribution={modelCredit.attribution}
+          modelVersion={modelCredit.modelVersion}
+          syncedAt={modelCredit.syncedAt}
+          status="ready"
+        />
+      )}
       <CapabilityGate capability="shotLevel" title="Shot Lab unavailable">
         <ShotLabWorkspace />
       </CapabilityGate>

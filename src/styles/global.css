@@ -3601,6 +3601,12 @@ ul {
   border-top: 1px solid var(--dd-line);
 }
 
+.shot-lab__page-credit {
+  margin: 0 0 var(--dd-space-3);
+  padding-top: 0;
+  border-top: 0;
+}
+
 .shot-map-panel {
   display: flex;
   flex-direction: column;

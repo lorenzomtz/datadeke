@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { dot, plot, ruleX, ruleY, text } from '@observablehq/plot';
 import { useChartWidth } from '../hooks/useChartWidth';
+import { stripNestedPlotAriaLabels } from '../lib/plotAccessibility';
 import {
   formatDecimal,
   formatInteger,
@@ -262,6 +263,7 @@ export default function PaceMapChart({ data }: PaceMapChartProps) {
         ...labelMarks,
       ],
     }) as SVGSVGElement;
+    stripNestedPlotAriaLabels(element);
     element.setAttribute('role', 'img');
     element.classList.add('pace-map__svg');
     container.replaceChildren(element);

@@ -6,7 +6,7 @@ DataDeke is an independent hockey analytics workspace for exploring publicly ava
 models across every NHL team, skater, and shot. It does not train or publish an expected-goals model of its
 own; it normalizes and presents outputs from user-configurable Public model providers with clear attribution.
 
-> **Status:** Milestones M1–M5 are complete. Platform foundations include branding and metadata (#1), app
+> **Status:** Milestones M1–M6 are complete. Platform foundations include branding and metadata (#1), app
 > shell and routing (#2), design system (#3), league-wide data sync and delivery (#5), Public model
 > provider registry and configuration (#8), PR template and linkage workflow (#41–#43), developer
 > documentation (#7), coding standards (#40), CI and check guardrails (#38), responsive browser smoke
@@ -17,7 +17,10 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > (#12). Overview is live. Shot Lab is live with its filter workspace, Shot Summary, expected-goals-by-
 > period chart, top shooters, interactive D3 offensive-zone shot map, xG hexbin heat map, and shot log
 > with attribution. Players is live with its finishing scatter, player card and mini shot map, and
-> league-wide skater leaderboard. Standings remains a Placeholder Page ahead of M6 (Standings & Quality).
+> league-wide skater leaderboard. Standings is live with its league pace map, plain-language insights rail
+> with East/West playoff cut lines, and accessible Eastern/Western conference tables. M6 Cross-page QA
+> covers all 32 teams, provider states, active-model persistence and comparison, responsive layouts,
+> keyboard/touch flows, axe accessibility checks, runtime error states, and snapshot reproducibility.
 > Track work in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
@@ -113,11 +116,13 @@ pnpm test:browser
 ```
 
 `pnpm test:browser` builds production output and runs Playwright Chromium against the app and the committed
-design-system preview (`design-system.html`) at 390 px, 1024 px, and 1440 px. It checks document-level
-horizontal overflow, mobile and desktop navigation coverage, `DataTable` secondary-column collapse at
-`≤680 px`, visible `:focus-visible` outlines, reduced-motion spinner behavior, console errors from shared
-primitives, and the Team switcher's viewport fit, keyboard/touch behavior, selection persistence, and
-focus return.
+design-system preview (`design-system.html`) at phone, tablet, laptop, and desktop widths. It checks
+document-level horizontal overflow, mobile and desktop navigation coverage, `DataTable` secondary-column
+collapse (`≤680 px`; Standings tables below 760 px), visible `:focus-visible` outlines, reduced-motion
+spinner behavior, console errors, the Team switcher and Model selector keyboard/touch behavior, all 32
+teams across team Pages, provider and capability/attribution matrix states, active-model persistence and
+comparison, loading/error/retry states, and automated axe accessibility scans with no serious or critical
+violations.
 
 The pre-commit hook is opt-in. Run `pnpm hooks:install` once per clone to point Git at `.githooks/`; the
 `pre-commit` hook then runs `pnpm check` before each commit. You can bypass it for a work-in-progress commit
@@ -164,7 +169,7 @@ visualization responsibilities, and Model Hub behavior.
 | Overview | `#/overview` | Live team Overview | Team header/KPIs, expected-goals trend chart, finishing leaders, shot-map xG density preview, goaltending (GSAx) card, and recent-form card |
 | Shot Lab | `#/shot-lab` | Live filter, shot summary, period chart, top shooters, shot-map, heat-map, and shot log workspace | Perspective, situation, period, shooter search, view modes (Shots / xG heat / Both), zoom controls (0.75×–4× in 0.25× steps), reset/attempt count, page-level capability state, a live Shot Summary panel (Attempts, Shots on goal, Goals, Expected goals, Goals − xG, Shooting %, Average distance, High-danger attempts) with perspective chip, zero-attempt dashes/note, and shared definitions, an interactive D3 offensive-zone rink shot map with xG-sized outcome markers, missing-xG handling, viewport-clamped keyboard/touch tooltips, screen-reader shot summary, legend, and provider attribution, a d3-hexbin xG heat map with thinning, quantile colour ceiling, combined reduced-opacity overlay, Low/High legend, and bin tooltips, an Observable Plot expected-goals-by-period chart, a top-shooters panel, and a shot log with attribution |
 | Players | `#/players` | Live finishing scatter, player card with mini shot map, and league-wide skater leaderboard | League-wide finishing scatter, player card with mini shot map, and bounded leaderboard with shared selection across Overview and Players |
-| Standings | `#/standings` | Placeholder | Pace map, conference tables, and cut-line/playoff explainer |
+| Standings | `#/standings` | Live league pace map, insights rail, and conference standings tables | Observable Plot pace map, plain-language leaders and East/West cut lines, and accessible Eastern/Western tables |
 | Model Hub | `#/models` | Live selector, provider cards, capability matrix, comparison, and formula reference | Active-model selector, provider cards with setup guidance, Capability matrix, side-by-side comparison, derived-analytics formula table, provenance labels, and active-model attribution |
 
 Every Page route is shareable, resolves metadata as `{Page} · DataDeke`, and keeps all 32 NHL teams in

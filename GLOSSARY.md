@@ -47,3 +47,11 @@ _Avoid_: Source tag, data origin
 **Capability**:
 A boolean flag on a public model provider describing published record coverage: `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, or `periodSplits`.
 _Avoid_: Feature, support flag
+
+**Provider snapshot**:
+One **Public model provider**'s normalized, provider-isolated expected-goals records for one season: teams, games, skaters, goalies, and shots.
+_Avoid_: Provider file, provider data, provider export
+
+**Published snapshot**:
+One validated, versioned delivery of the complete league dataset — NHL facts and every **Provider snapshot** — identified by a snapshot id.
+_Avoid_: Snapshot, data snapshot, dataset version

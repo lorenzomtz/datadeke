@@ -6,7 +6,7 @@ The league-wide snapshot is produced by one command:
 pnpm data
 ```
 
-It fetches league-wide NHL facts for all 32 teams, runs configured provider adapters, validates the canonical snapshot, and writes split payloads for lazy loading to `public/data/`.
+It fetches league-wide NHL facts for all 32 teams, runs configured provider adapters, validates the canonical snapshot, and writes a **Published snapshot** of split JSON slices to the output directory (`public/data/` by default). Publishing uploads the validated snapshot to Cloudflare R2 at `data.datadeke.com`; the Docker image carries no snapshot data.
 
 See also [Getting Started](getting-started.md), [Provider Setup](providers.md), [Architecture](architecture.md), and the [Contributing Guide](../CONTRIBUTING.md).
 
@@ -25,6 +25,9 @@ See also [Getting Started](getting-started.md), [Provider Setup](providers.md), 
 | `--credentials-file` | `DD_CREDENTIALS_FILE` | none | path to local env file containing provider keys |
 | `--credentials-dir` | `DD_CREDENTIALS_DIR` | none | directory of `<providerId>.key` files |
 | `--status` | — | — | report provider status without syncing or printing secrets |
+| `--fixtures` | — | — | write a deterministic offline fixture Published snapshot (no network or credentials) |
+| `--publish` | — | — | upload the validated snapshot to R2 and flip `current.json` |
+| `--rollback <snapshotId>` | — | — | verify a stored snapshot and repoint `current.json` (no sync) |
 | `--help` | — | — | print usage |
 
 Refresh modes:
@@ -122,20 +125,39 @@ Values from different providers and model versions are never averaged or merged 
 
 ## Delivered files
 
+`pnpm data` writes a **Published snapshot** into the output directory:
+
 ```text
-public/data/
-├── manifest.json          # counts, provider statuses, sources/endpoints, file map
-├── league.json            # 32-team index, standings, team hrefs, provider metadata
-├── players/
-│   ├── index.json         # lightweight searchable player index (128+ bytes each)
-│   └── {playerId}.json    # player bio, season stats, team, provider slices
-├── teams/
-│   └── {abbrev}.json      # team info, standing row, roster refs, games, provider slices
-└── providers/
-    └── {providerId}.json  # full normalized ProviderSnapshot for available providers
+<outputDir>/
+├── current.json                         # { schemaVersion, snapshotId, season, generatedAt } — no-cache
+└── snapshots/<snapshotId>/
+    ├── manifest.json                    # counts, providers, sources, and slices{path:{sha256,bytes}}
+    ├── league.json                      # 32-team index, standings, team hrefs, provider metadata
+    ├── teams/{abbrev}.json              # official team, standings, roster, games (no provider slices)
+    ├── players/index.json               # lightweight searchable player index
+    ├── players/stats.json               # official season stats for all players
+    ├── players/{playerId}.json          # selected player payload (bio/stats + provider shots)
+    └── providers/{providerId}/
+        ├── meta.json                    # provider metadata/status/capabilities/attribution
+        ├── teams.json                   # all-team ProviderTeamRecord rows
+        ├── skaters.json                 # all-team skater rows (gameLog stripped)
+        ├── goalies.json                 # all-team goalie rows
+        └── teams/{abbrev}.json          # team record, team games, skater/goalie rows
+            └── shots-for.json, shots-against.json  # bounded shot records per perspective
 ```
 
-`teams/{abbrev}.json` includes the team's games with a `perspective` summary (`isHome`, opponent, scores, `result`). `players/{playerId}.json` includes player-scoped provider records and shots. Unavailable providers appear in `manifest.json` and `league.json` with an explicit reason and no provider file.
+Snapshot ids are UTC timestamps (`YYYYMMDDTHHMMSSZ`) derived from the sync's `generatedAt`. Every slice is compact JSON and `manifest.json` records its byte length and SHA-256 checksum. Slices are immutable and served with `Cache-Control: public, max-age=31536000, immutable` from `data.datadeke.com`; `current.json` is `no-cache` and revalidated with ETag. The SPA resolves the pointer once per session and fetches only the slices needed by the active Page. Provider records stay isolated by provider; unavailable providers appear in `league.json` and `manifest.json` with an explicit reason and have no provider directory.
+
+### Publishing, retention, and rollback
+
+With `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` set in the process environment or a local env file, `pnpm data --publish`:
+
+1. Verifies every local slice against the manifest's byte length and SHA-256 before upload.
+2. Uploads `snapshots/<snapshotId>/...` and verifies each upload (ETag where provided, manifest read-back).
+3. Skips publishing when every slice hash matches the current snapshot (no-op).
+4. Flips `current.json` only after all uploads verify, then prunes snapshots beyond the current plus two prior snapshots.
+
+A failed upload never moves `current.json`; objects uploaded by the failed attempt are removed. `pnpm data --rollback <snapshotId>` downloads and verifies the target manifest and every slice checksum and count before repointing `current.json`; rollback does not prune. The scheduled GitHub Actions workflow (`.github/workflows/data-publish.yml`) runs `pnpm data --publish` daily at 13:00 UTC and supports `workflow_dispatch` publish and rollback; provider and R2 credentials live in the `data-publish` environment secrets. Missing or rejected provider credentials publish an explicit unavailable Provider status with a workflow warning instead of substituting another provider.
 
 ## Provider adapter contract
 
@@ -212,3 +234,5 @@ Validation runs before delivery and fails with `DataValidationError` listing eve
 - active players with known teams, unique ids, position groups, at least one active skater and goalie per team, initials fallback when headshots are null, matching season stats, and at least one skater and goalie stat line per team;
 - provider metadata/snapshot consistency, supported provider IDs, optional table context shape (`tableType`, state fields, settings, and nested tables), available providers exposing at least one capability with non-empty matching record arrays, unique provider team/game record ids, positive unique provider player record ids (season participants may extend beyond the current active roster; those provider records remain in provider payloads while canonical player files cover active roster players), canonical team/game references, finite non-negative xG/expected-goals metrics at any nesting depth, finite (possibly negative) `goalsAboveExpected` / `goalsSavedAboveExpected` / `gsaa` / `gsax` fields, and complete metadata on every record;
 - count totals matching the arrays.
+
+Delivery and publication add integrity checks on top of snapshot validation: `manifest.json` lists every slice with its byte length and SHA-256, local writing verifies the slice files it produces, and `--publish`/`--rollback` verify hashes and counts before flipping `current.json`.

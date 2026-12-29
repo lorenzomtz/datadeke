@@ -11,3 +11,6 @@ dist
 test-results
 playwright-report
 blob-report
+
+# Generated Published snapshots are local/remote, never tracked
+/public/data

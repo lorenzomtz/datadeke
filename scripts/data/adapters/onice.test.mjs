@@ -349,7 +349,7 @@ describe('onice.dev adapter', () => {
         periodSplits: false,
       },
       attribution: { text: 'Data: onice.dev', url: 'https://onice.dev/' },
-      href: 'providers/onice.json',
+      href: 'providers/onice/meta.json',
     });
     expect(result.metas[0].tableContext).toMatchObject({
       tableType: 'aggregate-tables',

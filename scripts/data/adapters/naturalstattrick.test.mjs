@@ -327,7 +327,7 @@ describe('Natural Stat Trick adapter', () => {
         text: 'Natural Stat Trick (naturalstattrick.com)',
         url: 'https://www.naturalstattrick.com/',
       },
-      href: 'providers/naturalstattrick.json',
+      href: 'providers/naturalstattrick/meta.json',
     });
     expect(result.metas[0].tableContext).toMatchObject({
       strengthState: 'all',

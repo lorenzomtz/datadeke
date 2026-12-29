@@ -1,26 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ProviderMeta } from '../types/data';
 import { createFetchLeagueDataSource } from './leagueData';
-
-const META: ProviderMeta = {
-  providerId: 'moneypuck',
-  name: 'MoneyPuck',
-  status: 'available',
-  reason: null,
-  modelVersion: 'test-model-1.0',
-  syncedAt: '2026-12-22T12:00:00.000Z',
-  capabilities: {
-    shotLevel: true,
-    team: true,
-    skater: true,
-    goalie: true,
-    gameLog: true,
-    situation: true,
-    periodSplits: true,
-  },
-  attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
-  href: 'providers/moneypuck.json',
-};
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -29,6 +8,15 @@ function jsonResponse(body: unknown, status = 200): Response {
     json: async () => body,
   } as Response;
 }
+
+const SNAPSHOT_ID = '20261222T120000Z';
+
+const CURRENT = {
+  schemaVersion: 1,
+  snapshotId: SNAPSHOT_ID,
+  season: '20262027',
+  generatedAt: '2026-12-22T12:00:00.000Z',
+};
 
 const LEAGUE_BODY = {
   schemaVersion: 1,
@@ -51,21 +39,6 @@ const LEAGUE_BODY = {
   standings: [],
 };
 
-const PROVIDER_BODY = {
-  schemaVersion: 1,
-  season: '20262027',
-  providerId: 'moneypuck',
-  modelVersion: 'test-model-1.0',
-  syncedAt: '2026-12-22T12:00:00.000Z',
-  capabilities: META.capabilities,
-  attribution: META.attribution,
-  teams: [],
-  games: [],
-  skaters: [],
-  goalies: [],
-  shots: [],
-};
-
 const TEAM_BODY = {
   schemaVersion: 1,
   season: '20262027',
@@ -75,7 +48,6 @@ const TEAM_BODY = {
   standings: null,
   roster: [],
   games: [],
-  providers: {},
 };
 
 const PLAYER_BODY = {
@@ -88,68 +60,166 @@ const PLAYER_BODY = {
   providers: {},
 };
 
+const PROVIDER_HEADER = {
+  schemaVersion: 1,
+  season: '20262027',
+  providerId: 'moneypuck',
+  modelVersion: 'test-model-1.0',
+  syncedAt: '2026-12-22T12:00:00.000Z',
+  capabilities: {
+    shotLevel: true,
+    team: true,
+    skater: true,
+    goalie: true,
+    gameLog: true,
+    situation: true,
+    periodPieces: true,
+    periodSplits: true,
+  },
+  attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
+};
+
 describe('league data source', () => {
-  it('loads league.json and provider snapshots from the delivered data directory', async () => {
+  it('resolves the current pointer once and loads snapshot-scoped slices', async () => {
     const fetchImpl = vi
       .fn()
-      .mockResolvedValueOnce(jsonResponse(LEAGUE_BODY))
-      .mockResolvedValueOnce(jsonResponse(PROVIDER_BODY));
+      .mockResolvedValueOnce(jsonResponse(CURRENT))
+      .mockResolvedValueOnce(jsonResponse(LEAGUE_BODY));
     const source = createFetchLeagueDataSource({ fetchImpl });
 
     await expect(source.loadLeague()).resolves.toEqual(LEAGUE_BODY);
-    await expect(source.loadProvider(META)).resolves.toEqual(PROVIDER_BODY);
+    await expect(source.loadLeague()).resolves.toEqual(LEAGUE_BODY);
 
-    expect(fetchImpl.mock.calls[0][0]).toBe('/data/league.json');
-    expect(fetchImpl.mock.calls[1][0]).toBe('/data/providers/moneypuck.json');
+    expect(fetchImpl.mock.calls.map((call) => call[0])).toEqual([
+      '/data/current.json',
+      `/data/snapshots/${SNAPSHOT_ID}/league.json`,
+    ]);
   });
 
-  it('loads normalized team snapshots by abbreviation', async () => {
-    const fetchImpl = vi.fn().mockResolvedValueOnce(jsonResponse(TEAM_BODY));
+  it('loads normalized team and player snapshots by id', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(CURRENT))
+      .mockResolvedValueOnce(jsonResponse(TEAM_BODY))
+      .mockResolvedValueOnce(jsonResponse(PLAYER_BODY));
     const source = createFetchLeagueDataSource({ fetchImpl });
 
     await expect(source.loadTeam?.('ana')).resolves.toEqual(TEAM_BODY);
-    expect(fetchImpl.mock.calls[0][0]).toBe('/data/teams/ANA.json');
+    await expect(source.loadPlayer?.(8478402)).resolves.toEqual(PLAYER_BODY);
+    expect(fetchImpl.mock.calls.map((call) => call[0])).toEqual([
+      '/data/current.json',
+      `/data/snapshots/${SNAPSHOT_ID}/teams/ANA.json`,
+      `/data/snapshots/${SNAPSHOT_ID}/players/8478402.json`,
+    ]);
   });
 
-  it('loads player snapshots by numeric id', async () => {
-    const fetchImpl = vi.fn().mockResolvedValueOnce(jsonResponse(PLAYER_BODY));
+  it('loads bounded provider slices without requesting a full provider snapshot', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(CURRENT))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...PROVIDER_HEADER, teams: [] }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ ...PROVIDER_HEADER, skaters: [] }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ ...PROVIDER_HEADER, goalies: [] }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          ...PROVIDER_HEADER,
+          team: null,
+          games: [],
+          skaters: [],
+          goalies: [],
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ ...PROVIDER_HEADER, shots: [] }));
     const source = createFetchLeagueDataSource({ fetchImpl });
 
-    await expect(source.loadPlayer?.(8478402)).resolves.toEqual(PLAYER_BODY);
-    expect(fetchImpl.mock.calls[0][0]).toBe('/data/players/8478402.json');
+    await source.loadProviderTeams?.('moneypuck');
+    await source.loadProviderSkaters?.('moneypuck');
+    await source.loadProviderGoalies?.('moneypuck');
+    await source.loadProviderTeam?.('moneypuck', 'ana');
+    await source.loadProviderTeamShots?.('moneypuck', 'ana', 'for');
+
+    expect(fetchImpl.mock.calls.map((call) => call[0])).toEqual([
+      '/data/current.json',
+      `/data/snapshots/${SNAPSHOT_ID}/providers/moneypuck/teams.json`,
+      `/data/snapshots/${SNAPSHOT_ID}/providers/moneypuck/skaters.json`,
+      `/data/snapshots/${SNAPSHOT_ID}/providers/moneypuck/goalies.json`,
+      `/data/snapshots/${SNAPSHOT_ID}/providers/moneypuck/teams/ANA.json`,
+      `/data/snapshots/${SNAPSHOT_ID}/providers/moneypuck/teams/ANA/shots-for.json`,
+    ]);
+    expect('loadProvider' in source).toBe(false);
   });
 
   it('uses a configured base URL and normalizes slashes', async () => {
-    const fetchImpl = vi.fn().mockResolvedValueOnce(jsonResponse(LEAGUE_BODY));
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(CURRENT))
+      .mockResolvedValueOnce(jsonResponse(LEAGUE_BODY));
     const source = createFetchLeagueDataSource({ fetchImpl, baseUrl: '/snapshot/' });
 
     await source.loadLeague();
-    expect(fetchImpl.mock.calls[0][0]).toBe('/snapshot/league.json');
+    expect(fetchImpl.mock.calls.map((call) => call[0])).toEqual([
+      '/snapshot/current.json',
+      `/snapshot/snapshots/${SNAPSHOT_ID}/league.json`,
+    ]);
   });
 
-  it('fails with a clear error on HTTP errors and malformed payloads', async () => {
+  it('re-resolves the current pointer after a missing snapshot slice so retry recovers', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(CURRENT))
+      .mockResolvedValueOnce(jsonResponse({}, 404))
+      .mockResolvedValueOnce(jsonResponse({ ...CURRENT, snapshotId: '20261224T000000Z' }))
+      .mockResolvedValueOnce(jsonResponse(LEAGUE_BODY));
+    const source = createFetchLeagueDataSource({ fetchImpl });
+
+    await expect(source.loadLeague()).rejects.toThrow(/404/);
+    await expect(source.loadLeague()).resolves.toEqual(LEAGUE_BODY);
+    expect(fetchImpl.mock.calls.map((call) => call[0])).toEqual([
+      '/data/current.json',
+      `/data/snapshots/${SNAPSHOT_ID}/league.json`,
+      '/data/current.json',
+      '/data/snapshots/20261224T000000Z/league.json',
+    ]);
+  });
+
+  it('rejects unsupported schema versions and malformed or failed responses', async () => {
+    const unsupportedPointer = createFetchLeagueDataSource({
+      fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ ...CURRENT, schemaVersion: 2 })),
+    });
+    await expect(unsupportedPointer.loadLeague()).rejects.toThrow(/unsupported schemaVersion 2/i);
+
     const httpError = createFetchLeagueDataSource({
       fetchImpl: vi.fn().mockResolvedValue(jsonResponse({}, 503)),
     });
     await expect(httpError.loadLeague()).rejects.toThrow(/503/);
 
     const malformedLeague = createFetchLeagueDataSource({
-      fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ teams: null })),
+      fetchImpl: vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(CURRENT))
+        .mockResolvedValueOnce(jsonResponse({ teams: null })),
     });
     await expect(malformedLeague.loadLeague()).rejects.toThrow(/league snapshot/i);
 
-    const malformedProvider = createFetchLeagueDataSource({
-      fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ providerId: 'moneypuck', teams: null })),
-    });
-    await expect(malformedProvider.loadProvider(META)).rejects.toThrow(/provider snapshot/i);
-
     const malformedTeam = createFetchLeagueDataSource({
-      fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ schemaVersion: 1, team: null, games: [] })),
+      fetchImpl: vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(CURRENT))
+        .mockResolvedValueOnce(jsonResponse({ schemaVersion: 1, team: null, games: [] })),
     });
     await expect(malformedTeam.loadTeam?.('ANA')).rejects.toThrow(/team snapshot/i);
 
     const malformedPlayer = createFetchLeagueDataSource({
-      fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ schemaVersion: 1, player: null })),
+      fetchImpl: vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(CURRENT))
+        .mockResolvedValueOnce(jsonResponse({ schemaVersion: 1, player: null })),
     });
     await expect(malformedPlayer.loadPlayer?.(8478402)).rejects.toThrow(/player snapshot/i);
   });

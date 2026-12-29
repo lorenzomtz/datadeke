@@ -121,7 +121,7 @@ test('Standings pace map exposes touch tooltips on a touch device', async ({ bro
 test('league snapshot error and retry recover the page cleanly', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   let leagueRequests = 0;
-  await page.route('**/data/league.json', async (route) => {
+  await page.route('**/snapshots/*/league.json', async (route) => {
     leagueRequests += 1;
     if (leagueRequests === 1) {
       await route.fulfill({
@@ -158,7 +158,7 @@ test('league snapshot error and retry recover the page cleanly', async ({ page }
 test('provider snapshot failure shows an error state and recovers on retry', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   let providerRequests = 0;
-  await page.route('**/data/providers/moneypuck.json', async (route) => {
+  await page.route('**/snapshots/*/providers/moneypuck/teams.json', async (route) => {
     providerRequests += 1;
     if (providerRequests === 1) {
       await route.fulfill({
@@ -196,7 +196,7 @@ test('provider snapshot failure shows an error state and recovers on retry', asy
 
 test('loading state is announced while the league snapshot is in flight', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.route('**/data/league.json', async (route) => {
+  await page.route('**/snapshots/*/league.json', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 800));
     await route.continue();
   });

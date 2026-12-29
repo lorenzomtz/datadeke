@@ -138,13 +138,9 @@ assert_revalidates "$TMP_DIR/release.headers" "$BASE/release.json" "/release.jso
 node "$SCRIPT_DIR/check-release-json.mjs" "$TMP_DIR/release.body" "$EXPECTED_BUILD_SHA" ||
   fail "/release.json is missing, malformed, or does not match expected sha '${EXPECTED_BUILD_SHA}'"
 
-# Data snapshot JSON revalidates and compresses
-fetch "$BASE/data/manifest.json" "$TMP_DIR/manifest" --compressed
-assert_header "$TMP_DIR/manifest.headers" "Content-Type" '^application/json' "/data/manifest.json"
-assert_header "$TMP_DIR/manifest.headers" "Cache-Control" 'no-cache' "/data/manifest.json"
-assert_header "$TMP_DIR/manifest.headers" "Content-Encoding" '^gzip$' "/data/manifest.json"
-assert_revalidates "$TMP_DIR/manifest.headers" "$BASE/data/manifest.json" "/data/manifest.json"
-assert_status "$BASE/data/league.json" 200 "/data/league.json"
+# Snapshot data is served from the data host, never from the origin image
+assert_status "$BASE/data/manifest.json" 404 "/data/manifest.json"
+assert_status "$BASE/data/league.json" 404 "/data/league.json"
 
 # Brand assets and web manifest MIME types
 fetch "$BASE/favicon.svg" "$TMP_DIR/favicon"
@@ -185,7 +181,7 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
   fi
 ' || fail "image contains source, tests, dependencies, caches, or secret files"
 docker run --rm --entrypoint sh "$IMAGE" -c \
-  'test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html/design-system.html && test -f /usr/share/nginx/html/data/manifest.json && test -f /usr/share/nginx/html/release.json' ||
+  'test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html/design-system.html && test ! -e /usr/share/nginx/html/data && test -f /usr/share/nginx/html/release.json' ||
   fail "image is missing static build output"
 
 echo "PASS: $IMAGE"

@@ -322,6 +322,9 @@ export interface PlayerRef {
 }
 
 export interface ProviderTeamSlice {
+  schemaVersion: 1;
+  season: string;
+  providerId: ProviderId;
   modelVersion: string;
   syncedAt: string;
   capabilities: ProviderCapabilities;
@@ -330,6 +333,50 @@ export interface ProviderTeamSlice {
   games: ProviderGameRecord[];
   skaters: ProviderPlayerRecord[];
   goalies: ProviderPlayerRecord[];
+}
+
+export interface ProviderTeamsSlice {
+  schemaVersion: 1;
+  season: string;
+  providerId: ProviderId;
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  teams: ProviderTeamRecord[];
+}
+
+export interface ProviderSkatersSlice {
+  schemaVersion: 1;
+  season: string;
+  providerId: ProviderId;
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  skaters: ProviderPlayerRecord[];
+}
+
+export interface ProviderGoaliesSlice {
+  schemaVersion: 1;
+  season: string;
+  providerId: ProviderId;
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  goalies: ProviderPlayerRecord[];
+}
+
+export interface ProviderShotsSlice {
+  schemaVersion: 1;
+  season: string;
+  providerId: ProviderId;
+  modelVersion: string;
+  syncedAt: string;
+  capabilities: ProviderCapabilities;
+  attribution: ProviderAttribution;
+  shots: Shot[];
 }
 
 export interface ProviderPlayerSlice {
@@ -363,7 +410,6 @@ export interface TeamPayload {
   standings: StandingsRow | null;
   roster: PlayerRef[];
   games: TeamGame[];
-  providers: Record<string, ProviderTeamSlice>;
 }
 
 export interface PlayerPayload {
@@ -383,6 +429,49 @@ export interface PlayerIndex {
   snapshotDate: string;
   count: number;
   players: PlayerRef[];
+}
+
+export interface PlayerStatsEntry {
+  playerId: number;
+  teamAbbrev: string;
+  positionGroup: PositionGroup;
+  positionCode: string | null;
+  seasonStats: SkaterSeason | GoalieSeason | null;
+}
+
+export interface PlayerStatsIndex {
+  schemaVersion: 1;
+  season: string;
+  generatedAt: string;
+  snapshotDate: string;
+  count: number;
+  players: PlayerStatsEntry[];
+}
+
+export interface CurrentPointer {
+  schemaVersion: 1;
+  snapshotId: string;
+  season: string;
+  generatedAt: string;
+}
+
+export interface SnapshotSliceMetadata {
+  sha256: string;
+  bytes: number;
+}
+
+export interface SnapshotManifest {
+  schemaVersion: 1;
+  snapshotId: string;
+  season: string;
+  defaultModel?: ProviderId;
+  generatedAt: string;
+  snapshotDate: string;
+  counts: LeagueSnapshotCounts;
+  files: Record<string, string>;
+  providers: ProviderMeta[];
+  sources: Manifest['sources'];
+  slices: Record<string, SnapshotSliceMetadata>;
 }
 
 export interface LeagueSnapshotCounts {

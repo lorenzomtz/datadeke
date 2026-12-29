@@ -1,11 +1,16 @@
 // @vitest-environment node
-import { access, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { writeFixtureSnapshot } from './fixtureSnapshot.mjs';
 
-const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
-const dataDir = path.join(repoRoot, 'public/data');
+const silentLogger = { info() {}, warn() {}, error() {} };
+const MAX_SLICE_BYTES = 1_500_000;
+let tempDir;
+let outputDir;
+let snapshotId;
 
 async function readJson(filePath) {
   return JSON.parse(await readFile(filePath, 'utf8'));
@@ -13,59 +18,139 @@ async function readJson(filePath) {
 
 async function exists(filePath) {
   try {
-    await access(filePath);
+    await stat(filePath);
     return true;
   } catch {
     return false;
   }
 }
 
-describe('delivered all-32-team snapshot', () => {
-  it('contains valid league, team, player, and provider files matching manifest metadata', async () => {
-    const league = await readJson(path.join(dataDir, 'league.json'));
-    const manifest = await readJson(path.join(dataDir, 'manifest.json'));
+beforeAll(async () => {
+  tempDir = await mkdtemp(path.join(os.tmpdir(), 'datadeke-snapshot-test-'));
+  outputDir = path.join(tempDir, 'public/data');
+  const { delivery } = await writeFixtureSnapshot({
+    outputDir,
+    logger: silentLogger,
+  });
+  snapshotId = delivery.snapshotId;
+}, 60000);
 
-    expect(league.schemaVersion).toBe(1);
+afterAll(async () => {
+  await rm(tempDir, { recursive: true, force: true });
+});
+
+describe('fixture Published snapshot', () => {
+  it('writes a pointer, checksummed manifest, and bounded snapshot-scoped slices', async () => {
+    const current = await readJson(path.join(outputDir, 'current.json'));
+    expect(current).toMatchObject({
+      schemaVersion: 1,
+      snapshotId,
+      season: '20262027',
+    });
+    expect(await exists(path.join(outputDir, 'league.json'))).toBe(false);
+
+    const snapshotDir = path.join(outputDir, 'snapshots', snapshotId);
+    const manifest = await readJson(path.join(snapshotDir, 'manifest.json'));
+    expect(manifest.snapshotId).toBe(snapshotId);
+    expect(manifest.schemaVersion).toBe(1);
+    expect(Object.keys(manifest.slices).length).toBeGreaterThan(400);
+
+    for (const [relativePath, entry] of Object.entries(manifest.slices)) {
+      const body = await readFile(path.join(snapshotDir, relativePath));
+      expect(body.length, relativePath).toBe(entry.bytes);
+      expect(entry.bytes, relativePath).toBeLessThanOrEqual(MAX_SLICE_BYTES);
+      expect(createHash('sha256').update(body).digest('hex'), relativePath).toBe(
+        entry.sha256,
+      );
+    }
+  });
+
+  it('contains a complete 32-team league with all pages/providers and no leakage', async () => {
+    const snapshotDir = path.join(outputDir, 'snapshots', snapshotId);
+    const league = await readJson(path.join(snapshotDir, 'league.json'));
     expect(league.counts.teams).toBe(32);
     expect(league.teams).toHaveLength(32);
     expect(league.standings).toHaveLength(32);
     expect(new Set(league.teams.map((team) => team.abbrev)).size).toBe(32);
     expect(new Set(league.standings.map((row) => row.teamAbbrev)).size).toBe(32);
-    expect(manifest.snapshotDate).toBe(league.snapshotDate);
-    expect(manifest.counts).toEqual(league.counts);
-    expect(manifest.providers).toHaveLength(4);
 
     for (const team of league.teams) {
-      const standing = league.standings.find((row) => row.teamAbbrev === team.abbrev);
-      expect(standing, `standings row for ${team.abbrev}`).toBeTruthy();
-      expect(standing.gamesPlayed).toBeGreaterThan(0);
-      expect(await exists(path.join(dataDir, team.href))).toBe(true);
+      expect(await exists(path.join(snapshotDir, team.href)), team.href).toBe(true);
     }
 
-    const playerIndex = await readJson(path.join(dataDir, 'players/index.json'));
-    expect(playerIndex.count).toBe(league.counts.players);
-    expect(playerIndex.players).toHaveLength(league.counts.players);
-    expect(playerIndex.players.length).toBeGreaterThanOrEqual(32);
+    const availableProviders = league.providers.filter(
+      (provider) => provider.status === 'available',
+    );
+    expect(availableProviders.map((provider) => provider.providerId).sort()).toEqual([
+      'moneypuck',
+      'onice',
+      'pucknightly',
+    ]);
 
     for (const provider of league.providers) {
       if (provider.status === 'available') {
-        expect(provider.href, `${provider.providerId} href`).toBeTruthy();
-        expect(provider.modelVersion).toBeTruthy();
-        expect(provider.syncedAt).toBeTruthy();
-        expect(provider.capabilities).toBeTruthy();
-        expect(provider.attribution.text).toBeTruthy();
-        expect(await exists(path.join(dataDir, provider.href))).toBe(true);
+        expect(provider.href).toBe(`providers/${provider.providerId}/meta.json`);
+        expect(await exists(path.join(snapshotDir, provider.href))).toBe(true);
+        for (const team of league.teams) {
+          expect(
+            await exists(
+              path.join(
+                snapshotDir,
+                'providers',
+                provider.providerId,
+                'teams',
+                `${team.abbrev}.json`,
+              ),
+            ),
+          ).toBe(true);
+          expect(
+            await exists(
+              path.join(
+                snapshotDir,
+                'providers',
+                provider.providerId,
+                'teams',
+                team.abbrev,
+                'shots-for.json',
+              ),
+            ),
+          ).toBe(true);
+        }
       } else {
         expect(provider.reason).toBeTruthy();
+        expect(provider.href).toBeNull();
       }
     }
+    expect(
+      await exists(path.join(snapshotDir, 'providers', 'naturalstattrick')),
+    ).toBe(false);
 
-    const manifestSources = manifest.sources.providers.map((provider) => provider.providerId).sort();
-    expect(manifestSources).toEqual(
-      league.providers
-        .filter((provider) => provider.status === 'available')
-        .map((provider) => provider.providerId)
-        .sort(),
+    const playerIndex = await readJson(path.join(snapshotDir, 'players', 'index.json'));
+    expect(playerIndex.count).toBe(league.counts.players);
+   expect(playerIndex.players).toHaveLength(league.counts.players);
+    const playerStats = await readJson(path.join(snapshotDir, 'players', 'stats.json'));
+    expect(playerStats.players).toHaveLength(league.counts.players);
+
+    const skaters = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'skaters.json'),
     );
+    expect(skaters.skaters.length).toBeGreaterThan(0);
+    expect(skaters.skaters[0]).toMatchObject({
+      providerId: 'moneypuck',
+      modelVersion: expect.any(String),
+      syncedAt: expect.any(String),
+      attribution: { text: 'xG data: MoneyPuck.com' },
+    });
+    expect(skaters.skaters[0].gameLog).toBeUndefined();
+
+    const shots = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'teams', 'ANA', 'shots-for.json'),
+    );
+    expect(shots.shots.length).toBeGreaterThan(0);
+    expect(shots.shots[0]).toMatchObject({
+      teamAbbrev: 'ANA',
+      providerId: 'moneypuck',
+      attribution: expect.any(Object),
+    });
   });
 });

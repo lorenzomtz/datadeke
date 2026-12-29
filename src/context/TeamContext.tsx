@@ -37,9 +37,11 @@ import type {
   LeagueIndex,
   PlayerIndex,
   PlayerPayload,
+  PlayerStatsIndex,
   ProviderId,
   ProviderMeta,
   ProviderSnapshot,
+  ProviderTeamRecord,
   TeamPayload,
 } from '../types/data';
 
@@ -59,17 +61,14 @@ export interface TeamContextValue {
   activeModel: TeamModelSummary | null;
   activeModelId: string | null;
   activeModelOption: ModelOption | null;
+  activeProviderMeta: ProviderMeta | null;
   activeModelStatus: ActiveModelStatus;
   activeModelError: string | null;
-  activeProviderSnapshot: ProviderSnapshot | null;
   modelOptions: ModelOption[];
   modelNotice: string | null;
   selectModel: (modelId: string) => boolean;
-  loadProviderSnapshot: (
-    providerId: ProviderId,
-    signal?: AbortSignal,
-  ) => Promise<ProviderSnapshot>;
   loadPlayerIndex: (signal?: AbortSignal) => Promise<PlayerIndex | null>;
+  loadPlayerStats: (signal?: AbortSignal) => Promise<PlayerStatsIndex | null>;
   loadTeamPayload: (
     teamAbbrev: string,
     signal?: AbortSignal,
@@ -78,6 +77,19 @@ export interface TeamContextValue {
     playerId: number,
     signal?: AbortSignal,
   ) => Promise<PlayerPayload | null>;
+  loadProviderTeamData: (
+    providerId: ProviderId,
+    teamAbbrev: string,
+    signal?: AbortSignal,
+  ) => Promise<ProviderSnapshot>;
+  loadProviderSkaterSnapshot: (
+    providerId: ProviderId,
+    signal?: AbortSignal,
+  ) => Promise<ProviderSnapshot>;
+  loadProviderComparisonSnapshot: (
+    providerId: ProviderId,
+    signal?: AbortSignal,
+  ) => Promise<ProviderSnapshot>;
   selectedPlayerId: number | null;
   setSelectedPlayerId: Dispatch<SetStateAction<number | null>>;
   teamChangeVersion: number;
@@ -143,9 +155,17 @@ export function TeamProvider({
     }
   }
   const controlledModel = activeModelId !== undefined;
-  const [activeProviderSnapshot, setActiveProviderSnapshot] = useState<ProviderSnapshot | null>(null);
+  const [activeProviderTeams, setActiveProviderTeams] = useState<ProviderTeamRecord[] | null>(
+    null,
+  );
   const [activeModelStatus, setActiveModelStatus] = useState<ActiveModelStatus>('idle');
   const [activeModelError, setActiveModelError] = useState<string | null>(null);
+  const legacySnapshotsRef = useRef(new Map<ProviderId, ProviderSnapshot>());
+  const sliceCachesRef = useRef({
+    team: new Map<string, Promise<ProviderSnapshot>>(),
+    skaters: new Map<string, Promise<ProviderSnapshot>>(),
+    comparison: new Map<string, Promise<ProviderSnapshot>>(),
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -341,8 +361,77 @@ export function TeamProvider({
     return modelOptions.find((option) => option.providerId === providerId) ?? null;
   }, [activeProviderMeta, activeModelIdValue, modelOptions]);
 
-  const loadProviderSnapshot = useCallback(
-    async (providerId: ProviderId, signal?: AbortSignal): Promise<ProviderSnapshot> => {
+  useEffect(() => {
+    if (!league) {
+      setActiveProviderTeams(null);
+      setActiveModelStatus('idle');
+      setActiveModelError(null);
+      return;
+    }
+    if (
+      !activeProviderMeta ||
+      activeProviderMeta.status !== 'available' ||
+      !activeProviderMeta.capabilities?.team
+    ) {
+      setActiveProviderTeams(null);
+      setActiveModelStatus('unavailable');
+      setActiveModelError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setActiveProviderTeams(null);
+    setActiveModelStatus('loading');
+    setActiveModelError(null);
+
+    const loadTeams = async (): Promise<ProviderTeamRecord[]> => {
+      if (source.loadProviderTeams) {
+        const slice = await source.loadProviderTeams(
+          activeProviderMeta.providerId,
+          controller.signal,
+        );
+        if (slice.providerId !== activeProviderMeta.providerId) {
+          throw new Error(
+            `Provider teams ${slice.providerId} do not match active model ${activeProviderMeta.providerId}.`,
+          );
+        }
+        return slice.teams;
+      }
+      if (source.loadProvider) {
+        const snapshot = await source.loadProvider(activeProviderMeta, controller.signal);
+        if (snapshot.providerId !== activeProviderMeta.providerId) {
+          throw new Error(
+            `Provider snapshot ${snapshot.providerId} does not match active model ${activeProviderMeta.providerId}.`,
+          );
+        }
+        legacySnapshotsRef.current.set(activeProviderMeta.providerId, snapshot);
+        return snapshot.teams;
+      }
+      throw new Error('The data source does not provide provider team data.');
+    };
+
+    loadTeams()
+      .then((teams) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setActiveProviderTeams(teams);
+        setActiveModelStatus('ready');
+      })
+      .catch((providerError: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setActiveProviderTeams(null);
+        setActiveModelError(errorMessage(providerError));
+        setActiveModelStatus('error');
+      });
+
+    return () => controller.abort();
+  }, [league, activeProviderMeta, source, reloadVersion]);
+
+  const resolveProviderMeta = useCallback(
+    (providerId: ProviderId): ProviderMeta => {
       if (!league) {
         throw new Error('The league snapshot is not loaded.');
       }
@@ -350,18 +439,214 @@ export function TeamProvider({
       if (!meta) {
         throw new Error(`Provider ${providerId} is missing from the league snapshot.`);
       }
-      if (meta.status !== 'available' || !meta.href) {
+      if (meta.status !== 'available') {
         throw new Error(meta.reason ?? `Provider ${providerId} is unavailable for this sync.`);
       }
+      return meta;
+    },
+    [league],
+  );
+
+  const getLegacySnapshot = useCallback(
+    async (meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot> => {
+      const cached = legacySnapshotsRef.current.get(meta.providerId);
+      if (cached) {
+        return cached;
+      }
+      if (!source.loadProvider) {
+        throw new Error('The data source does not provide provider data.');
+      }
       const snapshot = await source.loadProvider(meta, signal);
-      if (snapshot.providerId !== providerId) {
+      if (snapshot.providerId !== meta.providerId) {
         throw new Error(
-          `Provider snapshot ${snapshot.providerId} does not match requested model ${providerId}.`,
+          `Provider snapshot ${snapshot.providerId} does not match requested model ${meta.providerId}.`,
         );
       }
+      legacySnapshotsRef.current.set(meta.providerId, snapshot);
       return snapshot;
     },
-    [league, source],
+    [source],
+  );
+
+  const loadProviderTeamData = useCallback(
+    (providerId: ProviderId, teamAbbrev: string, signal?: AbortSignal): Promise<ProviderSnapshot> => {
+      const normalized = teamAbbrev.trim().toUpperCase();
+      let meta: ProviderMeta;
+      try {
+        meta = resolveProviderMeta(providerId);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      if (!normalized) {
+        return Promise.reject(
+          new Error('A team abbreviation is required to load provider team data.'),
+        );
+      }
+      const key = `${providerId}:${normalized}`;
+      const cached = sliceCachesRef.current.team.get(key);
+      if (cached) {
+        return cached;
+      }
+
+      const promise = (async () => {
+        if (
+          source.loadProviderTeam &&
+          source.loadProviderTeamShots &&
+          source.loadProviderTeams &&
+          source.loadProviderSkaters
+        ) {
+          const needsShots = meta.capabilities?.shotLevel === true;
+          const [teamsSlice, teamSlice, forShots, againstShots] = await Promise.all([
+            source.loadProviderTeams(providerId, signal),
+            source.loadProviderTeam(providerId, normalized, signal),
+            needsShots
+              ? source.loadProviderTeamShots(providerId, normalized, 'for', signal)
+              : Promise.resolve(null),
+            needsShots
+              ? source.loadProviderTeamShots(providerId, normalized, 'against', signal)
+              : Promise.resolve(null),
+          ]);
+          if (teamSlice.providerId !== providerId || teamsSlice.providerId !== providerId) {
+            throw new Error(`Provider slices do not match requested model ${providerId}.`);
+          }
+          return {
+            schemaVersion: 1,
+            season: league?.season ?? teamSlice.season,
+            providerId,
+            modelVersion: teamSlice.modelVersion,
+            syncedAt: teamSlice.syncedAt,
+            capabilities: teamSlice.capabilities,
+            attribution: teamSlice.attribution,
+            teams: teamsSlice.teams,
+            games: teamSlice.games,
+            skaters: teamSlice.skaters,
+            goalies: teamSlice.goalies,
+            shots: [...(forShots?.shots ?? []), ...(againstShots?.shots ?? [])],
+          } satisfies ProviderSnapshot;
+        }
+        if (source.loadProvider) {
+          return getLegacySnapshot(meta, signal);
+        }
+        throw new Error('The data source does not provide provider team slices.');
+      })().catch((error) => {
+        sliceCachesRef.current.team.delete(key);
+        throw error;
+      });
+
+      sliceCachesRef.current.team.set(key, promise);
+      return promise;
+    },
+    [getLegacySnapshot, league?.season, resolveProviderMeta, source],
+  );
+
+  const loadProviderSkaterSnapshot = useCallback(
+    (providerId: ProviderId, signal?: AbortSignal): Promise<ProviderSnapshot> => {
+      let meta: ProviderMeta;
+      try {
+        meta = resolveProviderMeta(providerId);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      const cached = sliceCachesRef.current.skaters.get(providerId);
+      if (cached) {
+        return cached;
+      }
+
+      const promise = (async () => {
+        if (source.loadProviderSkaters) {
+          const slice = await source.loadProviderSkaters(providerId, signal);
+          if (slice.providerId !== providerId) {
+            throw new Error(`Provider skaters do not match requested model ${providerId}.`);
+          }
+          return {
+            schemaVersion: 1,
+            season: slice.season,
+            providerId,
+            modelVersion: slice.modelVersion,
+            syncedAt: slice.syncedAt,
+            capabilities: slice.capabilities,
+            attribution: slice.attribution,
+            teams: [],
+            games: [],
+            skaters: slice.skaters,
+            goalies: [],
+            shots: [],
+          } satisfies ProviderSnapshot;
+        }
+        if (source.loadProvider) {
+          return getLegacySnapshot(meta, signal);
+        }
+        throw new Error('The data source does not provide provider skater slices.');
+      })().catch((error) => {
+        sliceCachesRef.current.skaters.delete(providerId);
+        throw error;
+      });
+
+      sliceCachesRef.current.skaters.set(providerId, promise);
+      return promise;
+    },
+    [getLegacySnapshot, resolveProviderMeta, source],
+  );
+
+  const loadProviderComparisonSnapshot = useCallback(
+    (providerId: ProviderId, signal?: AbortSignal): Promise<ProviderSnapshot> => {
+      let meta: ProviderMeta;
+      try {
+        meta = resolveProviderMeta(providerId);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      const cached = sliceCachesRef.current.comparison.get(providerId);
+      if (cached) {
+        return cached;
+      }
+
+      const promise = (async () => {
+        if (
+          source.loadProviderTeams &&
+          source.loadProviderSkaters &&
+          source.loadProviderGoalies
+        ) {
+          const [teamsSlice, skatersSlice, goaliesSlice] = await Promise.all([
+            source.loadProviderTeams(providerId, signal),
+            source.loadProviderSkaters(providerId, signal),
+            source.loadProviderGoalies(providerId, signal),
+          ]);
+          if (
+            teamsSlice.providerId !== providerId ||
+            skatersSlice.providerId !== providerId ||
+            goaliesSlice.providerId !== providerId
+          ) {
+            throw new Error(`Provider slices do not match requested model ${providerId}.`);
+          }
+          return {
+            schemaVersion: 1,
+            season: teamsSlice.season,
+            providerId,
+            modelVersion: teamsSlice.modelVersion,
+            syncedAt: teamsSlice.syncedAt,
+            capabilities: teamsSlice.capabilities,
+            attribution: teamsSlice.attribution,
+            teams: teamsSlice.teams,
+            games: [],
+            skaters: skatersSlice.skaters,
+            goalies: goaliesSlice.goalies,
+            shots: [],
+          } satisfies ProviderSnapshot;
+        }
+        if (source.loadProvider) {
+          return getLegacySnapshot(meta, signal);
+        }
+        throw new Error('The data source does not provide provider comparison slices.');
+      })().catch((error) => {
+        sliceCachesRef.current.comparison.delete(providerId);
+        throw error;
+      });
+
+      sliceCachesRef.current.comparison.set(providerId, promise);
+      return promise;
+    },
+    [getLegacySnapshot, resolveProviderMeta, source],
   );
 
   const loadPlayerIndex = useCallback(
@@ -370,6 +655,16 @@ export function TeamProvider({
         return null;
       }
       return source.loadPlayerIndex(signal);
+    },
+    [source],
+  );
+
+  const loadPlayerStats = useCallback(
+    async (signal?: AbortSignal): Promise<PlayerStatsIndex | null> => {
+      if (!source.loadPlayerStats) {
+        return null;
+      }
+      return source.loadPlayerStats(signal);
     },
     [source],
   );
@@ -414,66 +709,15 @@ export function TeamProvider({
     [league, modelOptions, replaceUrl, storage],
   );
 
-  useEffect(() => {
-    if (!league) {
-      setActiveProviderSnapshot(null);
-      setActiveModelStatus('idle');
-      setActiveModelError(null);
-      return;
-    }
-    if (!activeProviderMeta) {
-      setActiveProviderSnapshot(null);
-      setActiveModelStatus('unavailable');
-      setActiveModelError(null);
-      return;
-    }
-    if (!activeProviderMeta.capabilities?.team || !activeProviderMeta.href) {
-      setActiveProviderSnapshot(null);
-      setActiveModelStatus('unavailable');
-      setActiveModelError(null);
-      return;
-    }
-
-    const controller = new AbortController();
-    setActiveProviderSnapshot(null);
-    setActiveModelStatus('loading');
-    setActiveModelError(null);
-
-    source
-      .loadProvider(activeProviderMeta, controller.signal)
-      .then((snapshot) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        if (snapshot.providerId !== activeProviderMeta.providerId) {
-          throw new Error(
-            `Provider snapshot ${snapshot.providerId} does not match active model ${activeProviderMeta.providerId}.`,
-          );
-        }
-        setActiveProviderSnapshot(snapshot);
-        setActiveModelStatus('ready');
-      })
-      .catch((providerError: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setActiveProviderSnapshot(null);
-        setActiveModelError(errorMessage(providerError));
-        setActiveModelStatus('error');
-      });
-
-    return () => controller.abort();
-  }, [league, activeProviderMeta, source]);
-
   const directory = useMemo(() => {
     if (!league) {
       return null;
     }
     return buildTeamDirectory(league, {
       activeProviderMeta,
-      activeProviderSnapshot,
+      activeProviderTeams,
     });
-  }, [league, activeProviderMeta, activeProviderSnapshot]);
+  }, [league, activeProviderMeta, activeProviderTeams]);
 
   const selectedTeam = useMemo(
     () => directory?.teams.find((entry) => entry.team.abbrev === selectedTeamAbbrev) ?? null,
@@ -481,6 +725,10 @@ export function TeamProvider({
   );
 
   const retry = useCallback(() => {
+    sliceCachesRef.current.team.clear();
+    sliceCachesRef.current.skaters.clear();
+    sliceCachesRef.current.comparison.clear();
+    legacySnapshotsRef.current.clear();
     setReloadVersion((version) => version + 1);
   }, []);
 
@@ -496,16 +744,19 @@ export function TeamProvider({
       activeModel: directory?.activeModel ?? null,
       activeModelId: activeModelIdValue,
       activeModelOption,
+      activeProviderMeta,
       activeModelStatus,
       activeModelError,
-      activeProviderSnapshot,
       modelOptions,
       modelNotice,
       selectModel,
-      loadProviderSnapshot,
       loadPlayerIndex,
+      loadPlayerStats,
       loadTeamPayload,
       loadPlayerPayload,
+      loadProviderTeamData,
+      loadProviderSkaterSnapshot,
+      loadProviderComparisonSnapshot,
       selectedPlayerId,
       setSelectedPlayerId,
       teamChangeVersion,
@@ -522,16 +773,19 @@ export function TeamProvider({
       selectTeam,
       activeModelIdValue,
       activeModelOption,
+      activeProviderMeta,
       activeModelStatus,
       activeModelError,
-      activeProviderSnapshot,
       modelOptions,
       modelNotice,
       selectModel,
-      loadProviderSnapshot,
       loadPlayerIndex,
+      loadPlayerStats,
       loadTeamPayload,
       loadPlayerPayload,
+      loadProviderTeamData,
+      loadProviderSkaterSnapshot,
+      loadProviderComparisonSnapshot,
       selectedPlayerId,
       teamChangeVersion,
       modelChangeVersion,

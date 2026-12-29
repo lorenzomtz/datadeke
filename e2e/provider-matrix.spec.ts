@@ -5,33 +5,56 @@ type LeagueData = {
   season: string;
   providers: Array<Record<string, unknown> & { providerId: string }>;
 };
-type ProviderData = Record<string, unknown> & {
+type OniceSlices = {
   teams: Array<Record<string, unknown>>;
-  games: Array<Record<string, unknown>>;
   skaters: Array<Record<string, unknown>>;
   goalies: Array<Record<string, unknown>>;
-  shots: Array<Record<string, unknown>>;
+  anaTeam: Record<string, unknown>;
 };
 
+async function snapshotBase(request: APIRequestContext): Promise<string> {
+  const pointerResponse = await request.get('/data/current.json');
+  expect(pointerResponse.ok()).toBe(true);
+  const pointer = (await pointerResponse.json()) as { snapshotId: string };
+  return `/data/snapshots/${pointer.snapshotId}`;
+}
+
 async function loadLeague(request: APIRequestContext): Promise<LeagueData> {
-  const response = await request.get('/data/league.json');
+  const base = await snapshotBase(request);
+  const response = await request.get(`${base}/league.json`);
   expect(response.ok()).toBe(true);
   return (await response.json()) as LeagueData;
 }
 
-async function loadOniceSnapshot(request: APIRequestContext): Promise<ProviderData> {
-  const response = await request.get('/data/providers/onice.json');
-  expect(response.ok()).toBe(true);
-  return (await response.json()) as ProviderData;
+async function loadOniceSlices(request: APIRequestContext): Promise<OniceSlices> {
+  const base = await snapshotBase(request);
+  const [teamsResponse, skatersResponse, goaliesResponse, teamResponse] = await Promise.all([
+    request.get(`${base}/providers/onice/teams.json`),
+    request.get(`${base}/providers/onice/skaters.json`),
+    request.get(`${base}/providers/onice/goalies.json`),
+    request.get(`${base}/providers/onice/teams/ANA.json`),
+  ]);
+  for (const response of [teamsResponse, skatersResponse, goaliesResponse, teamResponse]) {
+    expect(response.ok()).toBe(true);
+  }
+  const teams = (await teamsResponse.json()) as { teams: Array<Record<string, unknown>> };
+  const skaters = (await skatersResponse.json()) as { skaters: Array<Record<string, unknown>> };
+  const goalies = (await goaliesResponse.json()) as { goalies: Array<Record<string, unknown>> };
+  return {
+    teams: teams.teams,
+    skaters: skaters.skaters,
+    goalies: goalies.goalies,
+    anaTeam: await teamResponse.json(),
+  };
 }
 
 async function loadProviderData(request: APIRequestContext): Promise<{
   baseLeague: LeagueData;
-  oniceSnapshot: ProviderData;
+  oniceSlices: OniceSlices;
 }> {
   return {
     baseLeague: await loadLeague(request),
-    oniceSnapshot: await loadOniceSnapshot(request),
+    oniceSlices: await loadOniceSlices(request),
   };
 }
 
@@ -62,18 +85,11 @@ const NST_META = {
     venue: 'both',
     settings: { sit: 'all', score: 'all', rate: 'n', loc: 'B' },
   },
-  href: 'providers/naturalstattrick.json',
+  href: 'providers/naturalstattrick/meta.json',
   configStatus: 'configured',
 } as const;
 
-function nstSnapshot(baseLeague: LeagueData, oniceSnapshot: ProviderData) {
-  const stamp = (record: Record<string, unknown>) => ({
-    ...record,
-    providerId: NST_META.providerId,
-    modelVersion: NST_META.modelVersion,
-    syncedAt: NST_META.syncedAt,
-    attribution: { ...NST_META.attribution },
-  });
+function nstHeader(baseLeague: LeagueData) {
   return {
     schemaVersion: 1,
     season: baseLeague.season,
@@ -82,12 +98,16 @@ function nstSnapshot(baseLeague: LeagueData, oniceSnapshot: ProviderData) {
     syncedAt: NST_META.syncedAt,
     capabilities: { ...NST_META.capabilities },
     attribution: { ...NST_META.attribution },
-    tableContext: { ...NST_META.tableContext },
-    teams: oniceSnapshot.teams.map(stamp),
-    games: oniceSnapshot.games.map(stamp),
-    skaters: oniceSnapshot.skaters.map(stamp),
-    goalies: oniceSnapshot.goalies.map(stamp),
-    shots: [],
+  };
+}
+
+function stampForNst(record: Record<string, unknown>) {
+  return {
+    ...record,
+    providerId: NST_META.providerId,
+    modelVersion: NST_META.modelVersion,
+    syncedAt: NST_META.syncedAt,
+    attribution: { ...NST_META.attribution },
   };
 }
 
@@ -142,12 +162,39 @@ test('Natural Stat Trick aggregate-only mock shows capability gaps, attribution,
   request,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const { baseLeague, oniceSnapshot } = await loadProviderData(request);
-  await page.route('**/data/league.json', (route) =>
+  const { baseLeague, oniceSlices } = await loadProviderData(request);
+  await page.route('**/snapshots/*/league.json', (route) =>
     route.fulfill({ json: leagueWithNst(baseLeague) }),
   );
-  await page.route('**/data/providers/naturalstattrick.json', (route) =>
-    route.fulfill({ json: nstSnapshot(baseLeague, oniceSnapshot) }),
+  await page.route('**/snapshots/*/providers/naturalstattrick/teams.json', (route) =>
+    route.fulfill({
+      json: { ...nstHeader(baseLeague), teams: oniceSlices.teams.map(stampForNst) },
+    }),
+  );
+  await page.route('**/snapshots/*/providers/naturalstattrick/skaters.json', (route) =>
+    route.fulfill({
+      json: { ...nstHeader(baseLeague), skaters: oniceSlices.skaters.map(stampForNst) },
+    }),
+  );
+  await page.route('**/snapshots/*/providers/naturalstattrick/goalies.json', (route) =>
+    route.fulfill({
+      json: { ...nstHeader(baseLeague), goalies: oniceSlices.goalies.map(stampForNst) },
+    }),
+  );
+  await page.route('**/snapshots/*/providers/naturalstattrick/teams/ANA.json', (route) =>
+    route.fulfill({
+      json: {
+        ...nstHeader(baseLeague),
+        ...(oniceSlices.anaTeam as Record<string, unknown>),
+        schemaVersion: 1,
+        season: baseLeague.season,
+        providerId: NST_META.providerId,
+        modelVersion: NST_META.modelVersion,
+        syncedAt: NST_META.syncedAt,
+        capabilities: { ...NST_META.capabilities },
+        attribution: { ...NST_META.attribution },
+      },
+    }),
   );
   const errors = collectPageErrors(page);
 
@@ -315,7 +362,7 @@ test('onice.dev unavailable states fall back explicitly with actionable messagin
   await page.setViewportSize({ width: 1440, height: 900 });
   const baseLeague = await loadLeague(request);
   let currentPatch: Record<string, unknown> = ONICE_UNAVAILABLE_STATES[0].patch;
-  await page.route('**/data/league.json', (route) =>
+  await page.route('**/snapshots/*/league.json', (route) =>
     route.fulfill({ json: leagueWithOnice(baseLeague, currentPatch) }),
   );
   const errors = collectPageErrors(page);

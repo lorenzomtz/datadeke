@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import type { LeagueCoverage, LeagueAverageMetric, MetricResult } from '../lib/derivedAnalytics';
 import { formatPercent } from '../lib/numberFormat';
 import {
@@ -354,29 +355,34 @@ export default function OverviewSnapshot() {
     activeModelOption,
     activeModelStatus,
     activeModelError,
-    activeProviderSnapshot,
     retry,
   } = useTeamContext();
+  const {
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
 
   const overview = useMemo(() => {
     if (
       leagueStatus !== 'ready' ||
       !league ||
       !selectedTeam ||
-      activeModelStatus !== 'ready' ||
+      teamDataStatus !== 'ready' ||
       !activeModel?.valuesAvailable ||
-      !activeProviderSnapshot
+      !teamSnapshot
     ) {
       return null;
     }
-    return buildTeamOverview(league, selectedTeam, activeProviderSnapshot);
+    return buildTeamOverview(league, selectedTeam, teamSnapshot);
   }, [
     leagueStatus,
     league,
     selectedTeam,
-    activeModelStatus,
+    teamDataStatus,
     activeModel,
-    activeProviderSnapshot,
+    teamSnapshot,
   ]);
 
   if (leagueStatus === 'loading') {
@@ -442,7 +448,7 @@ export default function OverviewSnapshot() {
         : 'ready';
 
   let metricsContent: ReactNode;
-  if (activeModelStatus === 'loading') {
+  if (activeModelStatus === 'loading' || teamDataStatus === 'loading') {
     metricsContent = (
       <StatePanel
         state="loading"
@@ -450,17 +456,25 @@ export default function OverviewSnapshot() {
         description={`Loading ${activeModel?.name ?? headerModel?.name ?? 'the active public model'} team xG values.`}
       />
     );
-  } else if (activeModelStatus === 'error') {
+  } else if (activeModelStatus === 'error' || teamDataStatus === 'error') {
     metricsContent = (
       <StatePanel
         state="error"
         title="Active model snapshot unavailable"
         description={
-          activeModelError ?? 'The active public model snapshot could not be loaded.'
+          activeModelError ??
+          teamDataError ??
+          'The active public model snapshot could not be loaded.'
         }
         action={
           <div className="overview-snapshot-actions">
-            <Button size="sm" onClick={retry}>
+            <Button
+              size="sm"
+              onClick={() => {
+                retry();
+                retryTeamData();
+              }}
+            >
               Retry snapshot
             </Button>
             <ButtonLink href="#/models" variant="ghost" size="sm">

@@ -9,6 +9,7 @@ import {
   type SkaterScope,
 } from '../lib/skaterDataset';
 import type { MetricResult } from '../lib/derivedAnalytics';
+import { useActiveProviderSkaters } from './useTeamProviderData';
 import { usePlayerIndex } from './usePlayerIndex';
 
 export interface UseSkaterDatasetOptions {
@@ -16,21 +17,23 @@ export interface UseSkaterDatasetOptions {
 }
 
 export interface UseSkaterDatasetResult {
-  status: 'loading' | 'ready';
+  status: 'loading' | 'ready' | 'error' | 'unavailable';
   result: MetricResult<SkaterDatasetData> | null;
   data: SkaterDatasetData | null;
+  error: string | null;
+  retry: () => void;
 }
 
 export function useSkaterDataset(
   options: UseSkaterDatasetOptions,
 ): UseSkaterDatasetResult {
+  const { leagueStatus, selectedTeam, selectedTeamAbbrev } = useTeamContext();
   const {
-    leagueStatus,
-    selectedTeam,
-    selectedTeamAbbrev,
-    activeModelStatus,
-    activeProviderSnapshot,
-  } = useTeamContext();
+    status: skaterDataStatus,
+    snapshot: skaterSnapshot,
+    error: skaterDataError,
+    retry: retrySkaters,
+  } = useActiveProviderSkaters();
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const { officialStatsByPlayer, requestOfficialStats } = usePlayersData();
   const teamAbbrev =
@@ -62,15 +65,15 @@ export function useSkaterDataset(
   const result = useMemo(() => {
     if (
       leagueStatus !== 'ready' ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      skaterDataStatus !== 'ready' ||
+      !skaterSnapshot ||
       playerIndexStatus !== 'ready' ||
       !statsReady
     ) {
       return null;
     }
     return buildSkaterDataset(
-      activeProviderSnapshot,
+      skaterSnapshot,
       players,
       officialStatsByPlayer,
       {
@@ -80,8 +83,8 @@ export function useSkaterDataset(
       },
     );
   }, [
-    activeModelStatus,
-    activeProviderSnapshot,
+    skaterDataStatus,
+    skaterSnapshot,
     leagueStatus,
     officialStatsByPlayer,
     options.scope,
@@ -91,9 +94,29 @@ export function useSkaterDataset(
     teamAbbrev,
   ]);
 
+  if (skaterDataStatus === 'error') {
+    return {
+      status: 'error',
+      result: null,
+      data: null,
+      error: skaterDataError,
+      retry: retrySkaters,
+    };
+  }
+  if (skaterDataStatus === 'unavailable') {
+    return {
+      status: 'unavailable',
+      result: null,
+      data: null,
+      error: null,
+      retry: retrySkaters,
+    };
+  }
   return {
     status: result ? 'ready' : 'loading',
     result,
     data: result?.value ?? null,
+    error: null,
+    retry: retrySkaters,
   };
 }

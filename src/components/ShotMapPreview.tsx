@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTeamContext } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
 import {
   HIGH_DANGER_DISTANCE_FEET,
@@ -28,6 +29,7 @@ import { rinkPointFromClientPoint } from '../lib/shotMap';
 import CapabilityGate from './CapabilityGate';
 import ShotRinkBase from './ShotRinkBase';
 import {
+  Button,
   ButtonLink,
   Card,
   ChartTooltip,
@@ -265,29 +267,29 @@ function ShotMapContent({ data, teamName }: { data: ShotMapPreviewData; teamName
 }
 
 export default function ShotMapPreview() {
+  const { leagueStatus, selectedTeam, activeModelOption } = useTeamContext();
   const {
-    leagueStatus,
-    selectedTeam,
-    activeModelOption,
-    activeModelStatus,
-    activeProviderSnapshot,
-  } = useTeamContext();
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
   const { players, status: playerIndexStatus } = usePlayerIndex();
 
   const previewResult = useMemo(() => {
     if (
       leagueStatus !== 'ready' ||
       !selectedTeam ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      teamDataStatus !== 'ready' ||
+      !teamSnapshot ||
       playerIndexStatus !== 'ready'
     ) {
       return null;
     }
-    return buildShotMapPreview(activeProviderSnapshot, selectedTeam.team.abbrev, { players });
+    return buildShotMapPreview(teamSnapshot, selectedTeam.team.abbrev, { players });
   }, [
-    activeModelStatus,
-    activeProviderSnapshot,
+    teamDataStatus,
+    teamSnapshot,
     leagueStatus,
     playerIndexStatus,
     players,
@@ -301,10 +303,31 @@ export default function ShotMapPreview() {
   const canOpenShotLab =
     previewResult?.value != null &&
     activeModelOption?.capabilities?.shotLevel === true &&
-    activeModelStatus === 'ready';
+    teamDataStatus === 'ready';
   let content: ReactNode;
 
-  if (playerIndexStatus !== 'ready') {
+  if (teamDataStatus === 'loading') {
+    content = (
+      <StatePanel
+        state="loading"
+        title="Loading shot map"
+        description="Reading active-model shot attempts and coordinates for the selected team."
+      />
+    );
+  } else if (teamDataStatus === 'error') {
+    content = (
+      <StatePanel
+        state="error"
+        title="Shot-map preview unavailable"
+        description={teamDataError ?? 'Active-model shot records could not be loaded.'}
+        action={
+          <Button size="sm" onClick={retryTeamData}>
+            Retry shot records
+          </Button>
+        }
+      />
+    );
+  } else if (playerIndexStatus !== 'ready') {
     content = (
       <StatePanel
         state="loading"

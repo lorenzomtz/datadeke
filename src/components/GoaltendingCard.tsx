@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import {
   GOALIE_GSAX_PUBLISHED_FIELDS,
   GOALIE_GSAX_SHOT_FORMULA,
@@ -184,11 +185,16 @@ export default function GoaltendingCard() {
     selectedTeam,
     activeModelStatus,
     activeModelError,
-    activeProviderSnapshot,
     loadTeamPayload,
     loadPlayerPayload,
     retry,
   } = useTeamContext();
+  const {
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
   const [rosterState, setRosterState] = useState<RosterLoadState>(INITIAL_ROSTER_STATE);
   const [rosterReload, setRosterReload] = useState(0);
   const teamAbbrev = selectedTeam?.team.abbrev ?? null;
@@ -269,19 +275,19 @@ export default function GoaltendingCard() {
     if (
       leagueStatus !== 'ready' ||
       !selectedTeam ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      teamDataStatus !== 'ready' ||
+      !teamSnapshot ||
       rosterState.status !== 'ready'
     ) {
       return null;
     }
-    return buildGoaltendingCard(activeProviderSnapshot, selectedTeam.team.abbrev, {
+    return buildGoaltendingCard(teamSnapshot, selectedTeam.team.abbrev, {
       roster: rosterState.roster,
       officialStatsByPlayer: rosterState.officialStatsByPlayer,
     });
   }, [
-    activeModelStatus,
-    activeProviderSnapshot,
+    teamDataStatus,
+    teamSnapshot,
     leagueStatus,
     rosterState,
     selectedTeam,
@@ -293,7 +299,7 @@ export default function GoaltendingCard() {
 
   let content: ReactNode;
 
-  if (activeModelStatus === 'loading') {
+  if (activeModelStatus === 'loading' || teamDataStatus === 'loading') {
     content = (
       <StatePanel
         state="loading"
@@ -301,14 +307,22 @@ export default function GoaltendingCard() {
         description="Reading active-model goalie records and shot-level context."
       />
     );
-  } else if (activeModelStatus === 'error') {
+  } else if (activeModelStatus === 'error' || teamDataStatus === 'error') {
     content = (
       <StatePanel
         state="error"
         title="Goaltending unavailable"
-        description={activeModelError ?? 'The active model snapshot could not be loaded.'}
+        description={
+          activeModelError ?? teamDataError ?? 'The active model snapshot could not be loaded.'
+        }
         action={
-          <Button size="sm" onClick={retry}>
+          <Button
+            size="sm"
+            onClick={() => {
+              retry();
+              retryTeamData();
+            }}
+          >
             Retry model data
           </Button>
         }

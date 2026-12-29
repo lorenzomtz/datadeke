@@ -769,7 +769,9 @@ test('Shot map renders for all 32 teams at 390, 1024, and 1440 px without overfl
   await expect(rinkFor(page, 'Anaheim Ducks')).toBeVisible();
 
   const teams = await page.evaluate(async () => {
-    const response = await fetch('/data/league.json');
+    const pointerResponse = await fetch('/data/current.json');
+    const pointer = (await pointerResponse.json()) as { snapshotId: string };
+    const response = await fetch(`/data/snapshots/${pointer.snapshotId}/league.json`);
     const league = (await response.json()) as {
       teams: Array<{ abbrev: string; name: string }>;
     };

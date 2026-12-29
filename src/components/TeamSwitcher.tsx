@@ -263,6 +263,7 @@ export default function TeamSwitcher() {
               src={selectedTeam.team.logos.light}
               size="sm"
               className="team-switcher__trigger-logo"
+              decorative
             />{' '}
           </>
         )}

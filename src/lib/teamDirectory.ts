@@ -5,7 +5,6 @@ import type {
   LeagueIndex,
   ProviderAttribution,
   ProviderMeta,
-  ProviderSnapshot,
   ProviderTableContext,
   ProviderTeamRecord,
   StandingsRow,
@@ -128,23 +127,19 @@ export function buildTeamDirectory(
   league: LeagueIndex,
   options: {
     activeProviderMeta?: ProviderMeta | null;
-    activeProviderSnapshot?: ProviderSnapshot | null;
+    activeProviderTeams?: readonly ProviderTeamRecord[] | null;
   } = {},
 ): TeamDirectory {
-  const { activeProviderMeta = null, activeProviderSnapshot = null } = options;
+  const { activeProviderMeta = null, activeProviderTeams = null } = options;
   const standingsByAbbrev = new Map(
     league.standings.map((row) => [row.teamAbbrev, row] as const),
   );
   const supportsTeamXg =
     activeProviderMeta?.status === 'available' && activeProviderMeta.capabilities?.team === true;
-  const snapshotMatches =
-    activeProviderSnapshot !== null &&
-    activeProviderSnapshot.providerId === activeProviderMeta?.providerId &&
-    activeProviderSnapshot.capabilities.team === true;
-  const valuesAvailable = supportsTeamXg && snapshotMatches;
+  const valuesAvailable = supportsTeamXg && activeProviderTeams !== null;
   const providerRecordsByAbbrev = new Map(
     valuesAvailable
-      ? activeProviderSnapshot.teams.map((record) => [record.teamAbbrev, record] as const)
+      ? activeProviderTeams.map((record) => [record.teamAbbrev, record] as const)
       : [],
   );
 
@@ -191,17 +186,10 @@ export function buildTeamDirectory(
     ? {
         providerId: activeProviderMeta.providerId,
         name: activeProviderMeta.name,
-        modelVersion:
-          (valuesAvailable ? activeProviderSnapshot.modelVersion : null) ??
-          activeProviderMeta.modelVersion ??
-          'Unavailable',
-        syncedAt:
-          (valuesAvailable ? activeProviderSnapshot.syncedAt : null) ??
-          activeProviderMeta.syncedAt ??
-          '',
+        modelVersion: activeProviderMeta.modelVersion ?? 'Unavailable',
+        syncedAt: activeProviderMeta.syncedAt ?? '',
         attribution: activeProviderMeta.attribution,
-        tableContext:
-          activeProviderMeta.tableContext ?? activeProviderSnapshot?.tableContext ?? null,
+        tableContext: activeProviderMeta.tableContext ?? null,
         supportsTeamXg,
         valuesAvailable,
       }

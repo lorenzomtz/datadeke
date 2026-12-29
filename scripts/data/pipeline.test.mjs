@@ -78,29 +78,46 @@ describe('syncLeagueData', () => {
       providersConfigured: 2,
       providerSnapshots: 1,
     });
-    expect(delivery.filesWritten).toBe(1 + 1 + 32 + 1 + 128 + 1);
+    expect(delivery.filesWritten).toBe(265);
     expect(await readdir(cacheDir)).toHaveLength(97);
     expect(fixtureFetch.requests).toHaveLength(97);
 
-    const leagueRaw = await readFile(path.join(outputDir, 'league.json'), 'utf8');
-    expect(leagueRaw.startsWith('{\n  "schemaVersion": 1,')).toBe(true);
+    const current = await readJson(path.join(outputDir, 'current.json'));
+    expect(current).toMatchObject({
+      schemaVersion: 1,
+      snapshotId: '20261222T180000Z',
+      season: '20262027',
+    });
+    const snapshotDir = path.join(outputDir, 'snapshots', current.snapshotId);
+    const leagueRaw = await readFile(path.join(snapshotDir, 'league.json'), 'utf8');
+    expect(leagueRaw.startsWith('{"schemaVersion":1,')).toBe(true);
     expect(leagueRaw.endsWith('\n')).toBe(true);
-    const manifest = await readJson(path.join(outputDir, 'manifest.json'));
+    const manifest = await readJson(path.join(snapshotDir, 'manifest.json'));
     expect(manifest).toMatchObject({
       schemaVersion: 1,
+      snapshotId: '20261222T180000Z',
       season: '20262027',
       defaultModel: 'onice',
       snapshotDate: '2026-12-21',
       counts: snapshot.counts,
       files: {
+        current: 'current.json',
         manifest: 'manifest.json',
         league: 'league.json',
         teams: 'teams/{abbrev}.json',
         playerIndex: 'players/index.json',
+        playerStats: 'players/stats.json',
         player: 'players/{playerId}.json',
-        providers: 'providers/{providerId}.json',
+        providerMeta: 'providers/{providerId}/meta.json',
+        providerTeams: 'providers/{providerId}/teams.json',
+        providerSkaters: 'providers/{providerId}/skaters.json',
+        providerGoalies: 'providers/{providerId}/goalies.json',
+        providerTeam: 'providers/{providerId}/teams/{abbrev}.json',
+        providerTeamShotsFor: 'providers/{providerId}/teams/{abbrev}/shots-for.json',
+        providerTeamShotsAgainst: 'providers/{providerId}/teams/{abbrev}/shots-against.json',
       },
     });
+    expect(Object.keys(manifest.slices).length).toBeGreaterThan(200);
     expect(manifest.sources.nhl.endpoints).toEqual([
       'https://api-web.nhle.com/v1/standings/now',
       'https://api-web.nhle.com/v1/roster/{teamAbbrev}/{season}',
@@ -111,7 +128,7 @@ describe('syncLeagueData', () => {
       status: 'available',
       configStatus: 'enabled',
       modelVersion: 'test-model-1.0',
-      href: 'providers/moneypuck.json',
+      href: 'providers/moneypuck/meta.json',
     });
     expect(manifest.providers.find((provider) => provider.providerId === 'onice')).toMatchObject({
       status: 'unavailable',
@@ -120,17 +137,17 @@ describe('syncLeagueData', () => {
       href: null,
     });
 
-    const league = await readJson(path.join(outputDir, 'league.json'));
+    const league = await readJson(path.join(snapshotDir, 'league.json'));
     expect(league.defaultModel).toBe('onice');
     expect(league.teams).toHaveLength(32);
     expect(league.standings).toHaveLength(32);
     expect(Object.keys(TEAM_COLORS)).toHaveLength(32);
     for (const team of league.teams) {
       expect(team.href).toBe(`teams/${team.abbrev}.json`);
-      expect(await exists(path.join(outputDir, team.href))).toBe(true);
+      expect(await exists(path.join(snapshotDir, team.href))).toBe(true);
     }
 
-    const team = await readJson(path.join(outputDir, 'teams', 'ANA.json'));
+    const team = await readJson(path.join(snapshotDir, 'teams', 'ANA.json'));
     expect(team.team).toMatchObject({
       abbrev: 'ANA',
       name: 'ANA Test Club',
@@ -152,14 +169,18 @@ describe('syncLeagueData', () => {
       opponentScore: 2,
       result: 'W',
     });
-    expect(team.providers.moneypuck).toMatchObject({
+    expect(team.providers).toBeUndefined();
+    const providerTeam = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'teams', 'ANA.json'),
+    );
+    expect(providerTeam).toMatchObject({
       modelVersion: 'test-model-1.0',
       syncedAt: '2026-12-22T12:00:00.000Z',
       team: { teamAbbrev: 'ANA', xgFor: 50 },
     });
-    expect(team.providers.onice).toBeUndefined();
+    expect(await exists(path.join(snapshotDir, 'providers', 'onice'))).toBe(false);
 
-    const playerIndex = await readJson(path.join(outputDir, 'players', 'index.json'));
+    const playerIndex = await readJson(path.join(snapshotDir, 'players', 'index.json'));
     expect(playerIndex.count).toBe(128);
     expect(playerIndex.players).toHaveLength(128);
     expect(playerIndex.players.every((player) => player.href === `players/${player.playerId}.json`)).toBe(
@@ -169,7 +190,7 @@ describe('syncLeagueData', () => {
     const fallbackHeadshotPlayer = playerIndex.players.find((player) => player.headshotUrl === null);
     expect(fallbackHeadshotPlayer).toBeTruthy();
     const playerPayload = await readJson(
-      path.join(outputDir, 'players', `${fallbackHeadshotPlayer.playerId}.json`),
+      path.join(snapshotDir, 'players', `${fallbackHeadshotPlayer.playerId}.json`),
     );
     expect(playerPayload.player.initials).toMatch(/^[A-Z]{2}$/);
     expect(playerPayload.player.headshotUrl).toBeNull();
@@ -182,7 +203,7 @@ describe('syncLeagueData', () => {
 
     const firstSkater = fixture.teams[0].roster.forwards[0];
     const skaterPayload = await readJson(
-      path.join(outputDir, 'players', `${firstSkater.id}.json`),
+      path.join(snapshotDir, 'players', `${firstSkater.id}.json`),
     );
     expect(skaterPayload.providers.moneypuck).toMatchObject({
       modelVersion: 'test-model-1.0',
@@ -192,7 +213,7 @@ describe('syncLeagueData', () => {
 
     const goalie = fixture.teams[0].roster.goalies[0];
     const goaliePayload = await readJson(
-      path.join(outputDir, 'players', `${goalie.id}.json`),
+      path.join(snapshotDir, 'players', `${goalie.id}.json`),
     );
     expect(goaliePayload.player.positionGroup).toBe('goalie');
     expect(goaliePayload.player.seasonStats).toMatchObject({
@@ -202,13 +223,14 @@ describe('syncLeagueData', () => {
     });
     expect(goaliePayload.providers.moneypuck.goalie.goalsSavedAboveExpected).toBe(2.1);
 
-    const providerSnapshot = await readJson(
-      path.join(outputDir, 'providers', 'moneypuck.json'),
+    const providerMeta = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'meta.json'),
     );
-    expect(providerSnapshot).toMatchObject({
+    expect(providerMeta).toMatchObject({
       schemaVersion: 1,
       season: '20262027',
       providerId: 'moneypuck',
+      status: 'available',
       modelVersion: 'test-model-1.0',
       syncedAt: '2026-12-22T12:00:00.000Z',
       capabilities: {
@@ -222,12 +244,24 @@ describe('syncLeagueData', () => {
       },
       attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
     });
+    const providerTeams = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'teams.json'),
+    );
+    const providerSkaters = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'skaters.json'),
+    );
+    const providerGoalies = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'goalies.json'),
+    );
+    const providerShots = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'teams', 'ANA', 'shots-for.json'),
+    );
     for (const record of [
-      ...providerSnapshot.teams,
-      ...providerSnapshot.games,
-      ...providerSnapshot.skaters,
-      ...providerSnapshot.goalies,
-      ...providerSnapshot.shots,
+      ...providerTeams.teams,
+      ...providerTeam.games,
+      ...providerSkaters.skaters,
+      ...providerGoalies.goalies,
+      ...providerShots.shots,
     ]) {
       expect(record).toMatchObject({
         providerId: 'moneypuck',
@@ -236,16 +270,17 @@ describe('syncLeagueData', () => {
         attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
       });
     }
-    expect(await exists(path.join(outputDir, 'providers', 'onice.json'))).toBe(false);
 
     for (const relativePath of [
       'manifest.json',
       'league.json',
       'teams/ANA.json',
       'players/index.json',
-      'providers/moneypuck.json',
+      'providers/moneypuck/meta.json',
+      'providers/moneypuck/skaters.json',
+      'providers/moneypuck/teams/ANA/shots-for.json',
     ]) {
-      const raw = await readFile(path.join(outputDir, relativePath), 'utf8');
+      const raw = await readFile(path.join(snapshotDir, relativePath), 'utf8');
       expect(raw).not.toContain('super-secret-value');
     }
   });
@@ -306,9 +341,13 @@ describe('syncLeagueData', () => {
       },
     });
     expect(forcedFetch.requests.every((request) => !request.headers['If-None-Match'])).toBe(true);
-    const league = await readJson(path.join(outputDir, 'league.json'));
+    const current = await readJson(path.join(outputDir, 'current.json'));
+    const snapshotDir = path.join(outputDir, 'snapshots', current.snapshotId);
+    const league = await readJson(path.join(snapshotDir, 'league.json'));
     expect(league.standings[0].points).toBe(999);
-    const provider = await readJson(path.join(outputDir, 'providers', 'moneypuck.json'));
+    const provider = await readJson(
+      path.join(snapshotDir, 'providers', 'moneypuck', 'meta.json'),
+    );
     expect(provider.modelVersion).toBe('test-model-2.0');
   });
 

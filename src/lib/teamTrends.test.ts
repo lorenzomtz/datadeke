@@ -128,7 +128,6 @@ function teamPayload(teamAbbrev: string, games: TeamGame[]): TeamPayload {
     standings: null,
     roster: [],
     games,
-    providers: {},
   };
 }
 

@@ -8,7 +8,12 @@ function escapeRegExp(value: string): string {
 }
 
 async function loadTeams(request: APIRequestContext): Promise<LeagueTeam[]> {
-  const response = await request.get('/data/league.json');
+  const pointerResponse = await request.get('/data/current.json');
+  expect(pointerResponse.ok()).toBe(true);
+  const pointer = (await pointerResponse.json()) as { snapshotId: string };
+  const response = await request.get(
+    `/data/snapshots/${pointer.snapshotId}/league.json`,
+  );
   expect(response.ok()).toBe(true);
   const league = (await response.json()) as { teams: LeagueTeam[] };
   return league.teams;
@@ -99,6 +104,10 @@ test('Players all-league scope covers skaters from all 32 teams', async ({ page,
 
   const scope = page.getByRole('group', { name: 'Leaderboard scope' });
   await expect(scope).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('status', { name: 'Leaderboard result count' })).toHaveText(
+    'Showing 28 of 28 skaters',
+    { timeout: 20000 },
+  );
   await scope.getByText('All 32 teams', { exact: true }).click();
   await expect(page.getByRole('status', { name: 'Leaderboard result count' })).toHaveText(
     'Showing 692 of 692 skaters',

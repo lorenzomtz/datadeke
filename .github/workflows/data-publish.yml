@@ -1,0 +1,68 @@
+name: Publish data snapshot
+
+on:
+  schedule:
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'publish a fresh snapshot or roll back the current pointer'
+        type: choice
+        options:
+          - publish
+          - rollback
+        default: publish
+      snapshot_id:
+        description: 'Snapshot id to restore (required when mode is rollback)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: published-snapshot
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository_owner == 'lorenzomtz' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: data-publish
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Sync and publish Published snapshot
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.mode != 'rollback' }}
+        run: pnpm data --publish
+        env:
+          ONICE_API_KEY: ${{ secrets.ONICE_API_KEY }}
+          NATURALSTATTRICK_KEY: ${{ secrets.NATURALSTATTRICK_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      - name: Roll back current pointer
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'rollback' }}
+        run: |
+          if [ -z "${SNAPSHOT_ID}" ]; then
+            echo "snapshot_id input is required for rollback" >&2
+            exit 1
+          fi
+          pnpm data --rollback "${SNAPSHOT_ID}"
+        env:
+          SNAPSHOT_ID: ${{ inputs.snapshot_id }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}

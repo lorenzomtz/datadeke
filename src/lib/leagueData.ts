@@ -1,18 +1,57 @@
 import type {
+  CurrentPointer,
   LeagueIndex,
   PlayerIndex,
   PlayerPayload,
+  PlayerStatsIndex,
+  ProviderGoaliesSlice,
   ProviderMeta,
   ProviderSnapshot,
+  ProviderShotsSlice,
+  ProviderSkatersSlice,
+  ProviderTeamSlice,
+  ProviderTeamsSlice,
   TeamPayload,
 } from '../types/data';
+import type { ProviderId } from '../types/data';
+
+export type ShotPerspective = 'for' | 'against';
 
 export interface LeagueDataSource {
   loadLeague(signal?: AbortSignal): Promise<LeagueIndex>;
-  loadProvider(meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot>;
   loadPlayerIndex?(signal?: AbortSignal): Promise<PlayerIndex>;
+  loadPlayerStats?(signal?: AbortSignal): Promise<PlayerStatsIndex>;
   loadTeam?(teamAbbrev: string, signal?: AbortSignal): Promise<TeamPayload>;
   loadPlayer?(playerId: number, signal?: AbortSignal): Promise<PlayerPayload>;
+  loadProviderTeams?(
+    providerId: ProviderId,
+    signal?: AbortSignal,
+  ): Promise<ProviderTeamsSlice>;
+  loadProviderSkaters?(
+    providerId: ProviderId,
+    signal?: AbortSignal,
+  ): Promise<ProviderSkatersSlice>;
+  loadProviderGoalies?(
+    providerId: ProviderId,
+    signal?: AbortSignal,
+  ): Promise<ProviderGoaliesSlice>;
+  loadProviderTeam?(
+    providerId: ProviderId,
+    teamAbbrev: string,
+    signal?: AbortSignal,
+  ): Promise<ProviderTeamSlice>;
+  loadProviderTeamShots?(
+    providerId: ProviderId,
+    teamAbbrev: string,
+    perspective: ShotPerspective,
+    signal?: AbortSignal,
+  ): Promise<ProviderShotsSlice>;
+  /**
+   * Legacy full-provider-snapshot loader used only by offline test fixtures.
+   * The production fetch source never implements this because full provider
+   * snapshots are not served to the browser.
+   */
+  loadProvider?(meta: ProviderMeta, signal?: AbortSignal): Promise<ProviderSnapshot>;
 }
 
 export interface FetchLeagueDataSourceOptions {
@@ -30,6 +69,25 @@ function isCounts(value: unknown): boolean {
     ['teams', 'standings', 'games', 'players', 'skaters', 'goalies', 'providersConfigured', 'providerSnapshots'].every(
       (key) => typeof value[key] === 'number' && Number.isFinite(value[key]),
     )
+  );
+}
+
+function isAttribution(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    typeof value.text === 'string' &&
+    typeof value.url === 'string'
+  );
+}
+
+function isCurrentPointer(value: unknown): value is CurrentPointer {
+  return (
+    isObject(value) &&
+    value.schemaVersion === 1 &&
+    typeof value.snapshotId === 'string' &&
+    value.snapshotId.length > 0 &&
+    typeof value.season === 'string' &&
+    typeof value.generatedAt === 'string'
   );
 }
 
@@ -61,22 +119,90 @@ function isPlayerIndex(value: unknown): value is PlayerIndex {
   );
 }
 
-function isProviderSnapshot(value: unknown): value is ProviderSnapshot {
+function isPlayerStatsIndex(value: unknown): value is PlayerStatsIndex {
   return (
     isObject(value) &&
     value.schemaVersion === 1 &&
-    typeof value.providerId === 'string' &&
+    Array.isArray(value.players) &&
+    value.players.every(
+      (player) =>
+        isObject(player) &&
+        typeof player.playerId === 'number' &&
+        typeof player.teamAbbrev === 'string' &&
+        (player.seasonStats === null || isObject(player.seasonStats)),
+    )
+  );
+}
+
+function isProviderSliceHeader(
+  value: Record<string, unknown>,
+  providerId: ProviderId,
+): boolean {
+  return (
+    value.schemaVersion === 1 &&
+    value.providerId === providerId &&
     typeof value.modelVersion === 'string' &&
     typeof value.syncedAt === 'string' &&
     isObject(value.capabilities) &&
-    isObject(value.attribution) &&
-    typeof value.attribution.text === 'string' &&
-    typeof value.attribution.url === 'string' &&
-    Array.isArray(value.teams) &&
+    isAttribution(value.attribution)
+  );
+}
+
+function isProviderTeamsSlice(
+  value: unknown,
+  providerId: ProviderId,
+): value is ProviderTeamsSlice {
+  return (
+    isObject(value) &&
+    isProviderSliceHeader(value, providerId) &&
+    Array.isArray(value.teams)
+  );
+}
+
+function isProviderSkatersSlice(
+  value: unknown,
+  providerId: ProviderId,
+): value is ProviderSkatersSlice {
+  return (
+    isObject(value) &&
+    isProviderSliceHeader(value, providerId) &&
+    Array.isArray(value.skaters)
+  );
+}
+
+function isProviderGoaliesSlice(
+  value: unknown,
+  providerId: ProviderId,
+): value is ProviderGoaliesSlice {
+  return (
+    isObject(value) &&
+    isProviderSliceHeader(value, providerId) &&
+    Array.isArray(value.goalies)
+  );
+}
+
+function isProviderShotsSlice(
+  value: unknown,
+  providerId: ProviderId,
+): value is ProviderShotsSlice {
+  return (
+    isObject(value) &&
+    isProviderSliceHeader(value, providerId) &&
+    Array.isArray(value.shots)
+  );
+}
+
+function isProviderTeamSlice(
+  value: unknown,
+  providerId: ProviderId,
+): value is ProviderTeamSlice {
+  return (
+    isObject(value) &&
+    isProviderSliceHeader(value, providerId) &&
+    (value.team === null || isObject(value.team)) &&
     Array.isArray(value.games) &&
     Array.isArray(value.skaters) &&
-    Array.isArray(value.goalies) &&
-    Array.isArray(value.shots)
+    Array.isArray(value.goalies)
   );
 }
 
@@ -91,8 +217,7 @@ function isTeamPayload(value: unknown): value is TeamPayload {
     typeof value.team.abbrev === 'string' &&
     typeof value.team.name === 'string' &&
     Array.isArray(value.roster) &&
-    Array.isArray(value.games) &&
-    isObject(value.providers)
+    Array.isArray(value.games)
   );
 }
 
@@ -126,86 +251,173 @@ async function fetchJson(
 }
 
 export function createFetchLeagueDataSource({
-  baseUrl = '/data/',
+  baseUrl,
   fetchImpl = fetch,
 }: FetchLeagueDataSourceOptions = {}): LeagueDataSource {
-  const root = baseUrl.replace(/\/+$/, '');
+  const envBaseUrl =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
+          ?.VITE_DATA_BASE_URL
+      : undefined;
+  const resolvedBase = baseUrl ?? envBaseUrl ?? '/data/';
+  const root = resolvedBase.replace(/\/+$/, '');
+  let pointerPromise: Promise<CurrentPointer> | null = null;
+  const sliceCache = new Map<string, Promise<unknown>>();
+
+  function loadPointer(signal?: AbortSignal): Promise<CurrentPointer> {
+    if (!pointerPromise) {
+      pointerPromise = fetchJson(fetchImpl, `${root}/current.json`, 'the current snapshot pointer', signal)
+        .then((payload) => {
+          if (isObject(payload) && typeof payload.schemaVersion === 'number' && payload.schemaVersion !== 1) {
+            throw new Error(
+              `The current snapshot pointer uses unsupported schemaVersion ${payload.schemaVersion}; reload the page.`,
+            );
+          }
+          if (!isCurrentPointer(payload)) {
+            throw new Error('The current snapshot pointer payload is malformed.');
+          }
+          return payload;
+        })
+        .catch((error) => {
+          pointerPromise = null;
+          throw error;
+        });
+    }
+    return pointerPromise;
+  }
+
+  async function loadSlice<T>(
+    relativePath: string,
+    label: string,
+    guard: (payload: unknown) => payload is T,
+  ): Promise<T> {
+    const pointer = await loadPointer();
+    const url = `${root}/snapshots/${encodeURIComponent(pointer.snapshotId)}/${relativePath}`;
+    const cached = sliceCache.get(url);
+    if (cached) {
+      return cached as Promise<T>;
+    }
+    const promise = fetchJson(fetchImpl, url, label)
+      .then((payload) => {
+        if (isObject(payload) && typeof payload.schemaVersion === 'number' && payload.schemaVersion !== 1) {
+          throw new Error(
+            `The ${label} payload uses unsupported schemaVersion ${payload.schemaVersion}; reload the page.`,
+          );
+        }
+        if (!guard(payload)) {
+          throw new Error(`The ${label} payload is malformed.`);
+        }
+        return payload;
+      })
+      .catch((error) => {
+        if (error instanceof Error && /\(HTTP 404\)/.test(error.message)) {
+          pointerPromise = null;
+        }
+        sliceCache.delete(url);
+        throw error;
+      });
+    sliceCache.set(url, promise);
+    return promise;
+  }
 
   return {
-    async loadLeague(signal) {
-      const payload = await fetchJson(
-        fetchImpl,
-        `${root}/league.json`,
-        'the league snapshot',
-        signal,
-      );
-      if (!isLeagueIndex(payload)) {
-        throw new Error('The league snapshot payload is malformed.');
-      }
-      return payload;
+    loadLeague() {
+      return loadSlice('league.json', 'league snapshot', isLeagueIndex);
     },
 
-    async loadProvider(meta, signal) {
-      if (!meta.href) {
-        throw new Error(`Provider ${meta.providerId} has no delivered snapshot file.`);
-      }
-      const href = meta.href.replace(/^\/+/, '');
-      const payload = await fetchJson(
-        fetchImpl,
-        `${root}/${href}`,
-        `the ${meta.name} provider snapshot`,
-        signal,
-      );
-      if (!isProviderSnapshot(payload)) {
-        throw new Error(`The ${meta.name} provider snapshot payload is malformed.`);
-      }
-      return payload;
+    loadPlayerIndex() {
+      return loadSlice('players/index.json', 'player index', isPlayerIndex);
     },
 
-    async loadPlayerIndex(signal) {
-      const payload = await fetchJson(
-        fetchImpl,
-        `${root}/players/index.json`,
-        'the player index',
-        signal,
-      );
-      if (!isPlayerIndex(payload)) {
-        throw new Error('The player index payload is malformed.');
-      }
-      return payload;
+    loadPlayerStats() {
+      return loadSlice('players/stats.json', 'player stats', isPlayerStatsIndex);
     },
 
-    async loadTeam(teamAbbrev, signal) {
+    loadTeam(teamAbbrev) {
       const normalized = teamAbbrev.trim().toUpperCase();
       if (!normalized) {
-        throw new Error('A team abbreviation is required to load a team snapshot.');
+        return Promise.reject(
+          new Error('A team abbreviation is required to load a team snapshot.'),
+        );
       }
-      const payload = await fetchJson(
-        fetchImpl,
-        `${root}/teams/${normalized}.json`,
-        `the ${normalized} team snapshot`,
-        signal,
+      return loadSlice(
+        `teams/${encodeURIComponent(normalized)}.json`,
+        `team snapshot for ${normalized}`,
+        isTeamPayload,
       );
-      if (!isTeamPayload(payload)) {
-        throw new Error(`The ${normalized} team snapshot payload is malformed.`);
-      }
-      return payload;
     },
 
-    async loadPlayer(playerId, signal) {
+    loadPlayer(playerId) {
       if (!Number.isInteger(playerId) || playerId <= 0) {
-        throw new Error('A positive integer player id is required to load a player snapshot.');
+        return Promise.reject(
+          new Error('A positive integer player id is required to load a player snapshot.'),
+        );
       }
-      const payload = await fetchJson(
-        fetchImpl,
-        `${root}/players/${playerId}.json`,
-        `the player ${playerId} snapshot`,
-        signal,
+      return loadSlice(
+        `players/${playerId}.json`,
+        `player snapshot for ${playerId}`,
+        isPlayerPayload,
       );
-      if (!isPlayerPayload(payload)) {
-        throw new Error(`The player snapshot for ${playerId} is malformed.`);
+    },
+
+    loadProviderTeams(providerId) {
+      return loadSlice(
+        `providers/${encodeURIComponent(providerId)}/teams.json`,
+        `the ${providerId} provider teams`,
+        (payload): payload is ProviderTeamsSlice =>
+          isProviderTeamsSlice(payload, providerId),
+      );
+    },
+
+    loadProviderSkaters(providerId) {
+      return loadSlice(
+        `providers/${encodeURIComponent(providerId)}/skaters.json`,
+        `the ${providerId} provider skaters`,
+        (payload): payload is ProviderSkatersSlice =>
+          isProviderSkatersSlice(payload, providerId),
+      );
+    },
+
+    loadProviderGoalies(providerId) {
+      return loadSlice(
+        `providers/${encodeURIComponent(providerId)}/goalies.json`,
+        `the ${providerId} provider goalies`,
+        (payload): payload is ProviderGoaliesSlice =>
+          isProviderGoaliesSlice(payload, providerId),
+      );
+    },
+
+    loadProviderTeam(providerId, teamAbbrev) {
+      const normalized = teamAbbrev.trim().toUpperCase();
+      if (!normalized) {
+        return Promise.reject(
+          new Error('A team abbreviation is required to load a provider team slice.'),
+        );
       }
-      return payload;
+      return loadSlice(
+        `providers/${encodeURIComponent(providerId)}/teams/${encodeURIComponent(normalized)}.json`,
+        `the ${providerId} ${normalized} team slice`,
+        (payload): payload is ProviderTeamSlice =>
+          isProviderTeamSlice(payload, providerId),
+      );
+    },
+
+    loadProviderTeamShots(providerId, teamAbbrev, perspective) {
+      const normalized = teamAbbrev.trim().toUpperCase();
+      if (!normalized) {
+        return Promise.reject(
+          new Error('A team abbreviation is required to load provider shots.'),
+        );
+      }
+      if (perspective !== 'for' && perspective !== 'against') {
+        return Promise.reject(new Error(`Unknown shot perspective "${perspective}".`));
+      }
+      return loadSlice(
+        `providers/${encodeURIComponent(providerId)}/teams/${encodeURIComponent(normalized)}/shots-${perspective}.json`,
+        `the ${providerId} ${normalized} ${perspective} shots`,
+        (payload): payload is ProviderShotsSlice =>
+          isProviderShotsSlice(payload, providerId),
+      );
     },
   };
 }

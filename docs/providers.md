@@ -26,7 +26,7 @@ DataDeke is independent and is not affiliated with or endorsed by any provider. 
 
 ## Local configuration
 
-Provider configuration is read from environment variables and CLI flags by `pnpm data`. The CLI loads `.env.local` and `.env` from the working directory; existing environment variables take precedence. Copy `.env.example` to `.env.local` before adding local values.
+Provider configuration is read from environment variables and CLI flags by `pnpm data`. The scheduled publish workflow reads provider keys from GitHub Actions environment secrets; nothing provider-specific is shipped to the client. The CLI loads `.env.local` and `.env` from the working directory; existing environment variables take precedence. Copy `.env.example` to `.env.local` before adding local values.
 
 Credential resolution order for key-required providers:
 
@@ -104,7 +104,7 @@ Status output shows the default model, provider names, statuses, capabilities, a
 
 - Never commit credentials, access keys, or credential files. `.env`, `.env.*`, `.secrets`, `.cache`, `dist`, and root/per-directory `*.key` files are ignored; keep custom credential file paths and directories out of version control. `.env.example` must contain placeholders only.
 - Do not prefix provider secrets with `VITE_`. Vite exposes `VITE_*` values to client code.
-- Status output and delivered `public/data/` snapshots must never contain credential values. The data sync resolves credentials only in its server-side process and passes them to adapters.
+- Status output and delivered Published snapshots must never contain credential values. The data sync resolves credentials only in its server-side process and passes them to adapters.
 - Do not paste keys, bearer tokens, or credential file contents into issues, pull requests, logs, screenshots, or chat. If a key is accidentally exposed, revoke/rotate it with the provider immediately.
 - Provider adapters must use only documented endpoints/downloads and must respect the provider’s rate limits, caching, and non-commercial terms.
 

@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import { TeamProvider } from '../context/TeamContext';
 import type { LeagueDataSource } from '../lib/leagueData';
 import type {
@@ -144,7 +144,7 @@ describe('OverviewSnapshot', () => {
     expect(screen.getByText('#21 of 32')).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'xG data: MoneyPuck.com' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('model overview-model-1').length).toBeGreaterThan(0);
-    expect(screen.getByText('Derived from active-model xG and official goals.')).toBeTruthy();
+    expect(await screen.findByText('Derived from active-model xG and official goals.')).toBeTruthy();
     expect(screen.getByText('derived')).toBeTruthy();
 
     const kpiList = await screen.findByRole('list', { name: 'Team KPI snapshot' });

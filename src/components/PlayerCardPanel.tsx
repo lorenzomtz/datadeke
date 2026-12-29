@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -10,6 +11,7 @@ import {
 } from '../context/PlayersDataContext';
 import { useTeamContext } from '../context/TeamContext';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
+import { useActiveProviderSkaters } from '../hooks/useTeamProviderData';
 import { useSkaterDataset } from '../hooks/useSkaterDataset';
 import {
   SHOT_OUTCOME_LABELS,
@@ -37,6 +39,7 @@ import CapabilityGate from './CapabilityGate';
 import ShotRinkBase from './ShotRinkBase';
 import {
   Avatar,
+  Button,
   ButtonLink,
   Card,
   Chip,
@@ -49,6 +52,7 @@ import {
   type StatGridItem,
 } from './ui';
 import { cx } from './ui/cx';
+import type { Shot } from '../types/data';
 
 function formatCount(value: number | null): string {
   return value === null ? EMPTY_VALUE : formatInteger(value);
@@ -82,12 +86,18 @@ export default function PlayerCardPanel() {
     league,
     selectedTeam,
     selectedTeamAbbrev,
-    activeModelStatus,
-    activeModelError,
-    activeProviderSnapshot,
+    activeModelId,
+    loadPlayerPayload,
+    retry,
     selectedPlayerId,
     setSelectedPlayerId,
   } = useTeamContext();
+  const {
+    status: providerStatus,
+    snapshot: providerSnapshot,
+    error: providerError,
+    retry: retryProvider,
+  } = useActiveProviderSkaters();
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const { officialStatsByPlayer, requestOfficialStats, scope } = usePlayersData();
   const teamDataset = useSkaterDataset({ scope });
@@ -134,44 +144,81 @@ export default function PlayerCardPanel() {
   ]);
 
   const metadata = useMemo(
-    () => (activeProviderSnapshot ? snapshotMetadata(activeProviderSnapshot) : null),
-    [activeProviderSnapshot],
+    () => (providerSnapshot ? snapshotMetadata(providerSnapshot) : null),
+    [providerSnapshot],
   );
 
   const selectedRow = useMemo(() => {
-    if (!activeProviderSnapshot || !selectedPlayer) {
+    if (!providerSnapshot || !selectedPlayer) {
       return null;
     }
     const official = officialStatsByPlayer.get(selectedPlayer.playerId);
     if (!official) {
       return null;
     }
-    return buildSkaterPlayerRow(activeProviderSnapshot, selectedPlayer, official);
-  }, [activeProviderSnapshot, officialStatsByPlayer, selectedPlayer]);
+    return buildSkaterPlayerRow(providerSnapshot, selectedPlayer, official);
+  }, [providerSnapshot, officialStatsByPlayer, selectedPlayer]);
 
   const row = selectedPlayer ? selectedRow : fallbackRow;
+  const providerId = activeModelId ?? null;
+  const shotKey = row && providerId ? `${providerId}:${row.playerId}` : '';
+  const [payloadVersion, setPayloadVersion] = useState(0);
+  const [shotState, setShotState] = useState<{
+    key: string;
+    status: 'idle' | 'loading' | 'ready' | 'error';
+    shots: Shot[];
+    error: string | null;
+  }>({ key: '', status: 'idle', shots: [], error: null });
 
-  const playerShots = useMemo(() => {
-    if (!activeProviderSnapshot || !row) {
-      return [];
+  useEffect(() => {
+    if (!row || !providerId || leagueStatus !== 'ready') {
+      setShotState({ key: shotKey, status: 'idle', shots: [], error: null });
+      return;
     }
-    return activeProviderSnapshot.shots.filter(
-      (shot) => shot.playerId === row.playerId,
-    );
-  }, [activeProviderSnapshot, row]);
+    const controller = new AbortController();
+    setShotState({ key: shotKey, status: 'loading', shots: [], error: null });
+    loadPlayerPayload(row.playerId, controller.signal)
+      .then((payload) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        const slice = payload?.providers?.[providerId];
+        setShotState({
+          key: shotKey,
+          status: 'ready',
+          shots: slice?.shots ?? [],
+          error: null,
+        });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setShotState({
+          key: shotKey,
+          status: 'error',
+          shots: [],
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    return () => controller.abort();
+  }, [leagueStatus, loadPlayerPayload, payloadVersion, providerId, row, shotKey]);
+
+  const playerShots =
+    shotState.key === shotKey && shotState.status === 'ready' ? shotState.shots : [];
 
   const shotMap = useMemo(() => {
-    if (!activeProviderSnapshot || !metadata || !row) {
+    if (!providerSnapshot || !metadata || !row) {
       return null;
     }
-    if (!activeProviderSnapshot.capabilities.shotLevel) {
+    if (!providerSnapshot.capabilities.shotLevel) {
       return null;
     }
     if (playerShots.length === 0) {
       return null;
     }
     return buildShotMapData(playerShots, metadata);
-  }, [activeProviderSnapshot, metadata, playerShots, row]);
+  }, [providerSnapshot, metadata, playerShots, row]);
 
   if (leagueStatus !== 'ready') {
     return (
@@ -185,11 +232,7 @@ export default function PlayerCardPanel() {
     );
   }
 
-  if (
-    playerIndexStatus !== 'ready' ||
-    activeModelStatus === 'loading' ||
-    activeModelStatus === 'idle'
-  ) {
+  if (playerIndexStatus !== 'ready' || providerStatus === 'loading') {
     return (
       <PlayerCardShell>
         <StatePanel
@@ -203,25 +246,37 @@ export default function PlayerCardPanel() {
   }
 
   if (
-    activeModelStatus === 'error' ||
-    activeModelStatus === 'unavailable' ||
-    !activeProviderSnapshot ||
+    providerStatus === 'error' ||
+    providerStatus === 'unavailable' ||
+    !providerSnapshot ||
     !metadata
   ) {
     return (
       <PlayerCardShell>
         <StatePanel
                   className="player-card__state"
-                  state={activeModelStatus === 'error' ? 'error' : 'unavailable'}
+                  state={providerStatus === 'error' ? 'error' : 'unavailable'}
                   title="Player card unavailable"
                   description={
-                    activeModelError ??
+                    providerError ??
                     'The active model data needed for the player card is unavailable.'
                   }
                   action={
-                    <ButtonLink href="#/models" size="sm">
-                      View supported models
-                    </ButtonLink>
+                    providerStatus === 'error' ? (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          retry();
+                          retryProvider();
+                        }}
+                      >
+                        Retry model data
+                      </Button>
+                    ) : (
+                      <ButtonLink href="#/models" size="sm">
+                        View supported models
+                      </ButtonLink>
+                    )
                   }
                 />
       </PlayerCardShell>
@@ -299,7 +354,7 @@ export default function PlayerCardPanel() {
     '--player-card-team-secondary': team?.colors.secondary ?? 'var(--dd-accent-bright)',
   } as CSSProperties;
 
-  const cardAttempts = activeProviderSnapshot.capabilities.shotLevel
+  const cardAttempts = providerSnapshot.capabilities.shotLevel
     ? playerShots.length
     : row.attempts;
   const statItems: StatGridItem[] = [
@@ -389,11 +444,34 @@ export default function PlayerCardPanel() {
   ).join(', ');
 
   let mapContent;
-  if (!activeProviderSnapshot.capabilities.shotLevel) {
+  if (!providerSnapshot.capabilities.shotLevel) {
     mapContent = (
       <CapabilityGate capability="shotLevel" title="Mini shot map unavailable">
         <div />
       </CapabilityGate>
+    );
+  } else if (shotState.key === shotKey && shotState.status === 'loading') {
+    mapContent = (
+      <StatePanel
+        className="player-card__map-state"
+        state="loading"
+        title="Loading player shots"
+        description="Reading active-model shot attempts for this player."
+      />
+    );
+  } else if (shotState.key === shotKey && shotState.status === 'error') {
+    mapContent = (
+      <StatePanel
+        className="player-card__map-state"
+        state="error"
+        title="Player shots unavailable"
+        description={shotState.error ?? 'Active-model shot attempts could not be loaded.'}
+        action={
+          <Button size="sm" onClick={() => setPayloadVersion((version) => version + 1)}>
+            Retry player shots
+          </Button>
+        }
+      />
     );
   } else if (playerShots.length === 0) {
     mapContent = (

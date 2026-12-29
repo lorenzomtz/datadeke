@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import leagueJson from '../../public/data/league.json';
 import type { LeagueIndex } from '../types/data';
+import { buildStandings } from './standings';
 import {
   PACE_MAP_COMPACT_BREAKPOINT,
   PACE_MAP_COMPACT_LABEL_LIMIT,
@@ -16,6 +17,8 @@ import {
 } from './paceMap';
 
 const baseLeague = leagueJson as unknown as LeagueIndex;
+const buildPaceMapFor = (league: LeagueIndex = baseLeague) =>
+  buildPaceMap(buildStandings(league));
 
 function boxesOverlap(
   left: { left: number; top: number; right: number; bottom: number },
@@ -31,7 +34,7 @@ function boxesOverlap(
 
 describe('pace map data', () => {
   it('builds model-agnostic pace data for all 32 teams with averages and rankings', () => {
-    const data = buildPaceMap(baseLeague);
+    const data = buildPaceMapFor(baseLeague);
     expect(data).not.toBeNull();
     expect(data!.teams).toHaveLength(32);
     expect(data!.snapshotDate).toBe(baseLeague.snapshotDate);
@@ -40,7 +43,6 @@ describe('pace map data', () => {
 
     const edmonton = data!.teams.find((team) => team.teamAbbrev === 'EDM');
     expect(edmonton).toMatchObject({
-      name: 'Edmonton Oilers',
       conferenceAbbrev: 'W',
       divisionName: 'Pacific',
       points: 58,
@@ -51,6 +53,7 @@ describe('pace map data', () => {
     expect(edmonton?.goalsForPerGame).toBeCloseTo(141 / 39, 10);
     expect(edmonton?.goalsAgainstPerGame).toBeCloseTo(105 / 39, 10);
     expect(edmonton?.goalDifferentialPerGame).toBeCloseTo(36 / 39, 10);
+    expect(edmonton?.team.name).toBe('Edmonton Oilers');
     expect(edmonton?.goalDifferential).toBe(36);
     expect(edmonton?.logo).toContain('EDM_light.svg');
 
@@ -65,7 +68,7 @@ describe('pace map data', () => {
   });
 
   it('returns null when no standings rows are available', () => {
-    expect(buildPaceMap({ ...baseLeague, standings: [] })).toBeNull();
+    expect(buildPaceMapFor({ ...baseLeague, standings: [] })).toBeNull();
   });
 
   it('ignores the active provider configuration because it reads only standings data', () => {
@@ -80,13 +83,13 @@ describe('pace map data', () => {
         href: null,
       })),
     };
-    expect(buildPaceMap(noProviders)).toEqual(buildPaceMap(baseLeague));
-    expect(buildPaceMap(withoutProviderFields)).toEqual(buildPaceMap(baseLeague));
+    expect(buildPaceMapFor(noProviders)).toEqual(buildPaceMapFor(baseLeague));
+    expect(buildPaceMapFor(withoutProviderFields)).toEqual(buildPaceMapFor(baseLeague));
   });
 });
 
 describe('pace map geometry', () => {
-  const data = buildPaceMap(baseLeague)!;
+  const data = buildPaceMapFor(baseLeague)!;
 
   it('inverts the GA/GP axis so lower goals against sits higher on screen', () => {
     const geometry = createPaceMapGeometry(data, 800);
@@ -147,7 +150,7 @@ describe('pace map geometry', () => {
 });
 
 describe('pace map labels', () => {
-  const data = buildPaceMap(baseLeague)!;
+  const data = buildPaceMapFor(baseLeague)!;
 
   it('labels the top 10 teams by points on desktop and top 6 on phones', () => {
     const desktop = selectPaceMapLabelTeams(data.teams, 800);
@@ -193,12 +196,12 @@ describe('pace map labels', () => {
         for (let right = left + 1; right < labels.length; right += 1) {
           expect(
             boxesOverlap(labels[left].box, labels[right].box),
-            `${labels[left].teamAbbrev} overlaps ${labels[right].teamAbbrev} at ${width}px`,
+            `${labels[left].team.teamAbbrev} overlaps ${labels[right].team.teamAbbrev} at ${width}px`,
           ).toBe(false);
         }
       }
       if (width <= PACE_MAP_COMPACT_BREAKPOINT) {
-        const rightEdge = labels.find((label) => label.teamAbbrev === 'NJD');
+        const rightEdge = labels.find((label) => label.team.teamAbbrev === 'NJD');
         expect(rightEdge?.anchor).toBe('end');
         expect(rightEdge?.dx).toBeLessThan(0);
       }

@@ -3,6 +3,10 @@ import { collectPageErrors, expectNoDocumentOverflow } from './helpers';
 
 type LeagueTeam = { abbrev: string; name: string };
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 async function loadTeams(request: APIRequestContext): Promise<LeagueTeam[]> {
   const response = await request.get('/data/league.json');
   expect(response.ok()).toBe(true);
@@ -23,8 +27,26 @@ for (const chunkIndex of [0, 1, 2, 3]) {
     expect(teams).toHaveLength(32);
     const chunk = teams.slice(chunkIndex * 8, chunkIndex * 8 + 8);
 
+    await page.goto('/?team=ANA&model=moneypuck#/overview');
+    await expect(page.getByRole('heading', { level: 1, name: 'Anaheim Ducks' })).toBeVisible({
+      timeout: 20000,
+    });
+
     for (const team of chunk) {
-      await page.goto(`/?team=${team.abbrev}&model=moneypuck#/overview`);
+      await page.getByRole('button', { name: /^Team / }).click();
+      const option = page.getByRole('menuitemradio', {
+        name: new RegExp(`^${escapeRegExp(team.name)} `),
+      });
+      await expect(option).toBeVisible();
+      await option.click();
+      await expect(
+        page.getByRole('button', {
+          name: new RegExp(`^Team ${escapeRegExp(team.name)} `),
+        }),
+      ).toBeVisible();
+      await page.evaluate(() => {
+        window.location.hash = '#/overview';
+      });
       await expect(
         page.getByRole('heading', { level: 1, name: team.name, exact: true }),
       ).toBeVisible({ timeout: 20000 });
@@ -116,11 +138,35 @@ test('asset loading falls back to initials and abbreviations when NHL assets fai
     'ANA',
   );
   await trigger.click();
-  const oilers = page.getByRole('menuitemradio', { name: /^Edmonton Oilers/ });
-  await expect(oilers.locator('[role="img"][aria-label="Edmonton Oilers logo"]')).toHaveText(
-    'EDM',
+  const options = page.getByRole('menuitemradio');
+  await expect(options).toHaveCount(32);
+  const fallbacks = await options.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const logo = node.querySelector('[role="img"]');
+      return {
+        label: logo?.getAttribute('aria-label') ?? '',
+        text: (logo?.textContent ?? '').trim(),
+      };
+    }),
   );
+  expect(fallbacks).toHaveLength(32);
+  expect(
+    fallbacks.every(
+      (fallback) => /^[A-Z]{3}$/.test(fallback.text) && / logo$/.test(fallback.label),
+    ),
+  ).toBe(true);
+  expect(new Set(fallbacks.map((fallback) => fallback.text)).size).toBe(32);
   await page.keyboard.press('Escape');
+
+  await page.evaluate(() => {
+    window.location.hash = '#/shot-lab';
+  });
+  await expect(page.getByRole('heading', { level: 2, name: 'Anaheim Ducks · For' })).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(
+    page.locator('.team-switcher__trigger [role="img"][aria-label="Anaheim Ducks logo"]'),
+  ).toHaveText('ANA');
 
   await page.evaluate(() => {
     window.location.hash = '#/players';

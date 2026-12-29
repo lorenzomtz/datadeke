@@ -92,6 +92,13 @@ function buildCutLine(conference: ConferenceStandings): ConferenceCutLine {
   }
 
   if (pointGap === 0) {
+    const qualifiedHoldsTiebreaker =
+      compareStandings(lowestQualified.row, firstOutTeam.row) < 0;
+    const tiebreakerText = qualifiedHoldsTiebreaker
+      ? `${qualifiedAbbrev} currently holds the tiebreaker.`
+      : lowestQualified.seed?.type === 'division'
+        ? `${firstOutAbbrev} holds the tiebreaker, while ${qualifiedAbbrev} occupies its division’s third seed.`
+        : `${firstOutAbbrev} holds the tiebreaker.`;
     return {
       conferenceAbbrev: conference.conferenceAbbrev,
       conferenceName: conference.conferenceName,
@@ -99,7 +106,7 @@ function buildCutLine(conference: ConferenceStandings): ConferenceCutLine {
       firstOutTeam,
       branch: 'tied',
       pointGap,
-      text: `${qualifiedAbbrev} and ${firstOutAbbrev} are level on ${pointsText(qualifiedPoints)}; ${qualifiedAbbrev} currently holds the tiebreaker.`,
+      text: `${qualifiedAbbrev} and ${firstOutAbbrev} are level on ${pointsText(qualifiedPoints)}; ${tiebreakerText}`,
     };
   }
 
@@ -114,44 +121,37 @@ function buildCutLine(conference: ConferenceStandings): ConferenceCutLine {
   };
 }
 
+function extremeTeam(
+  teams: StandingsTable['teams'],
+  metric: 'goalsForPerGame' | 'goalsAgainstPerGame',
+  direction: 'max' | 'min',
+): { team: StandingsTeam; value: number } | null {
+  let best: { team: StandingsTeam; value: number } | null = null;
+  for (const team of teams) {
+    const value = team[metric];
+    if (value === null || !Number.isFinite(value)) {
+      continue;
+    }
+    const improves =
+      best === null ||
+      (direction === 'max' ? value > best.value : value < best.value) ||
+      (value === best.value &&
+        team.teamAbbrev.localeCompare(best.team.teamAbbrev) < 0);
+    if (improves) {
+      best = { team, value };
+    }
+  }
+  return best;
+}
+
 export function buildLeagueInsights(standings: StandingsTable): LeagueInsights {
   const teams = standings.teams;
-
-  let bestOffense: OffenseInsight | null = null;
-  for (const team of teams) {
-    if (
-      team.goalsForPerGame === null ||
-      !Number.isFinite(team.goalsForPerGame)
-    ) {
-      continue;
-    }
-    if (
-      bestOffense === null ||
-      team.goalsForPerGame > bestOffense.value ||
-      (team.goalsForPerGame === bestOffense.value &&
-        team.teamAbbrev.localeCompare(bestOffense.team.teamAbbrev) < 0)
-    ) {
-      bestOffense = { team, value: team.goalsForPerGame };
-    }
-  }
-
-  let stingiestDefense: DefenseInsight | null = null;
-  for (const team of teams) {
-    if (
-      team.goalsAgainstPerGame === null ||
-      !Number.isFinite(team.goalsAgainstPerGame)
-    ) {
-      continue;
-    }
-    if (
-      stingiestDefense === null ||
-      team.goalsAgainstPerGame < stingiestDefense.value ||
-      (team.goalsAgainstPerGame === stingiestDefense.value &&
-        team.teamAbbrev.localeCompare(stingiestDefense.team.teamAbbrev) < 0)
-    ) {
-      stingiestDefense = { team, value: team.goalsAgainstPerGame };
-    }
-  }
+  const bestOffense: OffenseInsight | null = extremeTeam(teams, 'goalsForPerGame', 'max');
+  const stingiestDefense: DefenseInsight | null = extremeTeam(
+    teams,
+    'goalsAgainstPerGame',
+    'min',
+  );
 
   const topTeam =
     [...teams].sort((left, right) => compareStandings(left.row, right.row))[0] ??

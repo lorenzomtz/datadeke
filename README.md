@@ -296,7 +296,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   │   ├── ModelHubPage.tsx          # live Model Hub Page
 │   │   ├── OverviewPage.tsx          # live team Overview Page
 │   │   ├── PlayersPage.tsx           # live Players Page
-│   │   ├── PlaceholderPage.tsx       # Standings placeholder ahead of M6
+│   │   ├── StandingsPage.tsx         # live Standings Page
 │   │   └── ShotLabPage.tsx           # live Shot Lab Page
 │   ├── preview/
 │   │   ├── main.tsx                  # design-system preview entry

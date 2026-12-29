@@ -1,6 +1,9 @@
 import { scaleLinear, scaleSqrt } from 'd3-scale';
-import type { LeagueIndex } from '../types/data';
-import { buildStandings, compareStandings, type StandingsTeam } from './standings';
+import {
+  compareStandings,
+  type StandingsTable,
+  type StandingsTeam,
+} from './standings';
 
 export const PACE_MAP_POINTS_DOMAIN: [number, number] = [20, 58];
 export const PACE_MAP_LABEL_LIMIT = 10;
@@ -14,11 +17,7 @@ export interface PaceMapTeam extends StandingsTeam {
   goalsAgainstPerGame: number;
   goalDifferentialPerGame: number;
   points: number;
-  wins: number;
-  goalsFor: number;
-  goalsAgainst: number;
   goalDifferential: number;
-  pointPctg: number;
   logo: string;
 }
 
@@ -78,19 +77,13 @@ function isPaceEligible(
   );
 }
 
-export function buildPaceMap(league: LeagueIndex): PaceMapData | null {
-  const standings = buildStandings(league);
+export function buildPaceMap(standings: StandingsTable): PaceMapData | null {
   const teams: PaceMapTeam[] = standings.teams
     .filter(isPaceEligible)
     .map((team) => ({
       ...team,
-      name: team.team.name,
       points: team.row.points,
-      wins: team.row.wins,
-      goalsFor: team.row.goalsFor,
-      goalsAgainst: team.row.goalsAgainst,
       goalDifferential: team.row.goalDifferential,
-      pointPctg: team.row.pointPctg,
       logo: team.team.logos.light,
     }))
     .sort((left, right) => compareStandings(left.row, right.row));
@@ -115,7 +108,7 @@ export function buildPaceMap(league: LeagueIndex): PaceMapData | null {
         [2, 4.5],
       ),
     },
-    snapshotDate: league.snapshotDate,
+    snapshotDate: standings.snapshotDate,
   };
 }
 
@@ -246,7 +239,6 @@ export interface PaceMapLabelBox {
 
 export interface PaceMapLabelPlacement {
   team: PaceMapTeam;
-  teamAbbrev: string;
   dx: number;
   dy: number;
   anchor: 'start' | 'middle' | 'end';
@@ -329,10 +321,6 @@ function candidateLabelPlacements(
       dy: position.radius + gap + height / 2,
     });
   }
-  for (const dy of offsetsY) {
-    raw.push({ anchor: 'start', dx: position.radius + gap, dy });
-    raw.push({ anchor: 'end', dx: -(position.radius + gap), dy });
-  }
   return raw.map((candidate) => ({
     ...candidate,
     box: labelBox(position, width, height, candidate.anchor, candidate.dx, candidate.dy),
@@ -377,7 +365,6 @@ export function layoutPaceMapLabels(
       };
     placed.push({
       team,
-      teamAbbrev: team.teamAbbrev,
       dx: best.dx,
       dy: best.dy,
       anchor: best.anchor,

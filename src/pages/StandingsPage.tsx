@@ -61,7 +61,7 @@ export default function StandingsPage() {
         </div>
         <div className="standings-page__workspace">
           <div className="standings-page__top">
-            <PaceMapPanel league={league} />
+            <PaceMapPanel standings={standings} />
             <LeagueInsightsRail standings={standings} />
           </div>
           <ConferenceStandingsTables standings={standings} />

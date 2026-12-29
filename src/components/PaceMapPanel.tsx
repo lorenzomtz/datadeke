@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
-import type { LeagueIndex } from '../types/data';
 import { buildPaceMap } from '../lib/paceMap';
+import type { StandingsTable } from '../lib/standings';
 import PaceMapChart from './PaceMapChart';
 import { Card, Chip, SectionHeader, StatePanel } from './ui';
 
 export interface PaceMapPanelProps {
-  league: LeagueIndex;
+  standings: StandingsTable;
 }
 
-export default function PaceMapPanel({ league }: PaceMapPanelProps) {
-  const data = useMemo(() => buildPaceMap(league), [league]);
+export default function PaceMapPanel({ standings }: PaceMapPanelProps) {
+  const data = useMemo(() => buildPaceMap(standings), [standings]);
 
   return (
     <Card

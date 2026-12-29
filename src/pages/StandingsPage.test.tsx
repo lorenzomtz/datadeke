@@ -88,7 +88,7 @@ describe('Standings Page', () => {
     expect(chart.textContent).toContain('RUN & GUN');
     expect(chart.textContent).toContain('STRUGGLING');
     expect(chart.textContent).toContain('EDM');
-    const dots = chart.querySelectorAll('.pace-map__dot circle');
+    const dots = chart.querySelectorAll('.pace-map__dot path');
     expect(dots).toHaveLength(32);
     expect(
       Array.from(dots).filter((dot) => dot.getAttribute('fill') === 'var(--dd-conference-east)'),
@@ -106,8 +106,8 @@ describe('Standings Page', () => {
     expect(chart.querySelectorAll('.pace-map__label')).toHaveLength(10);
 
     const legend = screen.getByRole('group', { name: 'Pace map legend' });
-    expect(legend.textContent).toContain('East (orange)');
-    expect(legend.textContent).toContain('West (blue)');
+    expect(legend.textContent).toContain('East (orange circles)');
+    expect(legend.textContent).toContain('West (blue diamonds)');
     expect(legend.textContent).toContain('Bubble size = points');
     expect(legend.textContent).toContain('Dashed rules = league averages');
     expect(legend.textContent).toContain('seeded playoff team');
@@ -194,7 +194,9 @@ describe('Standings Page', () => {
 
     const vancouver = westRows.find((row) => row.textContent?.includes('VAN'));
     expect(vancouver?.textContent).toContain('−63');
-    expect(vancouver?.querySelector('.standings-seed')).toBeNull();
+    expect(
+      vancouver?.querySelector('[aria-label^="Division seed"], [aria-label^="Wild card"]'),
+    ).toBeNull();
     expect(vancouver?.className).toContain('standings-row--outside');
     const canucksFill = vancouver?.querySelector('.standings-goal-diff__fill') as HTMLElement;
     expect(canucksFill.getAttribute('data-sign')).toBe('negative');
@@ -351,7 +353,7 @@ describe('Standings Page', () => {
 
   it('renders an empty state when the snapshot has no standings rows', async () => {
     const source: LeagueDataSource = {
-      loadLeague: vi.fn(async () => ({ ...baseLeague, standings: [] })),
+      loadLeague: vi.fn(async () => ({ ...baseLeague, teams: [], standings: [] })),
       loadProvider: vi.fn(async (meta) => snapshotFor(meta)),
     };
     renderStandings(source);
@@ -371,7 +373,7 @@ describe('Standings Page', () => {
     renderStandings(source);
 
     const chart = await screen.findByRole('img', { name: /League pace map/ });
-    expect(chart.querySelectorAll('.pace-map__dot circle')).toHaveLength(32);
+    expect(chart.querySelectorAll('.pace-map__dot path')).toHaveLength(32);
     const table = screen.getByRole('table', { name: 'League pace map data' });
     expect(within(table).getByText('EDM')).toBeTruthy();
   });

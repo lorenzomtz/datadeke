@@ -13,7 +13,9 @@ export {
   DataTable,
   type DataTableColumn,
   type DataTableColumnPriority,
+  type DataTableDensity,
   type DataTableProps,
+  type DataTableSecondaryCollapse,
 } from './DataTable';
 export {
   MetricValue,

@@ -105,7 +105,7 @@ test('Standings pace map exposes touch tooltips on a touch device', async ({ bro
 
   const chart = page.getByRole('img', { name: /League pace map for 32 teams/ });
   await expect(chart).toBeVisible();
-  const bubble = page.locator('.pace-map__dot circle').first();
+  const bubble = page.locator('.pace-map__dot path').first();
   const box = await bubble.boundingBox();
   expect(box).not.toBeNull();
   await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
@@ -143,7 +143,7 @@ test('league snapshot error and retry recover the page cleanly', async ({ page }
   await expect(
     page.getByText('NHL standings snapshot · 2026-12-24', { exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.pace-map__dot circle')).toHaveCount(32);
+  await expect(page.locator('.pace-map__dot path')).toHaveCount(32);
   expect(leagueRequests).toBeGreaterThanOrEqual(2);
   await expectNoDocumentOverflow(page);
   // The injected 503 is the expected league failure; no app or runtime errors.

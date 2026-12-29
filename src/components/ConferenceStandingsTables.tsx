@@ -30,7 +30,6 @@ function SeedBadge({ seed }: { seed: StandingsSeed | null }) {
   return (
     <Badge
       tone={seed.type === 'division' ? 'neutral' : 'info'}
-      className={`standings-seed standings-seed--${seed.type}`}
       aria-label={`${seed.type === 'division' ? 'Division seed' : 'Wild card'} ${seed.label}`}
     >
       {seed.label}
@@ -48,11 +47,7 @@ function StreakBadge({ team }: { team: ConferenceStandingTeam }) {
         : result === 'OT'
           ? 'warning'
           : 'unavailable';
-  return (
-    <Badge tone={tone} className="standings-streak">
-      {formatStreak(team.row)}
-    </Badge>
-  );
+  return <Badge tone={tone}>{formatStreak(team.row)}</Badge>;
 }
 
 function GoalDifferentialBar({
@@ -197,7 +192,8 @@ function ConferenceTable({
         }
       />
       <DataTable
-        className="standings-table"
+        density="compact"
+        secondaryCollapse="below-760"
         caption={`${conference.conferenceName} Conference standings`}
         hideCaption
         columns={columns}

@@ -125,6 +125,90 @@ describe('Standings Page', () => {
     expect(firstRow?.textContent).toContain('58');
   });
 
+  it('renders both 16-team conference tables with sorting, seeds, goal-diff bars, L10, streaks, and qualified rows', async () => {
+    const source: LeagueDataSource = {
+      loadLeague: vi.fn(async () => baseLeague),
+      loadProvider: vi.fn(async (meta) => snapshotFor(meta)),
+    };
+    renderStandings(source);
+
+    const east = await screen.findByRole('table', {
+      name: 'Eastern Conference standings',
+    });
+    const west = screen.getByRole('table', { name: 'Western Conference standings' });
+
+    for (const table of [east, west]) {
+      const headers = Array.from(table.querySelectorAll('thead th'));
+      expect(headers.map((header) => header.textContent)).toEqual([
+        '#',
+        'Team',
+        'GP',
+        'W',
+        'L',
+        'OTL',
+        'PTS',
+        'Goal diff',
+        'L10',
+        'Strk',
+      ]);
+      expect(headers.every((header) => header.getAttribute('scope') === 'col')).toBe(true);
+      expect(
+        headers
+          .filter((header) => header.getAttribute('data-priority') === 'secondary')
+          .map((header) => header.textContent),
+      ).toEqual(['W', 'L', 'OTL', 'L10']);
+      expect(table.querySelectorAll('tbody tr')).toHaveLength(16);
+      expect(table.querySelectorAll('tr.standings-row--qualified')).toHaveLength(8);
+      expect(table.querySelectorAll('tr.standings-row--outside')).toHaveLength(8);
+      expect(table.querySelectorAll('tbody tr')).toHaveLength(16);
+    }
+
+    const eastRows = Array.from(east.querySelectorAll('tbody tr'));
+    expect(eastRows[0]?.textContent).toContain('CAR');
+    expect(eastRows[0]?.textContent).toContain('D1');
+    expect(eastRows[0]?.textContent).toContain('L1');
+    expect(eastRows[0]?.querySelector('.dd-badge--danger')).not.toBeNull();
+    expect(eastRows[0]?.textContent).toContain('7–3–0');
+    expect(eastRows[0]?.textContent).toContain('+66');
+
+    const buffalo = eastRows.find((row) => row.textContent?.includes('BUF'));
+    const islanders = eastRows.find((row) => row.textContent?.includes('NYI'));
+    expect(buffalo?.textContent).toContain('WC2');
+    expect(islanders?.textContent).toContain('D3');
+    expect(eastRows.indexOf(buffalo!)).toBeLessThan(eastRows.indexOf(islanders!));
+    expect(eastRows.indexOf(islanders!)).toBe(7);
+    expect(buffalo?.className).toContain('standings-row--qualified');
+
+    const westRows = Array.from(west.querySelectorAll('tbody tr'));
+    expect(westRows[0]?.textContent).toContain('EDM');
+    expect(westRows[0]?.textContent).toContain('D1');
+    expect(westRows[0]?.textContent).toContain('W3');
+    expect(westRows[0]?.querySelector('.dd-badge--success')).not.toBeNull();
+    expect(westRows[0]?.textContent).toContain('9–1–0');
+    expect(westRows[0]?.textContent).toContain('+36');
+
+    const oilersFill = westRows[0]?.querySelector('.standings-goal-diff__fill') as HTMLElement;
+    expect(oilersFill.getAttribute('data-sign')).toBe('positive');
+    expect(Number.parseFloat(oilersFill.style.left)).toBeCloseTo(50, 6);
+    expect(Number.parseFloat(oilersFill.style.width)).toBeCloseTo((36 / 66) * 50, 4);
+
+    const vancouver = westRows.find((row) => row.textContent?.includes('VAN'));
+    expect(vancouver?.textContent).toContain('−63');
+    expect(vancouver?.querySelector('.standings-seed')).toBeNull();
+    expect(vancouver?.className).toContain('standings-row--outside');
+    const canucksFill = vancouver?.querySelector('.standings-goal-diff__fill') as HTMLElement;
+    expect(canucksFill.getAttribute('data-sign')).toBe('negative');
+    expect(Number.parseFloat(canucksFill.style.left)).toBeCloseTo(
+      50 - (63 / 66) * 50,
+      4,
+    );
+    expect(Number.parseFloat(canucksFill.style.width)).toBeCloseTo((63 / 66) * 50, 4);
+
+    const lightning = eastRows.find((row) => row.textContent?.includes('TBL'));
+    expect(lightning?.textContent).toContain('OT1');
+    expect(lightning?.querySelector('.dd-badge--warning')).not.toBeNull();
+  });
+
   it('shows the accessible team tooltip on keyboard inspection and clears it with Escape', async () => {
     const source: LeagueDataSource = {
       loadLeague: vi.fn(async () => baseLeague),

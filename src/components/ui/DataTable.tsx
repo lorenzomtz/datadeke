@@ -35,6 +35,7 @@ export interface DataTableProps<Row> {
   rowSelection?: DataTableRowSelection<Row>;
   scrollable?: boolean;
   stickyHeader?: boolean;
+  rowClassName?: (row: Row, index: number) => string | undefined;
 }
 
 function cellClasses<Row>(column: DataTableColumn<Row>): string {
@@ -56,6 +57,7 @@ export function DataTable<Row>({
   rowSelection,
   scrollable = false,
   stickyHeader = false,
+  rowClassName,
 }: DataTableProps<Row>) {
   if (rows.length === 0) {
     return (
@@ -152,6 +154,7 @@ export function DataTable<Row>({
               <tr
                 key={rowKey}
                 className={cx(
+                  rowClassName?.(row, rowIndex),
                   rowSelection && 'dd-table__row--interactive',
                   selected && 'is-selected',
                 )}

@@ -10,6 +10,8 @@ import {
   formatLast10,
   formatPointsPercentage,
   formatStreak,
+  goalDifferentialBar,
+  maxAbsGoalDifferential,
   streakResult,
 } from './standings';
 
@@ -183,6 +185,46 @@ describe('standings model', () => {
     expect(buildStandings(orphan).teams).toHaveLength(32);
     expect(buildStandings({ ...baseLeague, standings: [] }).teams).toEqual([]);
     expect(buildStandings({ ...baseLeague, standings: [] }).conferences).toEqual([]);
+  });
+});
+
+describe('goal differential bar scale', () => {
+  it('finds the league-wide maximum absolute goal differential', () => {
+    const standings = buildStandings(baseLeague);
+    expect(maxAbsGoalDifferential(standings.teams)).toBe(66);
+    expect(maxAbsGoalDifferential([])).toBe(1);
+    expect(maxAbsGoalDifferential([{ row: { goalDifferential: 0 } }])).toBe(1);
+  });
+
+  it('maps a symmetric domain to 0–100 around zero with clamping', () => {
+    const zero = goalDifferentialBar(0, 66);
+    expect(zero.zeroPercent).toBeCloseTo(50, 10);
+    expect(zero.leftPercent).toBeCloseTo(50, 10);
+    expect(zero.widthPercent).toBe(0);
+    expect(zero.sign).toBe('zero');
+
+    const positive = goalDifferentialBar(36, 66);
+    expect(positive.sign).toBe('positive');
+    expect(positive.mappedPercent).toBeCloseTo(50 + (36 / 66) * 50, 10);
+    expect(positive.leftPercent).toBeCloseTo(50, 10);
+    expect(positive.widthPercent).toBeCloseTo((36 / 66) * 50, 10);
+
+    const negative = goalDifferentialBar(-63, 66);
+    expect(negative.sign).toBe('negative');
+    expect(negative.leftPercent).toBeCloseTo(50 - (63 / 66) * 50, 10);
+    expect(negative.widthPercent).toBeCloseTo((63 / 66) * 50, 10);
+    expect(negative.leftPercent + negative.widthPercent).toBeCloseTo(50, 10);
+
+    expect(goalDifferentialBar(100, 66)).toMatchObject({
+      leftPercent: 50,
+      widthPercent: 50,
+      mappedPercent: 100,
+    });
+    expect(goalDifferentialBar(-100, 66)).toMatchObject({
+      leftPercent: 0,
+      widthPercent: 50,
+      mappedPercent: 0,
+    });
   });
 });
 

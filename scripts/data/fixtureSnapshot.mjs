@@ -292,8 +292,17 @@ function buildFixtureSlices() {
   return { slices, league, season, availableProviders };
 }
 
-export async function writeFixtureSnapshot({ outputDir, logger = console } = {}) {
-  const { slices, league, season, availableProviders } = buildFixtureSlices();
+export async function writeFixtureSnapshot({
+  outputDir,
+  season = FIXTURE_SEASON,
+  logger = console,
+} = {}) {
+  if (season !== FIXTURE_SEASON) {
+    throw new Error(
+      `Fixture snapshot only supports season ${FIXTURE_SEASON} (requested ${season}).`,
+    );
+  }
+  const { slices, league, season: fixtureSeason, availableProviders } = buildFixtureSlices();
   const parentDir = path.dirname(outputDir);
   await mkdir(parentDir, { recursive: true });
   const suffix = `${process.pid}-${Date.now()}`;
@@ -320,7 +329,7 @@ export async function writeFixtureSnapshot({ outputDir, logger = console } = {})
     const manifest = {
       schemaVersion: 1,
       snapshotId: FIXTURE_SNAPSHOT_ID,
-      season,
+      season: fixtureSeason,
       defaultModel: league.defaultModel ?? 'moneypuck',
       generatedAt: FIXTURE_GENERATED_AT,
       snapshotDate: FIXTURE_SNAPSHOT_DATE,
@@ -351,7 +360,7 @@ export async function writeFixtureSnapshot({ outputDir, logger = console } = {})
     const current = {
       schemaVersion: 1,
       snapshotId: FIXTURE_SNAPSHOT_ID,
-      season,
+      season: fixtureSeason,
       generatedAt: FIXTURE_GENERATED_AT,
     };
     await writeFile(
@@ -387,7 +396,7 @@ export async function writeFixtureSnapshot({ outputDir, logger = console } = {})
 
   const snapshot = {
     schemaVersion: 1,
-    season,
+    season: fixtureSeason,
     generatedAt: FIXTURE_GENERATED_AT,
     snapshotDate: FIXTURE_SNAPSHOT_DATE,
     counts: league.counts,

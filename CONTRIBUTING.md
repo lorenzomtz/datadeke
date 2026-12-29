@@ -18,7 +18,7 @@ Read [Getting Started](docs/getting-started.md), [Provider Setup](docs/providers
 
    `pnpm check` runs tests, typecheck, production build, and Playwright browser smoke checks together; CI runs the same command on pull requests and pushes to `main` after installing Chromium with system dependencies. You can run the browser checks alone with `pnpm test:browser` after `pnpm browser:install`. You can optionally install the pre-commit hook with `pnpm hooks:install` (bypass a work-in-progress commit with `git commit --no-verify`).
 
-   For data or provider changes, also run `pnpm data --status` and, when network access and local credentials allow, `pnpm data`; `pnpm data:fixtures` exercises validation and delivery offline with the deterministic fixture snapshot.
+   For data or provider changes, also run `pnpm data --status` and, when network access and local credentials allow, `pnpm data`; `pnpm data:fixtures` writes the deterministic fixture snapshot offline for tests and local development.
 5. **Commit your work** with a clear message.
 6. **Open a pull request** using the repository template (`.github/pull_request_template.md`): include `Closes #<issue-number>`, a concise Summary visual, Evidence with before/after command or test output, and Merge Danger (Door and Blast Radius).
 

@@ -251,9 +251,8 @@ describe('ShotLabPage', () => {
     expect(attemptPill.textContent).toBe('16 attempts');
 
     const perspective = screen.getByRole('group', { name: 'Perspective' });
-    const currentPerspective = screen.getByRole('group', { name: 'Perspective' });
     expect(
-      (within(currentPerspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
+      (within(perspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
     ).toBe(true);
     expect(
       (within(perspective).getByRole('radio', { name: 'Against' }) as HTMLInputElement).checked,
@@ -463,7 +462,7 @@ describe('ShotLabPage', () => {
       </TeamProvider>,
     );
     await screen.findByRole('heading', { level: 2, name: 'Anaheim Ducks · For' });
-    const perspective = screen.getByRole('group', { name: 'Perspective' });
+    let perspective = screen.getByRole('group', { name: 'Perspective' });
     fireEvent.click(within(perspective).getByRole('radio', { name: 'Against' }));
     fireEvent.change(screen.getByLabelText('Situation'), { target: { value: 'powerPlay' } });
     expect(
@@ -477,9 +476,9 @@ describe('ShotLabPage', () => {
     expect(
       screen.getByRole('status', { name: 'Filtered attempt count' }).textContent,
     ).toBe('14 attempts');
-    const currentPerspective = screen.getByRole('group', { name: 'Perspective' });
+    perspective = screen.getByRole('group', { name: 'Perspective' });
     expect(
-      (within(currentPerspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
+      (within(perspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
     ).toBe(true);
     expect((screen.getByLabelText('Situation') as HTMLSelectElement).value).toBe('all');
     expect(

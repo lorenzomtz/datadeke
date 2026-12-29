@@ -22,9 +22,10 @@ async function makeTempDir() {
   return dir;
 }
 
-async function writeSnapshotAt(nowIso) {
+async function writeSnapshotAt(nowIso, variant = 0) {
   const workDir = await makeTempDir();
   const fixture = createNhlFixture();
+  fixture.standings.standings[0].points = 39 + variant;
   const fixtureFetch = createFixtureFetch(fixture);
   const outputDir = path.join(workDir, 'public/data');
   const { delivery } = await syncLeagueData({
@@ -85,6 +86,26 @@ describe('publishSnapshot', () => {
     expect(store.putCount).toBe(putsAfterFirst);
   });
 
+  it('reports unchanged when only volatile timestamps differ', async () => {
+    const first = await writeSnapshotAt('2026-12-28T13:00:00Z');
+    const second = await writeSnapshotAt('2026-12-29T13:00:00Z');
+    const store = createMemoryObjectStore();
+    await publishSnapshot({ outputDir: first.outputDir, store, logger: silentLogger });
+
+    const result = await publishSnapshot({
+      outputDir: second.outputDir,
+      store,
+      logger: silentLogger,
+    });
+    expect(result).toMatchObject({
+      published: false,
+      reason: 'unchanged',
+      snapshotId: first.snapshotId,
+      localSnapshotId: second.snapshotId,
+    });
+    expect((await store.getJson('current.json')).snapshotId).toBe(first.snapshotId);
+  });
+
   it('prunes snapshots beyond current plus two prior', async () => {
     const { outputDir, snapshotId } = await writeSnapshotAt('2026-12-29T13:00:00Z');
     const store = createMemoryObjectStore();
@@ -132,7 +153,7 @@ describe('publishSnapshot', () => {
 describe('rollbackSnapshot', () => {
   it('verifies the target manifest and flips the pointer', async () => {
     const first = await writeSnapshotAt('2026-12-28T13:00:00Z');
-    const second = await writeSnapshotAt('2026-12-29T13:00:00Z');
+    const second = await writeSnapshotAt('2026-12-29T13:00:00Z', 1);
     const store = createMemoryObjectStore();
     await publishSnapshot({ outputDir: first.outputDir, store, logger: silentLogger });
     await publishSnapshot({ outputDir: second.outputDir, store, logger: silentLogger });
@@ -163,7 +184,7 @@ describe('rollbackSnapshot', () => {
 
   it('rejects a corrupted target slice and leaves current unchanged', async () => {
     const first = await writeSnapshotAt('2026-12-28T13:00:00Z');
-    const second = await writeSnapshotAt('2026-12-29T13:00:00Z');
+    const second = await writeSnapshotAt('2026-12-29T13:00:00Z', 1);
     const store = createMemoryObjectStore();
     await publishSnapshot({ outputDir: first.outputDir, store, logger: silentLogger });
     await publishSnapshot({ outputDir: second.outputDir, store, logger: silentLogger });
@@ -179,6 +200,34 @@ describe('rollbackSnapshot', () => {
 });
 
 describe('createR2ObjectStore', () => {
+  it('lists keys from a ListObjectsV2 XML response without double-reading the body', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+  <IsTruncated>false</IsTruncated>
+  <Contents><Key>snapshots/20261224T184123Z/league.json</Key></Contents>
+  <Contents><Key>snapshots/20261224T184123Z/manifest.json</Key></Contents>
+</ListBucketResult>`;
+    let requestedUrl = '';
+    const store = createR2ObjectStore({
+      accountId: 'acct123',
+      accessKeyId: 'AKIAEXAMPLE',
+      secretAccessKey: 'secret',
+      bucket: 'datadeke-data',
+      now: () => new Date('2026-12-29T13:00:00Z'),
+      fetchImpl: async (url) => {
+        requestedUrl = url;
+        return new Response(xml, { status: 200, headers: { 'content-type': 'application/xml' } });
+      },
+    });
+
+    await expect(store.listKeys('snapshots/')).resolves.toEqual([
+      'snapshots/20261224T184123Z/league.json',
+      'snapshots/20261224T184123Z/manifest.json',
+    ]);
+    expect(requestedUrl).toContain('list-type=2');
+    expect(requestedUrl).toContain('prefix=snapshots%2F');
+  });
+
   it('sends a SigV4-signed PUT to the R2 S3 endpoint', async () => {
     const calls = [];
     const store = createR2ObjectStore({

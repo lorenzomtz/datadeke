@@ -64,7 +64,7 @@ export default function SkaterLeaderboardPanel() {
   const [sort, setSort] = useTeamScopedState<LeaderboardSort>(() => ({
     ...LEADERBOARD_DEFAULT_SORT,
   }));
-  const { status, result, data } = useSkaterDataset({ scope });
+  const { status, result, data, error, retry } = useSkaterDataset({ scope });
 
   const leaderboard = useMemo(
     () =>
@@ -224,6 +224,34 @@ export default function SkaterLeaderboardPanel() {
         state="loading"
         title="Loading skater leaderboard"
         description="Reading active-model skater xG, official games, goals, and time on ice."
+      />
+    );
+  } else if (status === 'error') {
+    content = (
+      <StatePanel
+        className="leaderboard__state"
+        state="error"
+        title="Skater leaderboard unavailable"
+        description={error ?? 'Active-model skater data could not be loaded.'}
+        action={
+          <Button size="sm" onClick={retry}>
+            Retry skater data
+          </Button>
+        }
+      />
+    );
+  } else if (status === 'unavailable') {
+    content = (
+      <StatePanel
+        className="leaderboard__state"
+        state="unavailable"
+        title="Skater leaderboard unavailable"
+        description="The active model data needed for this view is unavailable."
+        action={
+          <ButtonLink href="#/models" size="sm">
+            View supported models
+          </ButtonLink>
+        }
       />
     );
   } else if (result && result.value === null) {

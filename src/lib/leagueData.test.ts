@@ -169,6 +169,25 @@ describe('league data source', () => {
     ]);
   });
 
+  it('re-resolves the current pointer after a missing snapshot slice so retry recovers', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(CURRENT))
+      .mockResolvedValueOnce(jsonResponse({}, 404))
+      .mockResolvedValueOnce(jsonResponse({ ...CURRENT, snapshotId: '20261224T000000Z' }))
+      .mockResolvedValueOnce(jsonResponse(LEAGUE_BODY));
+    const source = createFetchLeagueDataSource({ fetchImpl });
+
+    await expect(source.loadLeague()).rejects.toThrow(/404/);
+    await expect(source.loadLeague()).resolves.toEqual(LEAGUE_BODY);
+    expect(fetchImpl.mock.calls.map((call) => call[0])).toEqual([
+      '/data/current.json',
+      `/data/snapshots/${SNAPSHOT_ID}/league.json`,
+      '/data/current.json',
+      '/data/snapshots/20261224T000000Z/league.json',
+    ]);
+  });
+
   it('rejects unsupported schema versions and malformed or failed responses', async () => {
     const unsupportedPointer = createFetchLeagueDataSource({
       fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ ...CURRENT, schemaVersion: 2 })),

@@ -137,7 +137,10 @@ describe('TeamSwitcher', () => {
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.textContent).toContain('Team');
-    expect(trigger.querySelector('.team-switcher__trigger-logo')).toBeTruthy();
+    expect(within(trigger).queryByRole('img')).toBeNull();
+    const triggerLogo = trigger.querySelector('img');
+    expect(triggerLogo?.getAttribute('alt')).toBe('');
+    expect(triggerLogo?.getAttribute('aria-hidden')).toBe('true');
 
     fireEvent.click(trigger);
     await waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('true'));

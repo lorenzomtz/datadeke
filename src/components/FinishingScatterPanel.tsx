@@ -11,6 +11,7 @@ import { formatInteger } from '../lib/numberFormat';
 import { useSkaterDataset } from '../hooks/useSkaterDataset';
 import FinishingScatterChart from './FinishingScatterChart';
 import {
+  Button,
   ButtonLink,
   Card,
   Chip,
@@ -29,7 +30,7 @@ export default function FinishingScatterPanel() {
   const { scope, setScope } = usePlayersData();
   const [position, setPosition] =
     useTeamScopedState<ScatterPositionFilter>('all');
-  const { status, result, data } = useSkaterDataset({ scope });
+  const { status, result, data, error, retry } = useSkaterDataset({ scope });
   const scatter = useMemo(
     () =>
       data
@@ -91,6 +92,34 @@ export default function FinishingScatterPanel() {
         state="loading"
         title="Loading finishing scatter"
         description="Reading active-model skater xG, official games, goals, and time on ice."
+      />
+    );
+  } else if (status === 'error') {
+    content = (
+      <StatePanel
+        className="finishing-scatter__state"
+        state="error"
+        title="Finishing scatter unavailable"
+        description={error ?? 'Active-model skater data could not be loaded.'}
+        action={
+          <Button size="sm" onClick={retry}>
+            Retry skater data
+          </Button>
+        }
+      />
+    );
+  } else if (status === 'unavailable') {
+    content = (
+      <StatePanel
+        className="finishing-scatter__state"
+        state="unavailable"
+        title="Finishing scatter unavailable"
+        description="The active model data needed for this view is unavailable."
+        action={
+          <ButtonLink href="#/models" size="sm">
+            View supported models
+          </ButtonLink>
+        }
       />
     );
   } else if (result && result.value === null) {

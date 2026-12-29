@@ -24,6 +24,36 @@ function compactJson(value) {
   return `${JSON.stringify(value)}\n`;
 }
 
+function stripVolatileMetadata(value) {
+  if (Array.isArray(value)) {
+    return value.map(stripVolatileMetadata);
+  }
+  if (value && typeof value === 'object') {
+    const result = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === 'generatedAt' || key === 'syncedAt') {
+        continue;
+      }
+      result[key] = stripVolatileMetadata(entry);
+    }
+    return result;
+  }
+  return value;
+}
+
+export function contentFingerprint(slices) {
+  const hash = createHash('sha256');
+  for (const [relativePath, contents] of [...slices.entries()].sort(([left], [right]) =>
+    left.localeCompare(right),
+  )) {
+    hash.update(relativePath);
+    hash.update('\0');
+    hash.update(JSON.stringify(stripVolatileMetadata(contents)));
+    hash.update('\n');
+  }
+  return hash.digest('hex');
+}
+
 function snapshotHeader(snapshot) {
   return {
     schemaVersion: snapshot.schemaVersion,
@@ -341,6 +371,7 @@ export function buildSnapshotBundle(snapshot) {
       files: { ...DELIVERY_FILES },
       providers: snapshot.providers,
       sources: snapshot.sources,
+      contentFingerprint: contentFingerprint(slices),
     },
   };
 }

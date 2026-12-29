@@ -190,12 +190,17 @@ describe('parseConfig', () => {
   });
 
   it('parses fixtures, publish, and rollback modes without requiring provider secrets', () => {
-    const fixtures = parseConfig(['--fixtures', '--publish'], {}, '/work');
+    const fixtures = parseConfig(['--fixtures'], {}, '/work');
     expect(fixtures).toMatchObject({
       fixtures: true,
-      publish: true,
+      publish: false,
       rollbackSnapshotId: null,
     });
+    const publish = parseConfig(['--publish'], {}, '/work');
+    expect(publish).toMatchObject({ fixtures: false, publish: true });
+    expect(() => parseConfig(['--fixtures', '--publish'], {}, '/work')).toThrow(
+      /cannot be combined/i,
+    );
 
     const rollback = parseConfig(
       ['--rollback', '20261224T184123Z'],

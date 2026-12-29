@@ -311,6 +311,10 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
     }
   }
 
+  if (options.fixtures && options.publish) {
+    throw new Error('--fixtures cannot be combined with --publish; fixture snapshots are for local tests only.');
+  }
+
   let rollbackSnapshotId = null;
   if (options.rollback !== undefined) {
     rollbackSnapshotId = String(options.rollback).trim();

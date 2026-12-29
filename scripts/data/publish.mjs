@@ -7,6 +7,7 @@ export const POINTER_CACHE_CONTROL = 'no-cache';
 export const SNAPSHOT_ROOT_PREFIX = 'snapshots/';
 export const CURRENT_KEY = 'current.json';
 const DEFAULT_RETENTION = 3;
+const DEFAULT_UPLOAD_CONCURRENCY = 6;
 
 function sha256Hex(value) {
   return createHash('sha256').update(value).digest('hex');
@@ -187,7 +188,10 @@ export function createR2ObjectStore({
     }
 
     const response = await fetchImpl(url, init);
-    const text = method === 'GET' && key ? null : await response.text().catch(() => '');
+    const text =
+      method === 'GET' || method === 'HEAD'
+        ? null
+        : await response.text().catch(() => '');
     return { response, text };
   }
 
@@ -235,9 +239,10 @@ export function createR2ObjectStore({
           },
         });
         if (!response.ok) {
+          const errorBody = await response.text().catch(() => '');
           throw new Error(
             `R2 list failed for prefix ${prefix}: HTTP ${response.status}${
-              text ? ` ${text}` : ''
+              errorBody ? ` ${errorBody}` : ''
             }`,
           );
         }
@@ -438,11 +443,20 @@ export async function publishSnapshot({
     const remoteManifest = await store
       .getJson(`${SNAPSHOT_ROOT_PREFIX}${remoteCurrent.snapshotId}/manifest.json`)
       .catch(() => null);
-    if (slicesMatch(manifest, remoteManifest)) {
+    const sameFingerprint =
+      typeof manifest.contentFingerprint === 'string' &&
+      typeof remoteManifest?.contentFingerprint === 'string' &&
+      manifest.contentFingerprint === remoteManifest.contentFingerprint;
+    if (sameFingerprint || slicesMatch(manifest, remoteManifest)) {
       logger.info?.(
         `Published snapshot content is unchanged from ${remoteCurrent.snapshotId}; skipping publish.`,
       );
-      return { published: false, reason: 'unchanged', snapshotId: current.snapshotId };
+      return {
+        published: false,
+        reason: 'unchanged',
+        snapshotId: remoteCurrent.snapshotId,
+        localSnapshotId: current.snapshotId,
+      };
     }
   }
 
@@ -453,7 +467,7 @@ export async function publishSnapshot({
   try {
     await runWithConcurrency(
       Object.entries(manifest.slices),
-      6,
+      DEFAULT_UPLOAD_CONCURRENCY,
       async ([relativePath, expected]) => {
         const body = await readFile(path.join(snapshotDir, relativePath));
         if (body.length !== expected.bytes || sha256Hex(body) !== expected.sha256) {

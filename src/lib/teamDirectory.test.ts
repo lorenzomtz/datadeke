@@ -32,7 +32,7 @@ function providerMeta(overrides: Partial<ProviderMeta> = {}): ProviderMeta {
       periodSplits: true,
     },
     attribution: { text: 'xG data: MoneyPuck.com', url: 'https://moneypuck.com/' },
-    href: 'providers/moneypuck.json',
+    href: 'providers/moneypuck/meta.json',
     ...overrides,
   };
 }
@@ -153,7 +153,7 @@ describe('team directory', () => {
 
     const directory = buildTeamDirectory(league, {
       activeProviderMeta: meta,
-      activeProviderSnapshot: snapshot,
+      activeProviderTeams: snapshot.teams,
     });
 
     expect(directory.activeModel).toMatchObject({
@@ -184,7 +184,7 @@ describe('team directory', () => {
     });
     const directory = buildTeamDirectory(league, {
       activeProviderMeta: noTeamCapability,
-      activeProviderSnapshot: providerSnapshot([]),
+      activeProviderTeams: [],
     });
 
     expect(directory.activeModel).toMatchObject({

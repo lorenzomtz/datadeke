@@ -17,9 +17,11 @@ export interface UseSkaterDatasetOptions {
 }
 
 export interface UseSkaterDatasetResult {
-  status: 'loading' | 'ready';
+  status: 'loading' | 'ready' | 'error' | 'unavailable';
   result: MetricResult<SkaterDatasetData> | null;
   data: SkaterDatasetData | null;
+  error: string | null;
+  retry: () => void;
 }
 
 export function useSkaterDataset(
@@ -29,6 +31,8 @@ export function useSkaterDataset(
   const {
     status: skaterDataStatus,
     snapshot: skaterSnapshot,
+    error: skaterDataError,
+    retry: retrySkaters,
   } = useActiveProviderSkaters();
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const { officialStatsByPlayer, requestOfficialStats } = usePlayersData();
@@ -90,9 +94,29 @@ export function useSkaterDataset(
     teamAbbrev,
   ]);
 
+  if (skaterDataStatus === 'error') {
+    return {
+      status: 'error',
+      result: null,
+      data: null,
+      error: skaterDataError,
+      retry: retrySkaters,
+    };
+  }
+  if (skaterDataStatus === 'unavailable') {
+    return {
+      status: 'unavailable',
+      result: null,
+      data: null,
+      error: null,
+      retry: retrySkaters,
+    };
+  }
   return {
     status: result ? 'ready' : 'loading',
     result,
     data: result?.value ?? null,
+    error: null,
+    retry: retrySkaters,
   };
 }

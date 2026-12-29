@@ -5,7 +5,6 @@ import type {
   PlayerPayload,
   PlayerStatsIndex,
   ProviderGoaliesSlice,
-  ProviderMetaDocument,
   ProviderMeta,
   ProviderSnapshot,
   ProviderShotsSlice,
@@ -24,10 +23,6 @@ export interface LeagueDataSource {
   loadPlayerStats?(signal?: AbortSignal): Promise<PlayerStatsIndex>;
   loadTeam?(teamAbbrev: string, signal?: AbortSignal): Promise<TeamPayload>;
   loadPlayer?(playerId: number, signal?: AbortSignal): Promise<PlayerPayload>;
-  loadProviderMeta?(
-    providerId: ProviderId,
-    signal?: AbortSignal,
-  ): Promise<ProviderMetaDocument>;
   loadProviderTeams?(
     providerId: ProviderId,
     signal?: AbortSignal,
@@ -211,20 +206,6 @@ function isProviderTeamSlice(
   );
 }
 
-function isProviderMetaDocument(
-  value: unknown,
-  providerId: ProviderId,
-): value is ProviderMetaDocument {
-  return (
-    isObject(value) &&
-    value.schemaVersion === 1 &&
-    value.providerId === providerId &&
-    typeof value.name === 'string' &&
-    (value.status === 'available' || value.status === 'unavailable') &&
-    isAttribution(value.attribution)
-  );
-}
-
 function isTeamPayload(value: unknown): value is TeamPayload {
   return (
     isObject(value) &&
@@ -329,6 +310,9 @@ export function createFetchLeagueDataSource({
         return payload;
       })
       .catch((error) => {
+        if (error instanceof Error && /\(HTTP 404\)/.test(error.message)) {
+          pointerPromise = null;
+        }
         sliceCache.delete(url);
         throw error;
       });
@@ -373,15 +357,6 @@ export function createFetchLeagueDataSource({
         `players/${playerId}.json`,
         `player snapshot for ${playerId}`,
         isPlayerPayload,
-      );
-    },
-
-    loadProviderMeta(providerId) {
-      return loadSlice(
-        `providers/${encodeURIComponent(providerId)}/meta.json`,
-        `the ${providerId} provider metadata`,
-        (payload): payload is ProviderMetaDocument =>
-          isProviderMetaDocument(payload, providerId),
       );
     },
 

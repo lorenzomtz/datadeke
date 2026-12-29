@@ -379,22 +379,6 @@ export interface ProviderShotsSlice {
   shots: Shot[];
 }
 
-export interface ProviderMetaDocument {
-  schemaVersion: 1;
-  season: string;
-  providerId: ProviderId;
-  name: string;
-  status: 'available' | 'unavailable';
-  reason: string | null;
-  modelVersion: string | null;
-  syncedAt: string | null;
-  capabilities: ProviderCapabilities | null;
-  attribution: ProviderAttribution;
-  tableContext?: ProviderTableContext | null;
-  dataAsOf?: string | null;
-  configStatus?: ProviderStatus;
-}
-
 export interface ProviderPlayerSlice {
   modelVersion: string;
   syncedAt: string;

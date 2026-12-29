@@ -32,7 +32,7 @@ The image is dominated by the baked `public/data/` snapshot (about 260 MB at the
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
   --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
-  -t datadeke:113e74f-prod --load .
+  -t datadeke:local --load .
 ```
 
 - The production origin is `https://datadeke.com`. The value must include the scheme and must not include
@@ -47,13 +47,40 @@ docker buildx build --platform linux/amd64 \
 - No manual steps or local files are required; the existing lockfile and committed `public/data/` snapshot
   are used.
 
+### Release images and GHCR
+
+Successful `CI` runs on `main` trigger `.github/workflows/release.yml` (`workflow_run`, `completed`,
+success, `event == push`, branch `main`). The workflow:
+
+1. Checks out the exact tested commit (`github.event.workflow_run.head_sha`).
+2. Builds `linux/amd64` with `VITE_SITE_URL=https://datadeke.com` and `BUILD_SHA=<commit>`, adding OCI
+   revision/source labels.
+3. Runs `scripts/docker-smoke.sh <image> https://datadeke.com <commit>` against the production image.
+4. Pushes only the immutable tag `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` (no `latest` or `main` tag).
+5. Verifies the pushed tag can be inspected anonymously from GHCR, failing if the package is private.
+6. Dispatches `datadeke-release` to `lorenzomtz/homelab-infra` with `{sha, image, digest}` and fails the
+   job clearly if the image push, public-read check, or dispatch fails.
+
+The release workflow runs with `contents: read` and `packages: write`, serialized under the non-cancelling
+`datadeke-release` concurrency group. It requires:
+
+- The `ghcr.io/lorenzomtz/datadeke` GHCR package set to public-read so CT 112 can pull without credentials;
+  the workflow verifies anonymous manifest access after each push.
+- A repository secret `HOMELAB_INFRA_DISPATCH_TOKEN`: a fine-grained PAT scoped to `homelab-infra` with
+  `Contents: read/write` so the workflow can send the `datadeke-release` dispatch.
+
+The deploy side (Compose pinning, CT 112 rollout, verification, and rollback) lives in the private
+`homelab-infra` repository; see its runbook for deployment details. PRs and non-`main` branches never
+publish or dispatch. Manual/emergency fallback: build and smoke-test locally using the commands below, then
+follow the private `homelab-infra` runbook for loading/deploying the image without GitHub Actions.
+
 ### Run
 
 ```bash
 docker run --rm \
   --name datadeke \
   -p 8080:8080 \
-  datadeke:latest
+  datadeke:local
 ```
 
 Open `http://localhost:8080/`; the default hash route normalizes to `#/overview`. The homelab
@@ -74,7 +101,7 @@ publish the matching port:
 docker run --rm \
   -e PORT=9090 \
   -p 9090:9090 \
-  datadeke:latest
+  datadeke:local
 ```
 
 No runtime secrets or provider credentials are used by the container. Provider keys (`NATURALSTATTRICK_KEY`,
@@ -144,7 +171,7 @@ The runtime image bakes the committed `public/data/` snapshot from the build con
   docker run --rm \
     -p 8080:8080 \
     -v /srv/datadeke/data:/usr/share/nginx/html/data:ro \
-    datadeke:latest
+    datadeke:local
   ```
 
   The mounted directory must use the same delivered snapshot layout and be readable (directories
@@ -158,11 +185,11 @@ hardening, and backup/restore runbooks.
 
 | Handoff item | Contract |
 | --- | --- |
-| Image | Build from this repository's `Dockerfile` with `VITE_SITE_URL=https://datadeke.com`, tagged for the homelab (production uses `datadeke:113e74f-prod`; future releases use `datadeke:<git-sha>-prod`). Registry publishing is not automated in this repository yet. |
+| Image | Built by `.github/workflows/release.yml` on successful `main` CI with `VITE_SITE_URL=https://datadeke.com` and `BUILD_SHA=<commit>`, pushed to public-read GHCR as immutable `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>`; `homelab-infra` pins that tag in its Compose file. |
 | Port | Container listens on `8080` by default; production publishes port `8080` on the private origin network and only the Cloudflare Tunnel can reach it. |
-| Config / env | Build-time `VITE_SITE_URL=https://datadeke.com` only; runtime `PORT=8080`. No runtime secrets or provider keys. |
+| Config / env | Build-time `VITE_SITE_URL=https://datadeke.com` and `BUILD_SHA=<commit>`; runtime `PORT=8080`. No runtime secrets or provider keys. |
 | Healthcheck | Container `HEALTHCHECK` (`GET http://127.0.0.1:8080/healthz`) plus external probe at `https://datadeke.com/healthz`; expect HTTP `200`. |
-| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, and `/healthz`. Serve at origin root as built. |
+| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, `/release.json`, and `/healthz`. Serve at origin root as built. |
 | TLS / compression | TLS terminates at Cloudflare; the Cloudflare Tunnel forwards plain HTTP to the origin container on the private LAN. The container serves gzip. |
 | Data refresh | Snapshot is baked at build time; `pnpm data` runs outside image builds with network and optional provider keys, followed by an image rebuild/redeploy. Optional read-only mount at `/usr/share/nginx/html/data` supports separate refresh. |
 | Architecture | Production builds for the homelab `linux/amd64` platform with buildx/`--platform`. |
@@ -181,24 +208,26 @@ Internal connection details, credentials, and operational steps deliberately sta
 | Resources | 1 core, 256 MB RAM, 512 MB swap, 8 GB disk |
 | Runtime | Docker Engine `29.10.2` + Compose plugin `5.8.1` |
 | Compose | Single `datadeke` service — `restart: unless-stopped`, `no-new-privileges`, publishes container port `8080`, no volumes/mounts |
-| Image | `datadeke:113e74f-prod` built from commit `113e74f` with `VITE_SITE_URL=https://datadeke.com` for `linux/amd64`; stored locally in the container's Docker daemon (no registry push yet) |
+| Image | `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` published by the `main` release workflow for `linux/amd64`; deployment and Compose pinning live in `homelab-infra` |
 | State | Stateless: no database, user data, or persistent volume; `public/data/` is baked into the image |
 | Health | Container healthcheck healthy at `/healthz` |
 
-The image build and smoke-test commands for this deployment:
+Production releases are driven automatically by `.github/workflows/release.yml` after successful
+`main` CI: build, smoke test, immutable GHCR push, and `datadeke-release` dispatch to `homelab-infra`.
+The private `homelab-infra` repository owns deployment to CT 112 and rollback; see its runbook for details.
+The previous locally built production tag is retired; manual fallback uses the same production build and
+smoke command:
 
 ```bash
-git checkout 113e74f
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
   --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
-  -t datadeke:113e74f-prod --load .
-scripts/docker-smoke.sh datadeke:113e74f-prod https://datadeke.com
+  -t datadeke:manual --load .
+scripts/docker-smoke.sh datadeke:manual https://datadeke.com "$(git rev-parse HEAD)"
 ```
 
-The homelab deploy loads that image into the CT 112 Docker daemon and runs `docker compose up -d`
-with the private `homelab-infra` Compose file. Do not expose port `8080` publicly; only the
-Cloudflare Tunnel reaches the origin.
+Do not expose port `8080` publicly; only the Cloudflare Tunnel reaches the origin. Private deploy and
+rollback steps live in `homelab-infra`.
 
 **Public ingress — LXC CT 113 `cloudflared` + Cloudflare edge**
 
@@ -218,15 +247,15 @@ Verified from the public internet: `https://datadeke.com/` 200 with metadata poi
 certificate valid 2026-12-28 → 2027-03-28; `/data/manifest.json` and brand assets `no-cache`; hashed
 `/assets/*` immutable + gzip; unknown paths 404; WAF-blocked methods and scanner paths 403.
 
-Publishing the image to a registry (for example GHCR) and scheduled data refreshes remain follow-ups
-outside this image contract.
+Scheduled data refreshes remain outside this image contract.
 
 ## Local smoke test and CI
 
 [`scripts/docker-smoke.sh`](../scripts/docker-smoke.sh) checks the public container contract: configurable
 `PORT`, healthcheck, non-root UID, exposed port, static-only contents, custom-domain metadata, release
 metadata, MIME types, gzip, cache headers, data JSON, hash assets, fonts, and brand assets. Passing a third
-argument verifies `/release.json` against the expected commit SHA.
+argument verifies `/release.json` against the expected commit SHA. The script uses Node (matching `.nvmrc`)
+to validate the release metadata; the CI Docker job sets up Node explicitly.
 
 ```bash
 docker buildx build --platform linux/amd64 \
@@ -237,4 +266,5 @@ scripts/docker-smoke.sh datadeke:smoke https://datadeke.com "$(git rev-parse HEA
 ```
 
 CI runs the same Docker build and smoke test (using `https://datadeke.example` as a non-production
-test origin) in addition to `pnpm check`.
+test origin) in addition to `pnpm check`. After CI succeeds on `main`, `release.yml` repeats the production
+build/smoke with `https://datadeke.com` and the exact commit SHA before publishing to GHCR.

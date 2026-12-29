@@ -6,7 +6,7 @@ DataDeke is an independent hockey analytics workspace for exploring publicly ava
 models across every NHL team, skater, and shot. It does not train or publish an expected-goals model of its
 own; it normalizes and presents outputs from user-configurable Public model providers with clear attribution.
 
-> **Status:** Milestones M1–M6 are complete. Platform foundations include branding and metadata (#1), app
+> **Status:** Milestones M1–M7 are complete. Platform foundations include branding and metadata (#1), app
 > shell and routing (#2), design system (#3), league-wide data sync and delivery (#5), Public model
 > provider registry and configuration (#8), PR template and linkage workflow (#41–#43), developer
 > documentation (#7), coding standards (#40), CI and check guardrails (#38), responsive browser smoke
@@ -21,7 +21,9 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 > with East/West playoff cut lines, and accessible Eastern/Western conference tables. M6 Cross-page QA
 > covers all 32 teams, provider states, active-model persistence and comparison, responsive layouts,
 > keyboard/touch flows, axe accessibility checks, runtime error states, and snapshot reproducibility.
-> Track work in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
+> M7 Release Pipeline adds build release metadata, production smoke checks, immutable GHCR image publishing
+> from `main`, and dispatch to the private `homelab-infra` deploy workflow. Track work in
+> [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues).
 
 ## Principles
 
@@ -38,8 +40,9 @@ own; it normalizes and presents outputs from user-configurable Public model prov
 ## Production
 
 The live site is deployed at <https://datadeke.com>. It runs from a Dockerized origin in a homelab LXC
-container behind a Cloudflare Tunnel, with Cloudflare DNS/TLS and edge hardening. See
-[Docker Deployment](docs/deployment.md#production-deployment) for the deployment summary, image
+container behind a Cloudflare Tunnel, with Cloudflare DNS/TLS and edge hardening. Successful `main` CI
+publishes immutable `ghcr.io/lorenzomtz/datadeke:sha-<full-sha>` production images and dispatches the
+deployment to `homelab-infra`. See [Docker Deployment](docs/deployment.md) for the release contract, image
 build/deploy sequence, and edge configuration; private operational details live in `homelab-infra`.
 
 ## Quick start
@@ -81,10 +84,13 @@ pnpm check           # tests, typecheck, build, and browser checks (CI parity)
 pnpm hooks:install   # opt in to the pre-commit hook that runs pnpm check
 ```
 
-Build and run the production container:
+Build and run the production container locally:
 
 ```bash
-docker buildx build --platform linux/amd64 --build-arg VITE_SITE_URL=https://datadeke.com -t datadeke:latest --load .
+docker buildx build --platform linux/amd64 \
+  --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
+  -t datadeke:latest --load .
 docker run --rm -p 8080:8080 datadeke:latest
 ```
 
@@ -107,6 +113,12 @@ uses Node.js 22.22.2 from `.nvmrc`, uses the pnpm version pinned in `package.jso
 installs Playwright Chromium with system dependencies before running checks. A separate `docker` job builds
 the production image with a non-production test origin (`VITE_SITE_URL=https://datadeke.example`) and runs
 `scripts/docker-smoke.sh` against the container's HTTP contract.
+
+After CI succeeds on `main`, [`.github/workflows/release.yml`](.github/workflows/release.yml) builds,
+smoke-tests, and publishes an immutable GHCR production image, then dispatches the deploy to `homelab-infra`.
+PRs and non-`main` pushes never publish or dispatch. See
+[Docker Deployment](docs/deployment.md#release-images-and-ghcr) for the image tag contract, required GHCR
+package visibility and dispatch secret, release serialization, and manual fallback.
 
 To run the browser smoke checks on their own, install Chromium once and run the suite:
 
@@ -243,6 +255,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── scripts/issue-resolution.mjs  # comment on linked issues after merge (+ test)
 │   └── workflows/
 │       ├── ci.yml                    # pull-request/main check gate (pnpm check + Docker build/smoke)
+│       ├── release.yml               # main CI success → smoke test → GHCR immutable push → homelab dispatch
 │       └── issue-resolution.yml
 ├── .githooks/pre-commit              # opt-in hook running pnpm check
 ├── .nvmrc                            # pinned Node.js version (22.22.2)
@@ -272,6 +285,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 │   ├── og-image.png                  # social preview image
 │   └── site.webmanifest              # install metadata
 ├── scripts/
+│   ├── check-release-json.mjs        # validates image /release.json sha and JSON (+ test)
 │   ├── docker-smoke.sh               # container HTTP and image-contract smoke test
 │   ├── sync-data.mjs                 # `pnpm data` CLI
 │   └── data/                         # config, Provider status, pipeline, cache, NHL client, transform, validate, delivery, tests
@@ -319,7 +333,7 @@ and fails the build on unknown placeholders. When unset, local builds fall back 
 
 ## Roadmap
 
-Work is organized into six milestones in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues):
+Work is organized into seven milestones in [GitHub Issues](https://github.com/lorenzomtz/datadeke/issues):
 
 1. **M1 — Platform, Brand & League Data** — **Complete.** Branding (#1), app shell/routing (#2), design
    system (#3), league-wide sync/delivery (#5), Provider registry/config (#8), docs (#7), coding standards
@@ -339,8 +353,10 @@ Work is organized into six milestones in [GitHub Issues](https://github.com/lore
    attribution (#28).
 5. **M5 — Players** — **Complete.** Finishing scatter and skater dataset (#29), player card with mini
    shot map (#30), and league-wide skater leaderboard (#31) are live.
-6. **M6 — Standings & Quality** — **Next.** Planned: pace map, conference tables, cut-line insights,
-   cross-page QA, responsive smoke checks, and accessibility QA.
+6. **M6 — Standings & Quality** — **Complete.** League pace map, conference tables, cut-line insights,
+   cross-page QA, responsive smoke checks, and automated accessibility checks.
+7. **M7 — Release Pipeline** — **Complete.** Release metadata and production smoke checks (#97),
+   immutable GHCR publishing from `main`, and homelab dispatch (#98).
 
 See the issue tracker for feature specs, acceptance criteria, dependencies, and attribution requirements.
 

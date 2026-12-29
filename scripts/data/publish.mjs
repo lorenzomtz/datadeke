@@ -31,6 +31,28 @@ function sameJson(left, right) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+const FETCH_ATTEMPTS = 3;
+const FETCH_RETRY_BASE_MS = 250;
+
+async function fetchWithRetry(fetchImpl, url, init) {
+  let lastError;
+  for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      return await fetchImpl(url, init);
+    } catch (error) {
+      lastError = error;
+      if (attempt === FETCH_ATTEMPTS) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, FETCH_RETRY_BASE_MS * attempt));
+    }
+  }
+  const cause = lastError?.cause;
+  const detail =
+    cause?.code ?? cause?.message ?? lastError?.message ?? 'network error';
+  throw new Error(`R2 ${init.method} request failed: ${detail}`, { cause: lastError });
+}
+
 function normalizeEtag(etag) {
   return typeof etag === 'string' ? etag.replace(/^"|"$/g, '').toLowerCase() : null;
 }
@@ -187,7 +209,7 @@ export function createR2ObjectStore({
       init.body = payload;
     }
 
-    const response = await fetchImpl(url, init);
+    const response = await fetchWithRetry(fetchImpl, url, init);
     const text =
       method === 'GET' || method === 'HEAD'
         ? null

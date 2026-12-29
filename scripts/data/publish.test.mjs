@@ -228,6 +228,50 @@ describe('createR2ObjectStore', () => {
     expect(requestedUrl).toContain('prefix=snapshots%2F');
   });
 
+  it('retries a transient network failure before giving up', async () => {
+    let calls = 0;
+    const store = createR2ObjectStore({
+      accountId: 'acct123',
+      accessKeyId: 'AKIAEXAMPLE',
+      secretAccessKey: 'secret',
+      bucket: 'datadeke-data',
+      now: () => new Date('2026-12-29T13:00:00Z'),
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          const error = new TypeError('fetch failed');
+          error.cause = {
+            code: 'ERR_SSL_TLS_ALERT_BAD_RECORD_MAC',
+            message: 'tls alert bad record mac',
+          };
+          throw error;
+        }
+        return new Response('', { status: 200, headers: { etag: '"abc"' } });
+      },
+    });
+
+    await expect(store.putObject('x.json', '{}')).resolves.toEqual({ etag: '"abc"' });
+    expect(calls).toBe(2);
+  });
+
+  it('reports a contextual error when network failures persist', async () => {
+    const store = createR2ObjectStore({
+      accountId: 'acct123',
+      accessKeyId: 'AKIAEXAMPLE',
+      secretAccessKey: 'secret',
+      bucket: 'datadeke-data',
+      fetchImpl: async () => {
+        const error = new TypeError('fetch failed');
+        error.cause = { code: 'ERR_SSL_TLS_ALERT_BAD_RECORD_MAC', message: 'tls alert' };
+        throw error;
+      },
+    });
+
+    await expect(store.putObject('x.json', '{}')).rejects.toThrow(
+      /R2 PUT request failed: ERR_SSL_TLS_ALERT_BAD_RECORD_MAC/,
+    );
+  });
+
   it('sends a SigV4-signed PUT to the R2 S3 endpoint', async () => {
     const calls = [];
     const store = createR2ObjectStore({

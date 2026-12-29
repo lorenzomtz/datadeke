@@ -16,8 +16,9 @@ COPY src ./src
 COPY public ./public
 
 ARG VITE_SITE_URL=http://localhost:5173
+ARG VITE_DATA_BASE_URL=https://data.datadeke.com
 ARG BUILD_SHA=unknown
-ENV VITE_SITE_URL=${VITE_SITE_URL}
+ENV VITE_SITE_URL=${VITE_SITE_URL} VITE_DATA_BASE_URL=${VITE_DATA_BASE_URL}
 
 RUN pnpm build
 RUN node -e "require('fs').writeFileSync('/app/dist/release.json', JSON.stringify({ sha: process.argv[1] }) + '\n')" "${BUILD_SHA}"

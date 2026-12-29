@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import leagueJson from '../public/data/league.json';
+import leagueJson from './fixtures/league.json';
 import packageJson from '../package.json';
 import App from './App';
 
@@ -16,12 +16,28 @@ describe('App shell and routing', () => {
     window.scrollTo = vi.fn();
     document.head.innerHTML = '';
     document.title = '';
+    const snapshotId = '20261224T184123Z';
+    const pointer = {
+      schemaVersion: 1,
+      snapshotId,
+      season: leagueJson.season,
+      generatedAt: leagueJson.generatedAt,
+    };
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      vi.fn(async (input: unknown) => ({
         ok: true,
         status: 200,
-        json: async () => leagueJson,
+        json: async () => {
+          const url = String(input);
+          if (url.endsWith('/current.json')) {
+            return pointer;
+          }
+          if (url.endsWith('/snapshots/' + snapshotId + '/league.json')) {
+            return leagueJson;
+          }
+          return leagueJson;
+        },
       })),
     );
   });
@@ -202,6 +218,7 @@ describe('App shell and routing', () => {
       goalies: [],
       shots: [],
     };
+    const snapshotId = '20261224T184123Z';
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown) => {
@@ -209,10 +226,32 @@ describe('App shell and routing', () => {
         return {
           ok: true,
           status: 200,
-          json: async () =>
-            url.endsWith('/league.json')
-              ? { ...leagueJson, providers: [moneyPuckMeta] }
-              : providerSnapshot,
+          json: async () => {
+            if (url.endsWith('/current.json')) {
+              return {
+                schemaVersion: 1,
+                snapshotId,
+                season: leagueJson.season,
+                generatedAt: leagueJson.generatedAt,
+              };
+            }
+            if (url.endsWith('/snapshots/' + snapshotId + '/league.json')) {
+              return { ...leagueJson, providers: [moneyPuckMeta] };
+            }
+            if (url.endsWith('/providers/moneypuck/teams.json')) {
+              return {
+                schemaVersion: 1,
+                season: leagueJson.season,
+                providerId: 'moneypuck',
+                modelVersion: moneyPuckMeta.modelVersion,
+                syncedAt: moneyPuckMeta.syncedAt,
+                capabilities: moneyPuckMeta.capabilities,
+                attribution: moneyPuckMeta.attribution,
+                teams: [],
+              };
+            }
+            return providerSnapshot;
+          },
         };
       }),
     );

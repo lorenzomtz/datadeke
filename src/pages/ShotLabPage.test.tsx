@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import { TeamProvider, useTeamContext } from '../context/TeamContext';
 import type { LeagueDataSource } from '../lib/leagueData';
 import type {
@@ -191,7 +191,6 @@ function teamPayload(teamAbbrev: string): TeamPayload {
       league.standings.find((row) => row.teamAbbrev === teamAbbrev) ?? null,
     roster: [],
     games: [{ id: 2026020001, gameDate } as unknown as TeamGame],
-    providers: {},
   };
 }
 
@@ -252,8 +251,9 @@ describe('ShotLabPage', () => {
     expect(attemptPill.textContent).toBe('16 attempts');
 
     const perspective = screen.getByRole('group', { name: 'Perspective' });
+    const currentPerspective = screen.getByRole('group', { name: 'Perspective' });
     expect(
-      (within(perspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
+      (within(currentPerspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
     ).toBe(true);
     expect(
       (within(perspective).getByRole('radio', { name: 'Against' }) as HTMLInputElement).checked,
@@ -477,8 +477,9 @@ describe('ShotLabPage', () => {
     expect(
       screen.getByRole('status', { name: 'Filtered attempt count' }).textContent,
     ).toBe('14 attempts');
+    const currentPerspective = screen.getByRole('group', { name: 'Perspective' });
     expect(
-      (within(perspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
+      (within(currentPerspective).getByRole('radio', { name: 'For' }) as HTMLInputElement).checked,
     ).toBe(true);
     expect((screen.getByLabelText('Situation') as HTMLSelectElement).value).toBe('all');
     expect(

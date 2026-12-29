@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import type {
   LeagueIndex,
   PlayerPayload,
@@ -135,9 +135,8 @@ describe('TeamProvider', () => {
 
     expect(source.loadLeague).toHaveBeenCalledTimes(1);
     expect(result.current.directory?.teams).toHaveLength(32);
-    await waitFor(() =>
-      expect(result.current.activeProviderSnapshot?.providerId).toBe('moneypuck'),
-    );
+    await waitFor(() => expect(result.current.activeModelStatus).toBe('ready'));
+    expect(result.current.directory?.activeModel?.valuesAvailable).toBe(true);
     expect(result.current.directory?.groups).toHaveLength(4);
     expect(result.current.selectedTeamAbbrev).toBe('ANA');
     expect(result.current.selectedTeam?.team.name).toBe('Anaheim Ducks');
@@ -286,7 +285,7 @@ describe('TeamProvider', () => {
     await waitFor(() => expect(result.current.leagueStatus).toBe('ready'));
     await waitFor(() => expect(result.current.activeModelStatus).toBe('unavailable'));
     expect(source.loadProvider).not.toHaveBeenCalled();
-    expect(result.current.activeProviderSnapshot).toBeNull();
+    expect(result.current.directory?.activeModel?.valuesAvailable).toBe(false);
     expect(result.current.activeModel).toMatchObject({
       providerId: 'moneypuck',
       supportsTeamXg: false,

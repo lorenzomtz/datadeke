@@ -1,18 +1,27 @@
+import { createHash } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validateLeagueSnapshot } from './validate.mjs';
 
-const DELIVERY_FILES = Object.freeze({
+export const DELIVERY_FILES = Object.freeze({
+  current: 'current.json',
   manifest: 'manifest.json',
   league: 'league.json',
   teams: 'teams/{abbrev}.json',
   playerIndex: 'players/index.json',
+  playerStats: 'players/stats.json',
   player: 'players/{playerId}.json',
-  providers: 'providers/{providerId}.json',
+  providerMeta: 'providers/{providerId}/meta.json',
+  providerTeams: 'providers/{providerId}/teams.json',
+  providerSkaters: 'providers/{providerId}/skaters.json',
+  providerGoalies: 'providers/{providerId}/goalies.json',
+  providerTeam: 'providers/{providerId}/teams/{abbrev}.json',
+  providerTeamShotsFor: 'providers/{providerId}/teams/{abbrev}/shots-for.json',
+  providerTeamShotsAgainst: 'providers/{providerId}/teams/{abbrev}/shots-against.json',
 });
 
-function prettyJson(value) {
-  return `${JSON.stringify(value, null, 2)}\n`;
+function compactJson(value) {
+  return `${JSON.stringify(value)}\n`;
 }
 
 function snapshotHeader(snapshot) {
@@ -23,6 +32,16 @@ function snapshotHeader(snapshot) {
     generatedAt: snapshot.generatedAt,
     snapshotDate: snapshot.snapshotDate,
   };
+}
+
+export function snapshotIdFromGeneratedAt(generatedAt) {
+  const date = new Date(generatedAt);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(
+      `Cannot derive a snapshot id from generatedAt "${generatedAt}": expected a valid ISO timestamp.`,
+    );
+  }
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 
 function playerRef(player) {
@@ -40,12 +59,38 @@ function playerRef(player) {
   };
 }
 
+function stripGameLog(record) {
+  if (!record || typeof record !== 'object' || !('gameLog' in record)) {
+    return record;
+  }
+  const { gameLog: _gameLog, ...rest } = record;
+  return rest;
+}
+
 function providerSliceHeader(provider) {
   return {
     modelVersion: provider.modelVersion,
     syncedAt: provider.syncedAt,
     capabilities: provider.capabilities,
     attribution: provider.attribution,
+  };
+}
+
+function providerMetaDocument(meta, snapshot) {
+  return {
+    schemaVersion: 1,
+    season: snapshot.season,
+    providerId: meta.providerId,
+    name: meta.name,
+    status: meta.status,
+    reason: meta.reason,
+    modelVersion: meta.modelVersion,
+    syncedAt: meta.syncedAt,
+    capabilities: meta.capabilities,
+    attribution: meta.attribution,
+    ...(meta.tableContext ? { tableContext: meta.tableContext } : {}),
+    ...(meta.dataAsOf ? { dataAsOf: meta.dataAsOf } : {}),
+    ...(meta.configStatus ? { configStatus: meta.configStatus } : {}),
   };
 }
 
@@ -62,37 +107,38 @@ function teamRosterRefs(players, teamAbbrev) {
     .map(playerRef);
 }
 
-function providerSlicesForTeam(snapshot, teamAbbrev) {
-  const slices = {};
-  for (const meta of snapshot.providers) {
-    if (meta.status !== 'available') {
-      continue;
-    }
-    const provider = snapshot.providerSnapshots[meta.providerId];
-    if (!provider) {
-      continue;
-    }
-    const teamRecord = provider.teams.find((record) => record.teamAbbrev === teamAbbrev) ?? null;
-    const games = provider.games.filter(
-      (record) =>
-        record.teamAbbrev === teamAbbrev ||
-        record.homeTeamAbbrev === teamAbbrev ||
-        record.awayTeamAbbrev === teamAbbrev,
-    );
-    const skaters = provider.skaters.filter((record) => record.teamAbbrev === teamAbbrev);
-    const goalies = provider.goalies.filter((record) => record.teamAbbrev === teamAbbrev);
-    if (!teamRecord && games.length === 0 && skaters.length === 0 && goalies.length === 0) {
-      continue;
-    }
-    slices[meta.providerId] = {
-      ...providerSliceHeader(provider),
-      team: teamRecord,
-      games,
-      skaters,
-      goalies,
-    };
-  }
-  return slices;
+function providerTeamSlice(provider, teamAbbrev) {
+  const teamRecord = provider.teams.find((record) => record.teamAbbrev === teamAbbrev) ?? null;
+  const games = provider.games.filter(
+    (record) =>
+      record.teamAbbrev === teamAbbrev ||
+      record.homeTeamAbbrev === teamAbbrev ||
+      record.awayTeamAbbrev === teamAbbrev,
+  );
+  const skaters = provider.skaters
+    .filter((record) => record.teamAbbrev === teamAbbrev)
+    .map(stripGameLog);
+  const goalies = provider.goalies.filter((record) => record.teamAbbrev === teamAbbrev);
+  return {
+    schemaVersion: 1,
+    season: provider.season,
+    providerId: provider.providerId,
+    ...providerSliceHeader(provider),
+    team: teamRecord,
+    games,
+    skaters,
+    goalies,
+  };
+}
+
+function providerTeamShotsSlice(provider, shots) {
+  return {
+    schemaVersion: 1,
+    season: provider.season,
+    providerId: provider.providerId,
+    ...providerSliceHeader(provider),
+    shots,
+  };
 }
 
 function providerSlicesForPlayer(snapshot, player) {
@@ -113,7 +159,7 @@ function providerSlicesForPlayer(snapshot, player) {
     }
     slices[meta.providerId] = {
       ...providerSliceHeader(provider),
-      skater,
+      skater: stripGameLog(skater),
       goalie,
       shots,
     };
@@ -122,18 +168,12 @@ function providerSlicesForPlayer(snapshot, player) {
 }
 
 export function buildDeliveryFiles(snapshot) {
+  // Validates that generatedAt is present and convertible before deriving an id.
+  snapshotIdFromGeneratedAt(snapshot.generatedAt);
   const files = new Map();
   const games = snapshot.games;
   const teamsByAbbrev = new Map(snapshot.teams.map((team) => [team.abbrev, team]));
-
   const header = snapshotHeader(snapshot);
-  files.set(DELIVERY_FILES.manifest, {
-    ...header,
-    counts: snapshot.counts,
-    files: { ...DELIVERY_FILES },
-    providers: snapshot.providers,
-    sources: snapshot.sources,
-  });
 
   files.set(DELIVERY_FILES.league, {
     ...header,
@@ -181,7 +221,6 @@ export function buildDeliveryFiles(snapshot) {
       standings: snapshot.standings.find((row) => row.teamAbbrev === team.abbrev) ?? null,
       roster: teamRosterRefs(snapshot.players, team.abbrev),
       games: teamGames,
-      providers: providerSlicesForTeam(snapshot, team.abbrev),
     });
   }
 
@@ -190,6 +229,18 @@ export function buildDeliveryFiles(snapshot) {
     ...header,
     count: snapshot.players.length,
     players: playerEntries,
+  });
+
+  files.set(DELIVERY_FILES.playerStats, {
+    ...header,
+    count: snapshot.players.length,
+    players: snapshot.players.map((player) => ({
+      playerId: player.id,
+      teamAbbrev: player.teamAbbrev,
+      positionGroup: player.positionGroup,
+      positionCode: player.positionCode,
+      seasonStats: player.seasonStats,
+    })),
   });
 
   for (const player of snapshot.players) {
@@ -214,30 +265,132 @@ export function buildDeliveryFiles(snapshot) {
       continue;
     }
     const provider = snapshot.providerSnapshots[meta.providerId];
-    if (provider) {
-      files.set(`providers/${meta.providerId}.json`, provider);
+    if (!provider) {
+      continue;
+    }
+    const base = `providers/${meta.providerId}`;
+    files.set(`${base}/meta.json`, providerMetaDocument(meta, snapshot));
+    files.set(`${base}/teams.json`, {
+      schemaVersion: 1,
+      season: snapshot.season,
+      providerId: provider.providerId,
+      ...providerSliceHeader(provider),
+      teams: provider.teams,
+    });
+    files.set(`${base}/skaters.json`, {
+      schemaVersion: 1,
+      season: snapshot.season,
+      providerId: provider.providerId,
+      ...providerSliceHeader(provider),
+      skaters: provider.skaters.map(stripGameLog),
+    });
+    files.set(`${base}/goalies.json`, {
+      schemaVersion: 1,
+      season: snapshot.season,
+      providerId: provider.providerId,
+      ...providerSliceHeader(provider),
+      goalies: provider.goalies,
+    });
+
+    for (const team of snapshot.teams) {
+      const abbrev = team.abbrev;
+      files.set(`${base}/teams/${abbrev}.json`, providerTeamSlice(provider, abbrev));
+      files.set(
+        `${base}/teams/${abbrev}/shots-for.json`,
+        providerTeamShotsSlice(
+          provider,
+          provider.shots.filter((shot) => shot.teamAbbrev === abbrev),
+        ),
+      );
+      files.set(
+        `${base}/teams/${abbrev}/shots-against.json`,
+        providerTeamShotsSlice(
+          provider,
+          provider.shots.filter(
+            (shot) => shot.teamAbbrev !== abbrev && shot.opponentTeamAbbrev === abbrev,
+          ),
+        ),
+      );
     }
   }
 
   return files;
 }
 
+export function buildSnapshotBundle(snapshot) {
+  const snapshotId = snapshotIdFromGeneratedAt(snapshot.generatedAt);
+  const slices = buildDeliveryFiles(snapshot);
+  const current = {
+    schemaVersion: snapshot.schemaVersion,
+    snapshotId,
+    season: snapshot.season,
+    generatedAt: snapshot.generatedAt,
+  };
+  return {
+    snapshotId,
+    current,
+    slices,
+    manifest: {
+      schemaVersion: 1,
+      snapshotId,
+      season: snapshot.season,
+      ...(snapshot.defaultModel ? { defaultModel: snapshot.defaultModel } : {}),
+      generatedAt: snapshot.generatedAt,
+      snapshotDate: snapshot.snapshotDate,
+      counts: snapshot.counts,
+      files: { ...DELIVERY_FILES },
+      providers: snapshot.providers,
+      sources: snapshot.sources,
+    },
+  };
+}
+
+function sha256Hex(content) {
+  return createHash('sha256').update(content).digest('hex');
+}
+
 export async function writeLeagueSnapshot(snapshot, { outputDir }) {
   validateLeagueSnapshot(snapshot);
-  const files = buildDeliveryFiles(snapshot);
+  const bundle = buildSnapshotBundle(snapshot);
   const parentDir = path.dirname(outputDir);
   await mkdir(parentDir, { recursive: true });
   const suffix = `${process.pid}-${Date.now()}`;
   const stagingDir = `${outputDir}.tmp-${suffix}`;
   const backupDir = `${outputDir}.bak-${suffix}`;
+  const snapshotRoot = path.join('snapshots', bundle.snapshotId);
 
   try {
     await rm(stagingDir, { recursive: true, force: true });
-    for (const [relativePath, contents] of files) {
-      const fullPath = path.join(stagingDir, relativePath);
+    await mkdir(path.join(stagingDir, snapshotRoot), { recursive: true });
+
+    const sliceMetadata = {};
+    for (const [relativePath, contents] of bundle.slices) {
+      const content = compactJson(contents);
+      const fullPath = path.join(stagingDir, snapshotRoot, relativePath);
       await mkdir(path.dirname(fullPath), { recursive: true });
-      await writeFile(fullPath, prettyJson(contents), 'utf8');
+      await writeFile(fullPath, content, 'utf8');
+      sliceMetadata[relativePath] = {
+        sha256: sha256Hex(content),
+        bytes: Buffer.byteLength(content, 'utf8'),
+      };
     }
+
+    const manifest = {
+      ...bundle.manifest,
+      slices: Object.fromEntries(
+        Object.entries(sliceMetadata).sort(([left], [right]) => left.localeCompare(right)),
+      ),
+    };
+    await writeFile(
+      path.join(stagingDir, snapshotRoot, DELIVERY_FILES.manifest),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+      'utf8',
+    );
+    await writeFile(
+      path.join(stagingDir, DELIVERY_FILES.current),
+      `${JSON.stringify(bundle.current, null, 2)}\n`,
+      'utf8',
+    );
 
     let hasBackup = false;
     try {
@@ -268,7 +421,8 @@ export async function writeLeagueSnapshot(snapshot, { outputDir }) {
 
   return {
     outputDir,
-    filesWritten: files.size,
+    snapshotId: bundle.snapshotId,
+    filesWritten: bundle.slices.size + 2,
     counts: snapshot.counts,
   };
 }

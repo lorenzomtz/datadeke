@@ -49,6 +49,7 @@ jobs:
           docker buildx build \
             --platform linux/amd64 \
             --build-arg VITE_SITE_URL=https://datadeke.com \
+            --build-arg VITE_DATA_BASE_URL=https://data.datadeke.com \
             --build-arg BUILD_SHA="${SHA}" \
             --label org.opencontainers.image.revision="${SHA}" \
             --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \

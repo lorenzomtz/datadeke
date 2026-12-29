@@ -18,6 +18,7 @@ import {
   StatePanel,
 } from '../components/ui';
 import { useTeamContext, useTeamScopedState } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
 import { snapshotMetadata } from '../lib/derivedAnalytics';
 import { buildShotMapGameDates } from '../lib/shotMap';
@@ -48,13 +49,13 @@ import {
 } from '../lib/shotLabFilters';
 
 function ShotLabWorkspace() {
+  const { leagueStatus, selectedTeam, loadTeamPayload } = useTeamContext();
   const {
-    leagueStatus,
-    selectedTeam,
-    activeModelStatus,
-    activeProviderSnapshot,
-    loadTeamPayload,
-  } = useTeamContext();
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const [filters, setFilters] = useTeamScopedState<ShotLabFilters>(() => ({
     ...SHOT_LAB_DEFAULT_FILTERS,
@@ -119,40 +120,46 @@ function ShotLabWorkspace() {
   }, [datesReload, leagueStatus, loadTeamPayload, teamAbbrev]);
 
   const metadata = useMemo(
-    () => (activeProviderSnapshot ? snapshotMetadata(activeProviderSnapshot) : null),
-    [activeProviderSnapshot],
+    () => (teamSnapshot ? snapshotMetadata(teamSnapshot) : null),
+    [teamSnapshot],
   );
 
   const perspectiveOptions = useMemo(
     () =>
       teamAbbrev &&
-      activeProviderSnapshot &&
+      teamSnapshot &&
+      teamDataStatus === 'ready' &&
       playerIndexStatus === 'ready'
         ? buildShotLabShooterOptions(
-            activeProviderSnapshot.shots,
+            teamSnapshot.shots,
             teamAbbrev,
             filters.perspective,
             players,
           )
         : [],
     [
-      activeProviderSnapshot,
       filters.perspective,
       playerIndexStatus,
       players,
       teamAbbrev,
+      teamDataStatus,
+      teamSnapshot,
     ],
   );
   const filteredShots = useMemo(
     () =>
-      teamAbbrev && activeProviderSnapshot && playerIndexStatus === 'ready'
-        ? filterShotLabShots(activeProviderSnapshot.shots, teamAbbrev, filters)
+      teamAbbrev &&
+      teamSnapshot &&
+      teamDataStatus === 'ready' &&
+      playerIndexStatus === 'ready'
+        ? filterShotLabShots(teamSnapshot.shots, teamAbbrev, filters)
         : [],
     [
-      activeProviderSnapshot,
       filters,
       playerIndexStatus,
       teamAbbrev,
+      teamDataStatus,
+      teamSnapshot,
     ],
   );
 
@@ -178,11 +185,27 @@ function ShotLabWorkspace() {
       : limited;
   }, [filters.shooter, matchingShooterOptions, perspectiveOptions]);
 
+  if (teamDataStatus === 'error') {
+    return (
+      <StatePanel
+        className="shot-lab-state"
+        state="error"
+        title="Shot Lab unavailable"
+        description={teamDataError ?? 'Active-model shot attempts could not be loaded.'}
+        action={
+          <Button size="sm" onClick={retryTeamData}>
+            Retry shot data
+          </Button>
+        }
+      />
+    );
+  }
+
   if (
     leagueStatus !== 'ready' ||
     !selectedTeam ||
-    activeModelStatus !== 'ready' ||
-    !activeProviderSnapshot ||
+    teamDataStatus !== 'ready' ||
+    !teamSnapshot ||
     !metadata
   ) {
     return (

@@ -36,7 +36,7 @@ function createValidSnapshot() {
         syncedAt: provider.syncedAt,
         capabilities: provider.capabilities,
         attribution: provider.attribution,
-        href: 'providers/moneypuck.json',
+        href: 'providers/moneypuck/meta.json',
       },
     ],
     providerSnapshots: { moneypuck: provider },

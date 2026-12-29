@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import { usePlayerIndex } from '../hooks/usePlayerIndex';
 import {
   buildFinishingLeaders,
@@ -12,6 +13,7 @@ import { formatFinishing, formatXgValue } from '../lib/teamOverview';
 import CapabilityGate from './CapabilityGate';
 import {
   Avatar,
+  Button,
   ButtonLink,
   Card,
   MetricValue,
@@ -135,11 +137,15 @@ export default function FinishingLeadersCard() {
   const {
     leagueStatus,
     selectedTeam,
-    activeModelStatus,
-    activeProviderSnapshot,
     loadPlayerPayload,
     setSelectedPlayerId,
   } = useTeamContext();
+  const {
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
   const { players: playerIndex, status: playerIndexStatus } = usePlayerIndex();
   const [officialStatsByPlayer, setOfficialStatsByPlayer] = useState<
     Map<number, FinishingOfficialStats>
@@ -147,12 +153,12 @@ export default function FinishingLeadersCard() {
   const [officialStatsStatus, setOfficialStatsStatus] = useState<StatLoadStatus>('idle');
 
   const teamSkatersKey = useMemo(() => {
-    if (!selectedTeam || activeModelStatus !== 'ready' || !activeProviderSnapshot) {
+    if (!selectedTeam || teamDataStatus !== 'ready' || !teamSnapshot) {
       return '';
     }
     const abbrev = selectedTeam.team.abbrev.trim().toUpperCase();
     const ids = new Set<number>();
-    for (const record of activeProviderSnapshot.skaters) {
+    for (const record of teamSnapshot.skaters) {
       if (
         record.teamAbbrev.trim().toUpperCase() === abbrev &&
         Number.isInteger(record.playerId) &&
@@ -162,10 +168,10 @@ export default function FinishingLeadersCard() {
       }
     }
     return [...ids].sort((left, right) => left - right).join(',');
-  }, [activeModelStatus, activeProviderSnapshot, selectedTeam]);
+  }, [teamDataStatus, teamSnapshot, selectedTeam]);
 
   useEffect(() => {
-    if (activeModelStatus !== 'ready') {
+    if (teamDataStatus !== 'ready') {
       setOfficialStatsByPlayer(new Map());
       setOfficialStatsStatus('idle');
       return;
@@ -204,27 +210,27 @@ export default function FinishingLeadersCard() {
       setOfficialStatsStatus('ready');
     });
     return () => controller.abort();
-  }, [activeModelStatus, loadPlayerPayload, teamSkatersKey]);
+  }, [teamDataStatus, loadPlayerPayload, teamSkatersKey]);
 
   const leadersResult = useMemo(() => {
     if (
       leagueStatus !== 'ready' ||
       !selectedTeam ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      teamDataStatus !== 'ready' ||
+      !teamSnapshot ||
       playerIndexStatus !== 'ready' ||
       officialStatsStatus !== 'ready'
     ) {
       return null;
     }
-    return buildFinishingLeaders(activeProviderSnapshot, selectedTeam.team.abbrev, {
+    return buildFinishingLeaders(teamSnapshot, selectedTeam.team.abbrev, {
       players: playerIndex,
       officialStatsByPlayer,
       officialTeamGoalsFor: selectedTeam.standings.goalsFor,
     });
   }, [
-    activeModelStatus,
-    activeProviderSnapshot,
+    teamDataStatus,
+    teamSnapshot,
     leagueStatus,
     officialStatsByPlayer,
     officialStatsStatus,
@@ -250,7 +256,28 @@ export default function FinishingLeadersCard() {
 
   let content: ReactNode;
 
-  if (playerIndexStatus !== 'ready') {
+  if (teamDataStatus === 'loading') {
+    content = (
+      <StatePanel
+        state="loading"
+        title="Loading finishing leaders"
+        description="Reading active-model skater values for the selected team."
+      />
+    );
+  } else if (teamDataStatus === 'error') {
+    content = (
+      <StatePanel
+        state="error"
+        title="Finishing leaders unavailable"
+        description={teamDataError ?? 'Active-model skater values could not be loaded.'}
+        action={
+          <Button size="sm" onClick={retryTeamData}>
+            Retry finishing leaders
+          </Button>
+        }
+      />
+    );
+  } else if (playerIndexStatus !== 'ready') {
     content = (
       <StatePanel
         state="loading"

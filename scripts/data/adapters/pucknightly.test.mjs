@@ -529,7 +529,7 @@ describe('Puck Nightly adapter', () => {
         periodSplits: true,
       },
       attribution: { text: 'Source: Puck Nightly (pucknightly.com)', url: 'https://pucknightly.com/' },
-      href: 'providers/pucknightly.json',
+      href: 'providers/pucknightly/meta.json',
     });
     expect(result.metas[0].tableContext).toMatchObject({
       tableType: 'open-data',

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTeamContext } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import {
   buildRecentForm,
   type RecentFormData,
@@ -174,13 +175,13 @@ function RecentFormContent({
 }
 
 export default function RecentFormCard() {
+  const { leagueStatus, selectedTeam, loadTeamPayload } = useTeamContext();
   const {
-    leagueStatus,
-    selectedTeam,
-    activeModelStatus,
-    activeProviderSnapshot,
-    loadTeamPayload,
-  } = useTeamContext();
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
   const [teamState, setTeamState] = useState<TeamLoadState>(INITIAL_TEAM_STATE);
   const [teamReload, setTeamReload] = useState(0);
   const teamAbbrev = selectedTeam?.team.abbrev ?? null;
@@ -218,8 +219,8 @@ export default function RecentFormCard() {
     if (
       leagueStatus !== 'ready' ||
       !selectedTeam ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      teamDataStatus !== 'ready' ||
+      !teamSnapshot ||
       teamState.status !== 'ready'
     ) {
       return null;
@@ -231,18 +232,8 @@ export default function RecentFormCard() {
     ) {
       return null;
     }
-    return buildRecentForm(
-      activeProviderSnapshot,
-      selectedTeam.team.abbrev,
-      teamState.payload,
-    );
-  }, [
-    activeModelStatus,
-    activeProviderSnapshot,
-    leagueStatus,
-    selectedTeam,
-    teamState,
-  ]);
+    return buildRecentForm(teamSnapshot, selectedTeam.team.abbrev, teamState.payload);
+  }, [teamDataStatus, teamSnapshot, leagueStatus, selectedTeam, teamState]);
 
   if (leagueStatus !== 'ready' || !selectedTeam) {
     return null;
@@ -251,7 +242,28 @@ export default function RecentFormCard() {
   const recentData = recentResult?.value ?? null;
   let content: ReactNode;
 
-  if (teamState.status === 'idle' || teamState.status === 'loading') {
+  if (teamDataStatus === 'loading') {
+    content = (
+      <StatePanel
+        state="loading"
+        title="Loading recent form"
+        description="Reading the selected team’s official results, standings context, and active-model game log."
+      />
+    );
+  } else if (teamDataStatus === 'error') {
+    content = (
+      <StatePanel
+        state="error"
+        title="Recent form unavailable"
+        description={teamDataError ?? 'The active model game log could not be loaded.'}
+        action={
+          <Button size="sm" onClick={retryTeamData}>
+            Retry active-model data
+          </Button>
+        }
+      />
+    );
+  } else if (teamState.status === 'idle' || teamState.status === 'loading') {
     content = (
       <StatePanel
         state="loading"

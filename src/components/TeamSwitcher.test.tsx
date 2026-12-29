@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import { TeamProvider } from '../context/TeamContext';
 import type { LeagueDataSource } from '../lib/leagueData';
 import { TEAM_STORAGE_KEY } from '../lib/teamSelection';
@@ -137,7 +137,7 @@ describe('TeamSwitcher', () => {
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.textContent).toContain('Team');
-    expect(within(trigger).getByRole('img', { name: 'Anaheim Ducks logo' })).toBeTruthy();
+    expect(trigger.querySelector('.team-switcher__trigger-logo')).toBeTruthy();
 
     fireEvent.click(trigger);
     await waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('true'));

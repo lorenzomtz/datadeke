@@ -155,7 +155,7 @@ describe('loadProviderSnapshots', () => {
       status: 'available',
       modelVersion: 'v1',
       syncedAt: NOW.toISOString(),
-      href: 'providers/moneypuck.json',
+      href: 'providers/moneypuck/meta.json',
     });
     expect(result.snapshots.moneypuck.teams[0]).toMatchObject({
       providerId: 'moneypuck',

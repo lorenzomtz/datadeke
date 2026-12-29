@@ -128,10 +128,15 @@ export function buildTeamDirectory(
   league: LeagueIndex,
   options: {
     activeProviderMeta?: ProviderMeta | null;
+    activeProviderTeams?: readonly ProviderTeamRecord[] | null;
     activeProviderSnapshot?: ProviderSnapshot | null;
   } = {},
 ): TeamDirectory {
-  const { activeProviderMeta = null, activeProviderSnapshot = null } = options;
+  const {
+    activeProviderMeta = null,
+    activeProviderTeams = null,
+    activeProviderSnapshot = null,
+  } = options;
   const standingsByAbbrev = new Map(
     league.standings.map((row) => [row.teamAbbrev, row] as const),
   );
@@ -141,10 +146,12 @@ export function buildTeamDirectory(
     activeProviderSnapshot !== null &&
     activeProviderSnapshot.providerId === activeProviderMeta?.providerId &&
     activeProviderSnapshot.capabilities.team === true;
-  const valuesAvailable = supportsTeamXg && snapshotMatches;
+  const providerRecords =
+    activeProviderTeams ?? (snapshotMatches ? activeProviderSnapshot.teams : null);
+  const valuesAvailable = supportsTeamXg && providerRecords !== null;
   const providerRecordsByAbbrev = new Map(
     valuesAvailable
-      ? activeProviderSnapshot.teams.map((record) => [record.teamAbbrev, record] as const)
+      ? providerRecords.map((record) => [record.teamAbbrev, record] as const)
       : [],
   );
 
@@ -192,12 +199,12 @@ export function buildTeamDirectory(
         providerId: activeProviderMeta.providerId,
         name: activeProviderMeta.name,
         modelVersion:
-          (valuesAvailable ? activeProviderSnapshot.modelVersion : null) ??
           activeProviderMeta.modelVersion ??
+          (snapshotMatches ? activeProviderSnapshot.modelVersion : null) ??
           'Unavailable',
         syncedAt:
-          (valuesAvailable ? activeProviderSnapshot.syncedAt : null) ??
           activeProviderMeta.syncedAt ??
+          (snapshotMatches ? activeProviderSnapshot.syncedAt : null) ??
           '',
         attribution: activeProviderMeta.attribution,
         tableContext:

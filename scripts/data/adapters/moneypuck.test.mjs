@@ -649,7 +649,7 @@ describe('MoneyPuck adapter', () => {
         situation: true,
         periodSplits: true,
       },
-      href: 'providers/moneypuck.json',
+      href: 'providers/moneypuck/meta.json',
     });
     expect(result.metas[0].attribution).toMatchObject({
       text: 'xG data: MoneyPuck.com',

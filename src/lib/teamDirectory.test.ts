@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import type { LeagueIndex, ProviderMeta, ProviderSnapshot, ProviderTeamRecord } from '../types/data';
 import {
   buildTeamDirectory,

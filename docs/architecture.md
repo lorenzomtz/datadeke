@@ -1,6 +1,6 @@
 # Architecture
 
-DataDeke is a client-side React Single Page Application built with [Vite](https://vite.dev/guide/) and [TypeScript](https://www.typescriptlang.org/docs/handbook/intro.html). League and provider data are precomputed by a Node.js data sync and shipped as static split JSON files under `public/data/`; there is no application server or database at runtime. Package management is [pnpm](https://pnpm.io/motivation).
+DataDeke is a client-side React Single Page Application built with [Vite](https://vite.dev/guide/) and [TypeScript](https://www.typescriptlang.org/docs/handbook/intro.html). League and provider data are precomputed by a Node.js data sync and published as a **Published snapshot** of immutable JSON slices to Cloudflare R2 (`data.datadeke.com`); the SPA resolves a small `current.json` pointer and fetches only the slices a Page needs. The Docker image carries no snapshot data, and there is no application server or database at runtime. Package management is [pnpm](https://pnpm.io/motivation).
 
 DataDeke consumes public expected-goals models. It does not fit, train, tune, calibrate, or publish its own xG model, and it never blends values from different Public model providers.
 
@@ -21,7 +21,7 @@ index.html
 
 - **Pages and Routes:** `src/lib/pageMeta.ts` owns the Page catalog, Site metadata, titles in the `{Page} · DataDeke` convention, and build-time `%DD_*%` metadata placeholders. `src/lib/router.ts` resolves canonical hash Routes and normalizes unknown routes to Overview.
 - **Shell:** `src/components/AppShell.tsx` provides the desktop sidebar, mobile navigation, shared top bar with the league-wide TeamSwitcher and accessible ModelSelector menu, skip link, live Page announcement, and footer. The selected team and active model remain available from the top bar across Pages; page-specific model attribution is shown once in each Page’s content. All data views keep all 32 NHL teams in scope; every club is first-class.
-- **Team context:** `src/context/TeamContext.tsx` loads `public/data/league.json`, builds the 32-team directory grouped by conference/division, persists the selected team in `?team=<ABBR>` plus `localStorage` (`datadeke:selected-team`), and resolves the active model from `?model=<id>`, `localStorage` (`datadeke:active-model`), or the configured default. Invalid, disabled, or unconfigured values fall back to the default with a visible notice; `selectModel` persists the selection, refreshes the provider snapshot, clears `selectedPlayerId`, and resets Page-local state created with `useTeamScopedState` while keeping the selected team. `ModelSelector` and the inline Model Hub list surface provider status, model version, access tier, sync date, and capabilities; `ActiveModelCredit` keeps the active provider, version, sync date, and required attribution link visible once on Pages that show model-derived values. `CapabilityGate` renders an unavailable `CapabilityWarning` naming the missing Capability and offering supported-model switch actions (used for shot-level views on Shot Lab and the Player card mini shot map). `TeamSwitcher` provides menu-button semantics, search by full name/common name/abbreviation, keyboard navigation, Escape/outside-click close, and focus return. Team xG share is transparent DataDeke-derived arithmetic (`xG for ÷ (xG for + xG against)`) over the active provider's published team xG values. `TeamXgBadge` displays the share with a neutral `—` fallback, while `TeamModelAttribution` (shown in the switcher footer) displays the derived label, provider credit link, model version, sync date, and loading/error/unavailable reason. Overview, Shot Lab, and Players use the selected team; Standings stays league-wide. Model Hub’s comparison can scope to the selected team or all 32 teams. Team changes clear `selectedPlayerId` and reset Page-local state created with `useTeamScopedState`.
+- **Team context:** `src/context/TeamContext.tsx` resolves the snapshot's `current.json` pointer, loads the snapshot `league.json` slice, builds the 32-team directory grouped by conference/division, persists the selected team in `?team=<ABBR>` plus `localStorage` (`datadeke:selected-team`), and resolves the active model from `?model=<id>`, `localStorage` (`datadeke:active-model`), or the configured default. Invalid, disabled, or unconfigured values fall back to the default with a visible notice; `selectModel` persists the selection, refreshes the active provider's bounded slices, clears `selectedPlayerId`, and resets Page-local state created with `useTeamScopedState` while keeping the selected team. `ModelSelector` and the inline Model Hub list surface provider status, model version, access tier, sync date, and capabilities; `ActiveModelCredit` keeps the active provider, version, sync date, and required attribution link visible once on Pages that show model-derived values. `CapabilityGate` renders an unavailable `CapabilityWarning` naming the missing Capability and offering supported-model switch actions (used for shot-level views on Shot Lab and the Player card mini shot map). `TeamSwitcher` provides menu-button semantics, search by full name/common name/abbreviation, keyboard navigation, Escape/outside-click close, and focus return. Team xG share is transparent DataDeke-derived arithmetic (`xG for ÷ (xG for + xG against)`) over the active provider's published team xG values. `TeamXgBadge` displays the share with a neutral `—` fallback, while `TeamModelAttribution` (shown in the switcher footer) displays the derived label, provider credit link, model version, sync date, and loading/error/unavailable reason. Overview, Shot Lab, and Players use the selected team; Standings stays league-wide. Model Hub’s comparison can scope to the selected team or all 32 teams. Team changes clear `selectedPlayerId` and reset Page-local state created with `useTeamScopedState`. `TeamProvider` exposes active-provider metadata plus memoized view-scoped loaders (`loadProviderTeamData`, `loadProviderSkaterSnapshot`, `loadProviderComparisonSnapshot`, `loadPlayerStats`, and the team/player/index loaders) instead of a full `activeProviderSnapshot`; `useTeamProviderData` and `useActiveProviderSkaters` fetch only the slices a Page needs, and a memoized slice cache keeps one snapshot pinned per session.
 - **Design system:** `src/styles/tokens.css` defines the locked Glacier palette and typography tokens; `src/components/ui/` contains shared primitives documented in [Design System](design-system.md). Pages use those primitives instead of Page-specific clones.
 - **Document metadata:** `src/lib/documentMeta.ts` applies runtime title, description, Open Graph, and Twitter text per Page. `index.html` carries the static markup and placeholders resolved by the Vite plugin in `vite.config.ts`.
 
@@ -43,33 +43,47 @@ Every Page route is shareable and updates document metadata, active navigation s
 NHL API + configured Public model providers
   │
   ▼
-scripts/sync-data.mjs                  # CLI entry: load env/config, status or sync
+scripts/sync-data.mjs                  # CLI entry: load env/config, status, sync, fixtures, publish, rollback
   ├─ scripts/data/config.mjs           # env/CLI settings and credential paths
   ├─ scripts/data/providerConfig.mjs   # resolves credentials, sanitized status output
+  ├─ scripts/data/fixtureSnapshot.mjs  # deterministic offline fixture Published snapshot
+  ├─ scripts/data/publish.mjs          # R2/S3 SigV4 store, publish, checksum verification, rollback
   └─ scripts/data/pipeline.mjs         # orchestrates fetch, normalize, validate, deliver
        ├─ cache.mjs / nhl-client.mjs   # cached NHL Web API requests
        ├─ providers.mjs                # registry adapter loading through XgProvider.sync
        ├─ transform.mjs                # canonical Teams, Games, Players, season stats
        ├─ validate.mjs                 # rejects incomplete/inconsistent snapshots
-       └─ delivery.mjs                 # staged, atomic split-JSON delivery
+       └─ delivery.mjs                 # staged, atomic Published snapshot slice delivery
             │
             ▼
-public/data/
-  ├─ manifest.json                     # counts, Provider statuses, sources, file map
-  ├─ league.json                       # all 32 teams, standings, Provider metadata
-  ├─ teams/{abbrev}.json               # team info, roster refs, games, provider slices
-  ├─ players/index.json + {id}.json    # searchable index and player payloads
-  └─ providers/{providerId}.json       # provider-isolated normalized snapshots
+<outputDir>/                           # local build output (public/data/, gitignored)
+  ├─ current.json                      # { schemaVersion, snapshotId, season, generatedAt }
+  └─ snapshots/<snapshotId>/
+       ├─ manifest.json                # counts, providers, sources, slices{path:{sha256,bytes}}
+       ├─ league.json + teams/{abbrev}.json
+       ├─ players/index.json + stats.json + {playerId}.json
+       └─ providers/{providerId}/meta.json
+            ├─ teams.json + skaters.json + goalies.json
+            └─ teams/{abbrev}.json + shots-for.json + shots-against.json
+            │
+            ▼  pnpm data --publish (GitHub Actions daily 13:00 UTC)
+Cloudflare R2  →  https://data.datadeke.com/snapshots/<snapshotId>/…
+            │
+            ▼
+SPA: resolve current.json once per session, fetch the slices the Page needs
 ```
 
-The full pipeline contract, refresh modes, canonical entities, delivered schema, and validation rules are documented in [League Data Pipeline](data-pipeline.md). The sync runs server-side only; the delivered snapshot is static data for the Page layer.
+The full pipeline contract, refresh modes, canonical entities, published slice schema, validation, publishing, and rollback rules are documented in [League Data Pipeline](data-pipeline.md). The sync and publishing run server-side only; the Delivered slices are static immutable data for the Page layer.
 
 Key delivery guarantees:
 
 - Raw responses cache by URL under `.cache/nhl/` with ETag/Last-Modified support and atomic writes.
 - Snapshots are validated before any output is written. Delivery stages files and swaps directories so failed syncs never leave partial data.
+- `manifest.json` records every slice's byte length and SHA-256; `--publish` verifies local slices and uploads before flipping `current.json`, and failed uploads never move the pointer. `--rollback` verifies the target manifest, counts, and every slice checksum before repointing it.
+- Publishing is a no-op when every slice hash matches the current snapshot, and only the current plus two prior Published snapshots are retained.
 - Provider records are isolated by provider. Every record carries `providerId`, `modelVersion`, `syncedAt`, and `attribution`; records from different providers or model versions are never merged into one field.
 - Missing provider credentials produce an explicit unavailable Provider status/reason, never a silent fallback to another provider or a scraping path.
+- The SPA pins one snapshot id per session and fetches only slices needed by the active Page (for example the selected team's `shots-for.json` and `shots-against.json`, or the provider skater/goalie summaries); it never downloads a full provider snapshot. Slices are immutable and cached for a year; `current.json` revalidates no-cache.
 
 ## Provider registry and Capability gating
 
@@ -77,7 +91,7 @@ The Provider registry is the single source of truth for provider identity, model
 
 - **Canonical registry:** `src/lib/providerRegistry.mjs`, typed by `src/lib/providerRegistry.d.mts`, and re-exported through `src/lib/modelRegistry.ts`.
 - **Capabilities:** `shotLevel`, `team`, `skater`, `goalie`, `gameLog`, `situation`, and `periodSplits`. Capability flags drive UI availability and labels through `CAPABILITY_LABELS` and `getEnabledCapabilities()`; they also determine which snapshot record arrays may contain data.
-- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields. `src/lib/modelSelection.ts` combines registry metadata with delivered provider status into selectable model options, resolves `?model=<id>` / stored / default precedence with fallback notices, and builds the URL query without dropping the selected team or Route hash. `TeamProvider` exposes `modelOptions`, `selectModel`, `activeModelOption`, `activeProviderSnapshot`, `modelNotice`, `modelChangeVersion`, `loadProviderSnapshot`, `loadPlayerIndex`, `loadTeamPayload`, and `loadPlayerPayload`; a controlled `activeModelId` prop remains available for tests. `loadProviderSnapshot` validates provider identity before returning a snapshot for side-by-side comparison, `loadPlayerIndex` supplies optional player names when the delivered player index is available, `loadTeamPayload` reads `teams/{abbrev}.json` for official game dates, opponents, results, and scores, and `loadPlayerPayload` reads `players/{playerId}.json` for official skater season games/identity.
+- **Page-facing contract:** `src/content/providers.ts` maps registry entries into the normalized public metadata used by Pages. Pages do not read provider-specific raw fields. `src/lib/modelSelection.ts` combines registry metadata with delivered provider status into selectable model options, resolves `?model=<id>` / stored / default precedence with fallback notices, and builds the URL query without dropping the selected team or Route hash. `TeamProvider` exposes `modelOptions`, `selectModel`, `activeModelOption`, `activeProviderMeta`, `modelNotice`, `modelChangeVersion`, `loadProviderTeamData`, `loadProviderSkaterSnapshot`, `loadProviderComparisonSnapshot`, `loadPlayerStats`, `loadPlayerIndex`, `loadTeamPayload`, and `loadPlayerPayload`; a controlled `activeModelId` prop remains available for tests. `loadProviderTeamData` composes a bounded team-scoped view from the provider team slice and that team's `shots-for.json`/`shots-against.json` (no full provider snapshot), `loadProviderSkaterSnapshot`/`loadProviderComparisonSnapshot` load the all-team skater and goalie summaries, `loadPlayerStats` loads `players/stats.json` for official leaderboard/scatter stats, `loadPlayerIndex` supplies optional player names when the delivered player index is available, `loadTeamPayload` reads `teams/{abbrev}.json` for official game dates, opponents, results, and scores, and `loadPlayerPayload` reads `players/{playerId}.json` for official skater season games/identity and player shots.
 - **Provider status:** resolved from enabled providers and credential availability as `enabled`, `configured`, `unconfigured`, or `disabled`; the sync delivers that registry state as `configStatus` alongside availability, and `league.json` carries the configured `defaultModel`. `pnpm data --status` prints status, Capabilities, attribution, and credential locations without credential values. The client selector reflects delivered provider availability and registry metadata; malformed provider metadata or failed snapshot validation appears as an explicit unavailable/error reason instead of being silently selected.
 - **Capability gating:** the registry, CLI, and fixtures drive Capability labels and unavailable states. `CapabilityGate` checks the active model's Capability flags; when a Capability is missing, the affected Page shows an unavailable state naming the missing Capability and, where supported, actions to switch to an enabled model that provides it. DataDeke never fills missing Capability values from another provider.
 - **Adapter contract:** adapters expose `XgProvider.sync(config)` (or the legacy `fetchSnapshot(context)` shape) and return a normalized `ProviderSnapshot` or `{ status: 'unavailable', reason }`. `scripts/data/adapters/moneypuck.mjs` implements the default shot-level provider from its listed current-season downloads, `scripts/data/adapters/naturalstattrick.mjs` implements aggregate-only approved-key tables on `data.naturalstattrick.com` with stored table context, `scripts/data/adapters/onice.mjs` implements free-plan aggregate-only tables on `onice.dev/api/v1/` with stored free-plan table context, and `scripts/data/adapters/pucknightly.mjs` implements CC BY 4.0 shot-level open-data tables on `pucknightly.com/api/open` with `dataAsOf` metadata. See [Provider Setup](providers.md) and [Contributing](../CONTRIBUTING.md#adding-a-provider-adapter).

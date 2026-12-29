@@ -165,6 +165,7 @@ const VALUE_FLAGS = [
   '--concurrency',
   '--credentials-file',
   '--credentials-dir',
+  '--rollback',
 ];
 
 export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd = process.cwd(), now = new Date()) {
@@ -176,6 +177,14 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
     }
     if (token === '--status') {
       options.status = true;
+      continue;
+    }
+    if (token === '--publish') {
+      options.publish = true;
+      continue;
+    }
+    if (token === '--fixtures') {
+      options.fixtures = true;
       continue;
     }
     if (!token.startsWith('--')) {
@@ -218,6 +227,9 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
         break;
       case '--credentials-dir':
         options.credentialsDir = parsed.value;
+        break;
+      case '--rollback':
+        options.rollback = parsed.value;
         break;
       default:
         throw new Error(`Unknown option "${parsed.name}". Use --help for usage.`);
@@ -299,6 +311,14 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
     }
   }
 
+  let rollbackSnapshotId = null;
+  if (options.rollback !== undefined) {
+    rollbackSnapshotId = String(options.rollback).trim();
+    if (!/^[A-Za-z0-9._-]+$/.test(rollbackSnapshotId)) {
+      throw new Error(`Invalid --rollback snapshot id "${options.rollback}".`);
+    }
+  }
+
   return {
     season,
     providers,
@@ -312,6 +332,9 @@ export function parseConfig(argv = process.argv.slice(2), env = process.env, cwd
     credentialsDir,
     credentialPaths,
     status: options.status === true,
+    publish: options.publish === true,
+    fixtures: options.fixtures === true,
+    rollbackSnapshotId,
     help: false,
   };
 }
@@ -338,6 +361,10 @@ Options:
   --credentials-file <path>  Local env file with provider credentials (env DD_CREDENTIALS_FILE)
   --credentials-dir <path>   Directory of <providerId>.key credential files (env DD_CREDENTIALS_DIR)
   --status                   Print provider status without syncing or printing secrets
+  --fixtures                 Write a deterministic offline fixture snapshot instead of syncing
+  --publish                  Upload the validated snapshot to R2 and flip the current pointer
+                             (requires R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET)
+  --rollback <snapshotId>    Verify the stored snapshot and repoint current.json to it (no sync)
   --help, -h                 Show this help
 
 Provider IDs: ${PROVIDER_IDS.join(', ')}

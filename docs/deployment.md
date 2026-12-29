@@ -3,8 +3,10 @@
 DataDeke is a client-side React SPA with no application server or database at runtime. The repository
 owns the production image and its runtime contract. The production site is live at
 <https://datadeke.com>, running from a homelab LXC container (CT 112) behind a Cloudflare Tunnel
-(CT 113). The homelab service definitions, Cloudflare ingress, DNS/TLS, and edge hardening live in the
-separate `homelab-infra` repository.
+(CT 113). Published snapshot slices are served separately from Cloudflare R2 at
+<https://data.datadeke.com>; the runtime image carries no snapshot data. The homelab service
+definitions, Cloudflare ingress, DNS/TLS, and edge hardening live in the separate `homelab-infra`
+repository (R2/data-host setup is tracked in `homelab-infra` issue #25).
 
 ## Image
 
@@ -13,8 +15,10 @@ separate `homelab-infra` repository.
 - **Build stage:** `node:22.22.2-bookworm-slim` installs `pnpm@12.18.0`, runs
   `pnpm install --frozen-lockfile`, and runs `pnpm build` (`tsc -b && vite build`). `VITE_SITE_URL` is a
   build argument (default `http://localhost:5173`) that resolves the `%DD_*%` Open Graph, Twitter, and
-  document metadata placeholders in `index.html`. `BUILD_SHA` (default `unknown`) is written to
-  `/release.json` in the build output for deployment verification.
+  document metadata placeholders in `index.html`. `VITE_DATA_BASE_URL` (default
+  `https://data.datadeke.com`) selects the R2 data host the SPA fetches Published snapshot slices from.
+  `BUILD_SHA` (default `unknown`) is written to `/release.json` in the build output for deployment
+  verification.
 - **Runtime stage:** `nginxinc/nginx-unprivileged:1.27-alpine` serves the built `dist/` output as the
   non-root `nginx` user (UID 101). Only the static build and
   [`docker/default.conf.template`](../docker/default.conf.template) are copied into the runtime stage.
@@ -24,28 +28,30 @@ scripts, tests, `.env*`, `.secrets`, and `*.key`/`*.pem` files out of the image 
 tooling exist only in the intermediate build stage; the final image contains the static build, nginx
 configuration, and the base image's static runtime files.
 
-The image is dominated by the baked `public/data/` snapshot (about 260 MB at the time of writing).
+The final image contains only the static SPA build (no snapshot data); `.dockerignore` excludes
+`public/data/`, so local or generated snapshots never enter the build context.
 
 ### Build
 
 ```bash
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg VITE_DATA_BASE_URL=https://data.datadeke.com \
   --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
   -t datadeke:local --load .
 ```
 
 - The production origin is `https://datadeke.com`. The value must include the scheme and must not include
   a trailing path.
-- `VITE_SITE_URL` is baked into `index.html` at build time. Changing it requires rebuilding the image;
-  passing it at `docker run` has no effect.
+- `VITE_SITE_URL` and `VITE_DATA_BASE_URL` are baked in at build time. Changing either requires
+  rebuilding the image; passing them at `docker run` has no effect.
 - Pinned Node.js `22.22.2` and pnpm `12.18.0` versions plus `pnpm-lock.yaml` make the build repeatable from
   the existing lockfile. Base images use version tags (`node:22.22.2-bookworm-slim`,
   `nginxinc/nginx-unprivileged:1.27-alpine`) rather than digest pins. Base images support both
   `linux/amd64` and `linux/arm64`; use `--platform` or buildx when targeting a specific homelab
   architecture.
-- No manual steps or local files are required; the existing lockfile and committed `public/data/` snapshot
-  are used.
+- No data files or manual steps are required at build time; the existing lockfile is used and snapshot
+  data is fetched at runtime from the data host.
 
 ### Release images and GHCR
 
@@ -140,6 +146,7 @@ production instance is served at <https://datadeke.com>.
 | Name | Kind | Default | Purpose |
 | --- | --- | --- | --- |
 | `VITE_SITE_URL` | build argument | `http://localhost:5173` | Public origin for absolute Open Graph/Twitter and metadata URLs. Production uses `https://datadeke.com`. |
+| `VITE_DATA_BASE_URL` | build argument | `https://data.datadeke.com` | Base URL for Published snapshot slices. Local dev falls back to `/data/` in `src/lib/leagueData.ts`. |
 | `BUILD_SHA` | build argument | `unknown` | Commit SHA written to `/release.json` for deploy verification. |
 | `PORT` | runtime environment variable | `8080` | Port nginx listens on inside the container. The container runs as non-root, so use a port above 1024 unless the runtime grants `CAP_NET_BIND_SERVICE`. |
 
@@ -165,8 +172,8 @@ The container serves:
   `#/overview`, `#/shot-lab`, `#/players`, `#/standings`, and `#/models` resolve in the browser with no
   history-mode rewrite. Unknown paths return `404`.
 - `/assets/*` — content-hashed Vite JavaScript, CSS, and local font assets.
-- `/data/*` — the delivered split-JSON league snapshot (`manifest.json`, `league.json`, teams, players,
-  providers).
+- The origin does **not** serve `/data/*`; Published snapshot slices come from `https://data.datadeke.com`
+  (R2 custom domain). Requests to `/data/*` return 404.
 - `/favicon.svg`, `/og-image.png`, `/site.webmanifest` — brand and install assets.
 - `/release.json` — build metadata `{"sha":"<BUILD_SHA>"}` (`application/json`, `no-cache`) used to verify the deployed commit.
 - `/healthz` — healthcheck endpoint returning `200` with `text/plain` `ok`.
@@ -190,8 +197,11 @@ docker inspect --format '{{json .State.Health}}' datadeke
 | --- | --- | --- |
 | `/assets/*` | `public, max-age=31536000, immutable` | Existing content-hashed files; safe to cache indefinitely. Missing assets return `404` without the immutable header. |
 | `/`, `/index.html`, `/design-system.html`, `/site.webmanifest`, `/favicon.svg`, `/og-image.png`, `/release.json` | `no-cache` | Revalidated with ETag/Last-Modified so rebuilt deploys do not serve stale metadata. |
-| `/data/*` | `no-cache` | Revalidated with ETag/Last-Modified so a new snapshot is not served stale. |
 | `/healthz` | `no-store` | Not cached; access logging disabled. |
+
+Published snapshot caching is owned by the data host: snapshot-scoped slice URLs are immutable
+(`Cache-Control: public, max-age=31536000, immutable`) and `current.json` is `no-cache` with ETag
+revalidation. Cloudflare preserves these headers (Browser Cache TTL = Respect Existing Headers).
 
 - nginx gzip compression is enabled for JavaScript, CSS, JSON, web manifest, SVG, and plain text responses
   (`gzip_vary on`, `gzip_proxied any`, level 5, minimum 256 bytes). Pre-compressed fonts and images are
@@ -205,26 +215,30 @@ docker inspect --format '{{json .State.Health}}' datadeke
 
 ## Data refresh
 
-The runtime image bakes the committed `public/data/` snapshot from the build context. Image builds do
-**not** run `pnpm data`.
+Image builds do **not** run `pnpm data` and the runtime image carries no snapshot data. Snapshot
+refreshes are independent of app releases:
 
-- `pnpm data` requires network access and may read optional provider keys (`NATURALSTATTRICK_KEY`,
-  `ONICE_API_KEY`, or key files). Run it in a workspace or scheduled job outside the image build, then
-  rebuild and redeploy the image with the refreshed `public/data/` snapshot.
-- `.dockerignore` excludes `.env*`, `.secrets`, and key files, so local credentials are never sent to the
-  Docker build context and cannot be baked into the image.
-- For an out-of-band refresh without rebuilding, a read-only bind mount can replace the baked snapshot at
-  `/usr/share/nginx/html/data`:
+- The scheduled GitHub Actions workflow `.github/workflows/data-publish.yml` runs `pnpm data --publish`
+  daily at 13:00 UTC and on `workflow_dispatch` (main only, serialized under the `published-snapshot`
+  concurrency group). Provider and R2 credentials come from the `data-publish` environment secrets:
+  `ONICE_API_KEY`, `NATURALSTATTRICK_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+  `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
+- The publisher validates the snapshot and local slice checksums, uploads immutable slices and
+  `manifest.json` under `snapshots/<snapshotId>/`, verifies the uploads, and only then flips
+  `current.json`. When every slice hash matches the current snapshot it skips publishing. Failed uploads
+  never move the pointer. Only the current plus two prior Published snapshots are retained.
+- Rollback is available through `workflow_dispatch` (`mode: rollback`, `snapshot_id`) or locally with
+  `pnpm data --rollback <snapshotId>`; both verify the target manifest, counts, and every slice checksum
+  before repointing `current.json`.
+- A missing or rejected provider credential publishes an explicit unavailable Provider status with a
+  workflow warning; it never substitutes another provider or zero-fills values.
+- `.dockerignore` excludes `public/data/`, `.env*`, `.secrets`, and key files, so local credentials and
+  snapshots are never sent to the Docker build context.
+- To run a local snapshot instead of R2 for development, seed `public/data/` with `pnpm data` or
+  `pnpm data:fixtures` and build with `VITE_DATA_BASE_URL=/data/`.
 
-  ```bash
-  docker run --rm \
-    -p 8080:8080 \
-    -v /srv/datadeke/data:/usr/share/nginx/html/data:ro \
-    datadeke:local
-  ```
-
-  The mounted directory must use the same delivered snapshot layout and be readable (directories
-  traversable) by UID 101. The baked snapshot remains the canonical default.
+The full Published snapshot slice catalog, manifest schema, and retention/publish rules are documented
+in [League Data Pipeline](data-pipeline.md#delivered-files).
 
 ## Homelab handoff and production deployment
 
@@ -234,13 +248,13 @@ hardening, and backup/restore runbooks.
 
 | Handoff item | Contract |
 | --- | --- |
-| Image | Built by `.github/workflows/release.yml` on successful `main` CI with `VITE_SITE_URL=https://datadeke.com` and `BUILD_SHA=<commit>`, pushed to public-read GHCR as immutable `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>`; `homelab-infra` pins that tag in its Compose file. |
+| Image | Built by `.github/workflows/release.yml` on successful `main` CI with `VITE_SITE_URL=https://datadeke.com`, `VITE_DATA_BASE_URL=https://data.datadeke.com`, and `BUILD_SHA=<commit>`, pushed to public-read GHCR as immutable `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>`; `homelab-infra` pins that tag in its Compose file. |
 | Port | Container listens on `8080` by default; production publishes port `8080` on the private origin network and only the Cloudflare Tunnel can reach it. |
-| Config / env | Build-time `VITE_SITE_URL=https://datadeke.com` and `BUILD_SHA=<commit>`; runtime `PORT=8080`. No runtime secrets or provider keys. |
+| Config / env | Build-time `VITE_SITE_URL=https://datadeke.com`, `VITE_DATA_BASE_URL=https://data.datadeke.com`, and `BUILD_SHA=<commit>`; runtime `PORT=8080`. No runtime secrets or provider keys. |
 | Healthcheck | Container `HEALTHCHECK` (`GET http://127.0.0.1:8080/healthz`) plus external probe at `https://datadeke.com/healthz`; expect HTTP `200`. |
-| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/data/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, `/release.json`, and `/healthz`. Serve at origin root as built. |
+| Routing | Proxy all paths to the container; hash routes need no history-mode rewrite. Preserve `/assets/*`, `/favicon.svg`, `/og-image.png`, `/site.webmanifest`, `/release.json`, and `/healthz`. Serve at origin root as built. |
 | TLS / compression | TLS terminates at Cloudflare; the Cloudflare Tunnel forwards plain HTTP to the origin container on the private LAN. The container serves gzip. |
-| Data refresh | Snapshot is baked at build time; `pnpm data` runs outside image builds with network and optional provider keys, followed by an image rebuild/redeploy. Optional read-only mount at `/usr/share/nginx/html/data` supports separate refresh. |
+| Data refresh | Independent of images: GitHub Actions `data-publish.yml` runs `pnpm data --publish` daily and on dispatch, flipping `current.json` in R2; rollback is an R2 pointer flip. The image carries no data and serves no `/data/*`. |
 | Architecture | Production builds for the homelab `linux/amd64` platform with buildx/`--platform`. |
 
 ### Production deployment
@@ -258,7 +272,7 @@ Internal connection details, credentials, and operational steps deliberately sta
 | Runtime | Docker Engine `29.10.2` + Compose plugin `5.8.1` |
 | Compose | Single `datadeke` service — `restart: unless-stopped`, `no-new-privileges`, publishes container port `8080`, no volumes/mounts |
 | Image | `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` published by the `main` release workflow for `linux/amd64`; deployment and Compose pinning live in `homelab-infra` |
-| State | Stateless: no database, user data, or persistent volume; `public/data/` is baked into the image |
+| State | Stateless: no database, user data, or persistent volume; snapshot data is served from the R2 data host and is not baked into the image |
 | Health | Container healthcheck healthy at `/healthz` |
 
 Production releases are driven automatically by `.github/workflows/release.yml` after successful
@@ -271,6 +285,7 @@ command:
 ```bash
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg VITE_DATA_BASE_URL=https://data.datadeke.com \
   --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
   -t datadeke:manual --load .
 scripts/docker-smoke.sh datadeke:manual https://datadeke.com "$(git rev-parse HEAD)"
@@ -292,14 +307,13 @@ only the Cloudflare Tunnel reaches the origin.
 | Tunnel token | Stored outside this repository in the private homelab secret/backup stores; never committed to git |
 | TLS | Cloudflare Universal SSL (Let's Encrypt); Always Use HTTPS; HSTS `max-age=15552000`; minimum TLS 1.2 with TLS 1.3 enabled |
 | Edge security | Cloudflare Free Managed Ruleset; WAF custom rules block methods other than `GET`/`HEAD`/`OPTIONS` and common scanner paths; one per-IP rate-limiting rule on `/`, `/index.html`, `/healthz`; static response headers `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` (origin still sends `X-Content-Type-Options: nosniff`) |
-| Caching | Browser Cache TTL = Respect Existing Headers, preserving nginx `Cache-Control` for `/assets/*`, `/data/*`, brand assets, and HTML |
+| Caching | Browser Cache TTL = Respect Existing Headers, preserving nginx `Cache-Control` for `/assets/*`, brand assets, and HTML, and R2 object `Cache-Control` on `data.datadeke.com` (immutable snapshot slices; `current.json` no-cache) |
 
 Verified from the public internet: `https://datadeke.com/` 200 with metadata pointing at
 `https://datadeke.com`; `/healthz` 200 `ok`; HTTP and `www` 301 redirects to the HTTPS apex; TLS
-certificate valid 2026-12-28 → 2027-03-28; `/data/manifest.json` and brand assets `no-cache`; hashed
-`/assets/*` immutable + gzip; unknown paths 404; WAF-blocked methods and scanner paths 403.
+certificate valid 2026-12-28 → 2027-03-28; brand assets `no-cache`; hashed `/assets/*` immutable + gzip; unknown paths and `/data/*` 404; WAF-blocked methods and scanner paths 403. `https://data.datadeke.com` serves the Published snapshot pointer and slices with the configured CORS/cache headers (tracked in homelab-infra #25).
 
-Scheduled data refreshes remain outside this image contract.
+Data refreshes are independent of this image contract and run in the `data-publish` workflow against R2 (`data.datadeke.com`).
 
 ## Local smoke test and CI
 
@@ -312,6 +326,7 @@ to validate the release metadata; the CI Docker job sets up Node explicitly.
 ```bash
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg VITE_DATA_BASE_URL=https://data.datadeke.com \
   --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
   -t datadeke:smoke --load .
 scripts/docker-smoke.sh datadeke:smoke https://datadeke.com "$(git rev-parse HEAD)"

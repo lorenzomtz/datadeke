@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import { PlayersDataProvider } from '../context/PlayersDataContext';
 import { TeamProvider, useTeamContext } from '../context/TeamContext';
 import type { LeagueDataSource } from '../lib/leagueData';
@@ -260,7 +260,17 @@ function playerPayload(playerId: number): PlayerPayload {
         : null,
     },
     team: league.teams.find((team) => team.abbrev === ref.teamAbbrev)!,
-    providers: {},
+    providers: {
+      moneypuck: {
+        modelVersion: META.modelVersion,
+        syncedAt: META.syncedAt,
+        capabilities: { ...CAPABILITIES },
+        attribution: { ...META.attribution },
+        skater: SKATERS.find((record) => record.playerId === playerId) ?? null,
+        goalie: null,
+        shots: SHOTS.filter((shotRecord) => shotRecord.playerId === playerId),
+      },
+    },
   } as unknown as PlayerPayload;
 }
 
@@ -410,7 +420,7 @@ describe('PlayerCardPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select player 102' }));
     expect(
-      await screen.findByRole('heading', { level: 3, name: 'Blake Defense' }),
+      await screen.findByRole('heading', { level: 3, name: 'Blake Defense' }, { timeout: 3000 }),
     ).toBeTruthy();
     expect(screen.getByTestId('selected-player').textContent).toBe('102');
     expect(screen.getByText(/#44 · D · ANA/)).toBeTruthy();
@@ -424,7 +434,7 @@ describe('PlayerCardPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select player 201' }));
     expect(
-      await screen.findByRole('heading', { level: 3, name: 'Connor Forward' }),
+      await screen.findByRole('heading', { level: 3, name: 'Connor Forward' }, { timeout: 3000 }),
     ).toBeTruthy();
     expect(screen.getByText(/Edmonton Oilers/)).toBeTruthy();
     expect(screen.getByText(/#97 · C · EDM/)).toBeTruthy();

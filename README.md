@@ -53,6 +53,7 @@ Requires [Node.js](https://nodejs.org/) 22.22.2+ and [pnpm](https://pnpm.io/) 12
 git clone https://github.com/lorenzomtz/datadeke.git
 cd datadeke
 pnpm install
+pnpm data:fixtures   # deterministic offline Published snapshot into public/data/
 pnpm dev          # app at http://localhost:5173
 ```
 
@@ -61,11 +62,15 @@ Check local settings and sync a league snapshot:
 ```bash
 cp .env.example .env.local   # optional: add local settings and provider keys here
 pnpm data --status           # Provider status without secrets
-pnpm data                    # fetch, validate, and deliver the all-32-team snapshot to public/data/
+pnpm data                    # fetch, validate, and write a Published snapshot to public/data/
+pnpm data --publish          # upload the validated snapshot to R2 and flip the live current pointer
+pnpm data --rollback <id>    # verify a stored snapshot and roll it back
 ```
 
-The default `pnpm data` run fetches league data, runs the enabled provider adapters, and writes the split
-snapshot under `public/data/`. MoneyPuck (#9) is implemented from its listed current-season public
+The default `pnpm data` run fetches league data, runs the enabled provider adapters, and writes a
+Published snapshot (a `current.json` pointer plus immutable slices under `snapshots/<id>/`) to
+`public/data/`, which is gitignored and never baked into the Docker image. Production serves slices
+from Cloudflare R2 at `https://data.datadeke.com`. MoneyPuck (#9) is implemented from its listed current-season public
 downloads, Natural Stat Trick (#10) is implemented from approved key-based aggregate tables on
 `data.naturalstattrick.com`, onice.dev (#11) is implemented from free-plan aggregate tables on
 `onice.dev/api/v1/`, and Puck Nightly (#12) is implemented from its CC BY 4.0 open JSON tables on
@@ -77,7 +82,7 @@ Other commands:
 pnpm build           # type-check and production build
 pnpm preview         # preview the production build at http://localhost:4173
 pnpm test            # Vitest suite
-pnpm test:browser    # build and run responsive Playwright smoke checks
+pnpm test:browser    # seed fixtures, build, and run responsive Playwright smoke checks
 pnpm browser:install # one-time Chromium download for browser checks
 pnpm typecheck       # TypeScript project check
 pnpm check           # tests, typecheck, build, and browser checks (CI parity)
@@ -169,8 +174,9 @@ belong to their respective owners.
 ## Architecture and Pages
 
 DataDeke is a client-side React SPA built with Vite and TypeScript. `pnpm data` caches NHL API responses,
-runs configured provider adapters, validates the canonical snapshot, and atomically delivers split JSON
-payloads to `public/data/`. Provider records stay isolated by provider and carry `providerId`,
+runs configured provider adapters, validates the canonical snapshot, and writes a Published snapshot of
+immutable JSON slices; the SPA pins the `current.json` pointer per session and fetches only the slices a
+Page needs, from `https://data.datadeke.com` in production. Provider records stay isolated by provider and carry `providerId`,
 `modelVersion`, `syncedAt`, and `attribution`; Capability flags drive UI availability and labels through the
 normalized contract. The Team switcher derives its xG-share badge transparently as `xG for ÷ (xG for + xG against)`
 from the active provider's team xG values and labels that value as derived with provider credit. The

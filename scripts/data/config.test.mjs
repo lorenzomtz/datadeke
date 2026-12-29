@@ -126,6 +126,9 @@ describe('parseConfig', () => {
         onice: path.resolve('/work', 'secrets/keys/onice.key'),
       },
       status: false,
+      publish: false,
+      fixtures: false,
+      rollbackSnapshotId: null,
       help: false,
     });
   });
@@ -186,6 +189,30 @@ describe('parseConfig', () => {
     expect(() => parseConfig(argv, env, '/work')).toThrow(pattern);
   });
 
+  it('parses fixtures, publish, and rollback modes without requiring provider secrets', () => {
+    const fixtures = parseConfig(['--fixtures', '--publish'], {}, '/work');
+    expect(fixtures).toMatchObject({
+      fixtures: true,
+      publish: true,
+      rollbackSnapshotId: null,
+    });
+
+    const rollback = parseConfig(
+      ['--rollback', '20261224T184123Z'],
+      { DD_SEASON: '20252026' },
+      '/work',
+    );
+    expect(rollback).toMatchObject({
+      fixtures: false,
+      publish: false,
+      rollbackSnapshotId: '20261224T184123Z',
+    });
+
+    expect(() => parseConfig(['--rollback', '../bad'], {}, '/work')).toThrow(
+      /invalid --rollback/i,
+    );
+  });
+
   it('returns help when requested', () => {
     const config = parseConfig(['--help'], {}, '/work');
 
@@ -204,5 +231,8 @@ describe('parseConfig', () => {
     expect(help).toContain('--credentials-file');
     expect(help).toContain('--credentials-dir');
     expect(help).toContain('--status');
+    expect(help).toContain('--fixtures');
+    expect(help).toContain('--publish');
+    expect(help).toContain('--rollback');
   });
 });

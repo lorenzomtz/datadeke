@@ -42,6 +42,6 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Build production image
-        run: docker build --build-arg VITE_SITE_URL=https://datadeke.example --build-arg BUILD_SHA="${GITHUB_SHA}" -t datadeke:ci .
+        run: docker build --build-arg VITE_SITE_URL=https://datadeke.example --build-arg VITE_DATA_BASE_URL=https://data.datadeke.com --build-arg BUILD_SHA="${GITHUB_SHA}" -t datadeke:ci .
       - name: Smoke test production image
         run: scripts/docker-smoke.sh datadeke:ci https://datadeke.example "${GITHUB_SHA}"

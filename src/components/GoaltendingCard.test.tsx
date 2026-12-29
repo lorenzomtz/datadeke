@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import { TeamProvider } from '../context/TeamContext';
 import type { LeagueDataSource } from '../lib/leagueData';
 import type {
@@ -171,7 +171,6 @@ function teamPayload(overrides: Partial<TeamPayload> = {}): TeamPayload {
     standings: standing,
     roster,
     games: [],
-    providers: {},
     ...overrides,
   };
 }

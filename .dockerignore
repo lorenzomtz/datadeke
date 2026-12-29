@@ -7,6 +7,7 @@
 skills-lock.json
 
 # Dependencies, caches, and generated output (rebuilt inside the build stage)
+public/data
 node_modules
 **/node_modules
 dist

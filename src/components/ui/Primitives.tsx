@@ -222,6 +222,7 @@ interface ImageFallbackProps {
   imageClassName: string;
   fallbackClassName: string;
   fallback: ReactNode;
+  decorative?: boolean;
 }
 
 function ImageFallback({
@@ -231,15 +232,29 @@ function ImageFallback({
   imageClassName,
   fallbackClassName,
   fallback,
+  decorative = false,
 }: ImageFallbackProps) {
   const { failed, markFailed } = useImageFallback(src);
 
   if (src && !failed) {
-    return <img className={cx(className, imageClassName)} src={src} alt={alt} onError={markFailed} />;
+    return (
+      <img
+        className={cx(className, imageClassName)}
+        src={src}
+        alt={decorative ? '' : alt}
+        aria-hidden={decorative ? 'true' : undefined}
+        onError={markFailed}
+      />
+    );
   }
 
   return (
-    <span className={cx(className, fallbackClassName)} role="img" aria-label={alt}>
+    <span
+      className={cx(className, fallbackClassName)}
+      role="img"
+      aria-label={alt}
+      aria-hidden={decorative ? 'true' : undefined}
+    >
       {fallback}
     </span>
   );
@@ -271,9 +286,17 @@ export interface TeamLogoProps {
   src?: string;
   size?: AvatarSize;
   className?: string;
+  decorative?: boolean;
 }
 
-export function TeamLogo({ abbr, name, src, size = 'md', className }: TeamLogoProps) {
+export function TeamLogo({
+  abbr,
+  name,
+  src,
+  size = 'md',
+  className,
+  decorative = false,
+}: TeamLogoProps) {
   return (
     <ImageFallback
       src={src}
@@ -282,6 +305,7 @@ export function TeamLogo({ abbr, name, src, size = 'md', className }: TeamLogoPr
       imageClassName="dd-team-logo__image"
       fallbackClassName="dd-team-logo--fallback"
       fallback={abbr.toUpperCase()}
+      decorative={decorative}
     />
   );
 }

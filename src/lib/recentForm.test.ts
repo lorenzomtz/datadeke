@@ -204,7 +204,6 @@ function teamPayload(games: TeamGame[], standings: StandingsRow | null = STANDIN
     standings,
     roster: [],
     games,
-    providers: {},
   };
 }
 

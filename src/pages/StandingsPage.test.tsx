@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import leagueJson from '../../public/data/league.json';
+import leagueJson from '../fixtures/league.json';
 import { TeamProvider } from '../context/TeamContext';
 import type { LeagueDataSource } from '../lib/leagueData';
 import type { LeagueIndex, ProviderMeta, ProviderSnapshot } from '../types/data';

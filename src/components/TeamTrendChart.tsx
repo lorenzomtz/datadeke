@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { areaY, dot, lineY, plot, text } from '@observablehq/plot';
 import { useTeamContext } from '../context/TeamContext';
+import { useTeamProviderData } from '../hooks/useTeamProviderData';
 import {
   TREND_MODES,
   buildTeamTrends,
@@ -537,11 +538,15 @@ export default function TeamTrendChart() {
     selectedTeam,
     activeModelOption,
     activeModelStatus,
-    activeModelError,
-    activeProviderSnapshot,
     loadTeamPayload,
     retry,
   } = useTeamContext();
+  const {
+    status: teamDataStatus,
+    snapshot: teamSnapshot,
+    error: teamDataError,
+    retry: retryTeamData,
+  } = useTeamProviderData();
   const [teamState, setTeamState] = useState<TeamPayloadState>({
     status: 'idle',
     payload: null,
@@ -582,20 +587,14 @@ export default function TeamTrendChart() {
     if (
       leagueStatus !== 'ready' ||
       !selectedTeam ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      teamDataStatus !== 'ready' ||
+      !teamSnapshot ||
       teamState.status !== 'ready'
     ) {
       return null;
     }
-    return buildTeamTrends(activeProviderSnapshot, selectedTeam.team.abbrev, teamState.payload);
-  }, [
-    activeModelStatus,
-    activeProviderSnapshot,
-    leagueStatus,
-    selectedTeam,
-    teamState,
-  ]);
+    return buildTeamTrends(teamSnapshot, selectedTeam.team.abbrev, teamState.payload);
+  }, [teamDataStatus, teamSnapshot, leagueStatus, selectedTeam, teamState]);
 
   if (leagueStatus !== 'ready' || !selectedTeam) {
     return null;
@@ -604,7 +603,7 @@ export default function TeamTrendChart() {
   const trends = trendResult?.value ?? null;
   let content: ReactNode;
 
-  if (activeModelStatus === 'loading') {
+  if (activeModelStatus === 'loading' || teamDataStatus === 'loading') {
     content = (
       <StatePanel
         state="loading"
@@ -612,14 +611,22 @@ export default function TeamTrendChart() {
         description="Reading the active public model’s game log and the team’s official game results."
       />
     );
-  } else if (activeModelStatus === 'error') {
+  } else if (activeModelStatus === 'error' || teamDataStatus === 'error') {
     content = (
       <StatePanel
         state="error"
         title="Expected-goals trend unavailable"
-        description={activeModelError ?? 'The active model snapshot could not be loaded.'}
+        description={
+          teamDataError ?? 'The active model game log could not be loaded.'
+        }
         action={
-          <Button size="sm" onClick={retry}>
+          <Button
+            size="sm"
+            onClick={() => {
+              retry();
+              retryTeamData();
+            }}
+          >
             Retry model data
           </Button>
         }

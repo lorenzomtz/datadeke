@@ -94,7 +94,7 @@ export default function ModelComparison() {
     league,
     modelOptions,
     selectedTeamAbbrev,
-    loadProviderSnapshot,
+    loadProviderComparisonSnapshot,
     loadPlayerIndex,
     retry,
   } = useTeamContext();
@@ -156,7 +156,7 @@ export default function ModelComparison() {
 
     Promise.all(
       coverage.included.map((option) =>
-        loadProviderSnapshot(option.providerId, controller.signal)
+        loadProviderComparisonSnapshot(option.providerId, controller.signal)
           .then((snapshot) => ({
             providerId: option.providerId,
             snapshot,
@@ -190,7 +190,7 @@ export default function ModelComparison() {
     return () => controller.abort();
     // The included provider list is represented by includedKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leagueStatus, includedKey, loadProviderSnapshot]);
+  }, [leagueStatus, includedKey, loadProviderComparisonSnapshot]);
 
   const readyOptions = useMemo(
     () =>

@@ -302,7 +302,7 @@ export async function loadProviderSnapshots({
       syncedAt: snapshot.syncedAt,
       capabilities: snapshot.capabilities,
       attribution: snapshot.attribution,
-      href: `providers/${providerId}.json`,
+      href: `providers/${providerId}/meta.json`,
     };
     if (configStatus) {
       availableMeta.configStatus = configStatus;

@@ -507,8 +507,8 @@ function validateProviderSnapshots(errors, providers, providerSnapshots, context
     } else if (!CAPABILITY_KEYS.some((key) => meta.capabilities[key] === true)) {
       errors.push(`${path}.capabilities must enable at least one capability.`);
     }
-    if (meta.href !== `providers/${meta.providerId}.json`) {
-      errors.push(`${path}.href must be providers/${meta.providerId}.json.`);
+    if (meta.href !== `providers/${meta.providerId}/meta.json`) {
+      errors.push(`${path}.href must be providers/${meta.providerId}/meta.json.`);
     }
   });
 

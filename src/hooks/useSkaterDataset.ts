@@ -9,6 +9,7 @@ import {
   type SkaterScope,
 } from '../lib/skaterDataset';
 import type { MetricResult } from '../lib/derivedAnalytics';
+import { useActiveProviderSkaters } from './useTeamProviderData';
 import { usePlayerIndex } from './usePlayerIndex';
 
 export interface UseSkaterDatasetOptions {
@@ -24,13 +25,11 @@ export interface UseSkaterDatasetResult {
 export function useSkaterDataset(
   options: UseSkaterDatasetOptions,
 ): UseSkaterDatasetResult {
+  const { leagueStatus, selectedTeam, selectedTeamAbbrev } = useTeamContext();
   const {
-    leagueStatus,
-    selectedTeam,
-    selectedTeamAbbrev,
-    activeModelStatus,
-    activeProviderSnapshot,
-  } = useTeamContext();
+    status: skaterDataStatus,
+    snapshot: skaterSnapshot,
+  } = useActiveProviderSkaters();
   const { players, status: playerIndexStatus } = usePlayerIndex();
   const { officialStatsByPlayer, requestOfficialStats } = usePlayersData();
   const teamAbbrev =
@@ -62,15 +61,15 @@ export function useSkaterDataset(
   const result = useMemo(() => {
     if (
       leagueStatus !== 'ready' ||
-      activeModelStatus !== 'ready' ||
-      !activeProviderSnapshot ||
+      skaterDataStatus !== 'ready' ||
+      !skaterSnapshot ||
       playerIndexStatus !== 'ready' ||
       !statsReady
     ) {
       return null;
     }
     return buildSkaterDataset(
-      activeProviderSnapshot,
+      skaterSnapshot,
       players,
       officialStatsByPlayer,
       {
@@ -80,8 +79,8 @@ export function useSkaterDataset(
       },
     );
   }, [
-    activeModelStatus,
-    activeProviderSnapshot,
+    skaterDataStatus,
+    skaterSnapshot,
     leagueStatus,
     officialStatsByPlayer,
     options.scope,

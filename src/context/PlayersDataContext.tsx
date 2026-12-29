@@ -28,7 +28,7 @@ interface PlayersDataContextValue {
 const PlayersDataContext = createContext<PlayersDataContextValue | null>(null);
 
 export function PlayersDataProvider({ children }: { children: ReactNode }) {
-  const { loadPlayerPayload } = useTeamContext();
+  const { loadPlayerPayload, loadPlayerStats } = useTeamContext();
   const loadPlayerPayloadRef = useRef(loadPlayerPayload);
   loadPlayerPayloadRef.current = loadPlayerPayload;
   const [officialStatsByPlayer, setOfficialStatsByPlayer] = useState<
@@ -40,6 +40,7 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
   const runningRef = useRef(false);
   const mountedRef = useRef(true);
   const controllerRef = useRef(new AbortController());
+  const statsModeRef = useRef<'loading' | 'slice' | 'legacy'>('loading');
 
   useEffect(() => {
     mountedRef.current = true;
@@ -52,7 +53,7 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const runQueue = useCallback(() => {
-    if (runningRef.current) {
+    if (runningRef.current || statsModeRef.current !== 'legacy') {
       return;
     }
     runningRef.current = true;
@@ -97,8 +98,44 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    loadPlayerStats(controller.signal)
+      .then((index) => {
+        if (cancelled) {
+          return;
+        }
+        if (index) {
+          const next = new Map<number, SkaterOfficialStats>();
+          for (const entry of index.players) {
+            next.set(entry.playerId, parseSkaterOfficialStats(entry.seasonStats));
+          }
+          statsModeRef.current = 'slice';
+          setOfficialStatsByPlayer(next);
+          return;
+        }
+        statsModeRef.current = 'legacy';
+        runQueue();
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
+        statsModeRef.current = 'legacy';
+        runQueue();
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [loadPlayerStats, runQueue]);
+
   const requestOfficialStats = useCallback(
     (playerIds: readonly number[]) => {
+      if (statsModeRef.current === 'slice') {
+        return;
+      }
       const added: number[] = [];
       for (const raw of playerIds) {
         if (
@@ -116,7 +153,9 @@ export function PlayersDataProvider({ children }: { children: ReactNode }) {
         return;
       }
       queueRef.current.push(...added);
-      runQueue();
+      if (statsModeRef.current === 'legacy') {
+        runQueue();
+      }
     },
     [runQueue],
   );

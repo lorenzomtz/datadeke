@@ -13,7 +13,8 @@ separate `homelab-infra` repository.
 - **Build stage:** `node:22.22.2-bookworm-slim` installs `pnpm@12.18.0`, runs
   `pnpm install --frozen-lockfile`, and runs `pnpm build` (`tsc -b && vite build`). `VITE_SITE_URL` is a
   build argument (default `http://localhost:5173`) that resolves the `%DD_*%` Open Graph, Twitter, and
-  document metadata placeholders in `index.html`.
+  document metadata placeholders in `index.html`. `BUILD_SHA` (default `unknown`) is written to
+  `/release.json` in the build output for deployment verification.
 - **Runtime stage:** `nginxinc/nginx-unprivileged:1.27-alpine` serves the built `dist/` output as the
   non-root `nginx` user (UID 101). Only the static build and
   [`docker/default.conf.template`](../docker/default.conf.template) are copied into the runtime stage.
@@ -30,6 +31,7 @@ The image is dominated by the baked `public/data/` snapshot (about 260 MB at the
 ```bash
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
   -t datadeke:113e74f-prod --load .
 ```
 
@@ -62,6 +64,7 @@ production instance is served at <https://datadeke.com>.
 | Name | Kind | Default | Purpose |
 | --- | --- | --- | --- |
 | `VITE_SITE_URL` | build argument | `http://localhost:5173` | Public origin for absolute Open Graph/Twitter and metadata URLs. Production uses `https://datadeke.com`. |
+| `BUILD_SHA` | build argument | `unknown` | Commit SHA written to `/release.json` for deploy verification. |
 | `PORT` | runtime environment variable | `8080` | Port nginx listens on inside the container. The container runs as non-root, so use a port above 1024 unless the runtime grants `CAP_NET_BIND_SERVICE`. |
 
 `EXPOSE 8080` is declared for the default port. To publish on a different container port, set `PORT` and
@@ -89,6 +92,7 @@ The container serves:
 - `/data/*` — the delivered split-JSON league snapshot (`manifest.json`, `league.json`, teams, players,
   providers).
 - `/favicon.svg`, `/og-image.png`, `/site.webmanifest` — brand and install assets.
+- `/release.json` — build metadata `{"sha":"<BUILD_SHA>"}` (`application/json`, `no-cache`) used to verify the deployed commit.
 - `/healthz` — healthcheck endpoint returning `200` with `text/plain` `ok`.
 
 ### Healthcheck
@@ -109,7 +113,7 @@ docker inspect --format '{{json .State.Health}}' datadeke
 | Path | `Cache-Control` | Notes |
 | --- | --- | --- |
 | `/assets/*` | `public, max-age=31536000, immutable` | Existing content-hashed files; safe to cache indefinitely. Missing assets return `404` without the immutable header. |
-| `/`, `/index.html`, `/design-system.html`, `/site.webmanifest`, `/favicon.svg`, `/og-image.png` | `no-cache` | Revalidated with ETag/Last-Modified so rebuilt deploys do not serve stale metadata. |
+| `/`, `/index.html`, `/design-system.html`, `/site.webmanifest`, `/favicon.svg`, `/og-image.png`, `/release.json` | `no-cache` | Revalidated with ETag/Last-Modified so rebuilt deploys do not serve stale metadata. |
 | `/data/*` | `no-cache` | Revalidated with ETag/Last-Modified so a new snapshot is not served stale. |
 | `/healthz` | `no-store` | Not cached; access logging disabled. |
 
@@ -187,6 +191,7 @@ The image build and smoke-test commands for this deployment:
 git checkout 113e74f
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
   -t datadeke:113e74f-prod --load .
 scripts/docker-smoke.sh datadeke:113e74f-prod https://datadeke.com
 ```
@@ -219,14 +224,16 @@ outside this image contract.
 ## Local smoke test and CI
 
 [`scripts/docker-smoke.sh`](../scripts/docker-smoke.sh) checks the public container contract: configurable
-`PORT`, healthcheck, non-root UID, exposed port, static-only contents, custom-domain metadata, MIME types,
-gzip, cache headers, data JSON, hash assets, fonts, and brand assets.
+`PORT`, healthcheck, non-root UID, exposed port, static-only contents, custom-domain metadata, release
+metadata, MIME types, gzip, cache headers, data JSON, hash assets, fonts, and brand assets. Passing a third
+argument verifies `/release.json` against the expected commit SHA.
 
 ```bash
 docker buildx build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://datadeke.com \
+  --build-arg BUILD_SHA="$(git rev-parse HEAD)" \
   -t datadeke:smoke --load .
-scripts/docker-smoke.sh datadeke:smoke https://datadeke.com
+scripts/docker-smoke.sh datadeke:smoke https://datadeke.com "$(git rev-parse HEAD)"
 ```
 
 CI runs the same Docker build and smoke test (using `https://datadeke.example` as a non-production

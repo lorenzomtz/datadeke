@@ -37,6 +37,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - name: Build production image
         run: docker build --build-arg VITE_SITE_URL=https://datadeke.example --build-arg BUILD_SHA="${GITHUB_SHA}" -t datadeke:ci .
       - name: Smoke test production image

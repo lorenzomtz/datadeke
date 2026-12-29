@@ -20,6 +20,9 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      IMAGE: "ghcr.io/lorenzomtz/datadeke:sha-${{ github.event.workflow_run.head_sha }}"
     steps:
       - name: Check out tested commit
         uses: actions/checkout@v4
@@ -41,11 +44,8 @@ jobs:
             exit 1
           fi
       - name: Build production image
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          IMAGE="ghcr.io/lorenzomtz/datadeke:sha-${SHA}"
           docker buildx build \
             --platform linux/amd64 \
             --build-arg VITE_SITE_URL=https://datadeke.com \
@@ -55,11 +55,8 @@ jobs:
             --tag "${IMAGE}" \
             --load .
       - name: Smoke test production image
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          IMAGE="ghcr.io/lorenzomtz/datadeke:sha-${SHA}"
           scripts/docker-smoke.sh "${IMAGE}" https://datadeke.com "${SHA}"
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -69,39 +66,33 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push immutable image and resolve digest
         id: image
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          IMAGE="ghcr.io/lorenzomtz/datadeke:sha-${SHA}"
-          docker push "${IMAGE}"
+          if ! docker push "${IMAGE}"; then
+            echo "::error::Failed to push ${IMAGE}; production was not updated."
+            exit 1
+          fi
           IMAGE_DIGEST="$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' "${IMAGE}" | grep -m1 '^ghcr\.io/lorenzomtz/datadeke@sha256:' || true)"
           DIGEST="${IMAGE_DIGEST#*@}"
           if [ -z "${IMAGE_DIGEST}" ] || [ -z "${DIGEST}" ]; then
             echo "::error::Could not resolve pushed image digest for ${IMAGE}."
             exit 1
           fi
-          echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
           echo "digest=${DIGEST}" >> "${GITHUB_OUTPUT}"
-          {
-            echo "### Production release"
-            echo ""
-            echo "- Commit: \`${SHA}\`"
-            echo "- Image: \`${IMAGE}\`"
-            echo "- Digest: \`${DIGEST}\`"
-          } >> "${GITHUB_STEP_SUMMARY}"
+      - name: Verify GHCR package is public-read
+        run: |
+          set -euo pipefail
+          AUTH_DIR="$(mktemp -d)"
+          if ! DOCKER_CONFIG="${AUTH_DIR}" docker manifest inspect "${IMAGE}" >/dev/null 2>&1; then
+            echo "::error::GHCR package ghcr.io/lorenzomtz/datadeke must be public-read so CT 112 can pull without credentials."
+            exit 1
+          fi
       - name: Dispatch homelab deploy
         env:
           HOMELAB_INFRA_DISPATCH_TOKEN: ${{ secrets.HOMELAB_INFRA_DISPATCH_TOKEN }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          IMAGE: ${{ steps.image.outputs.image }}
           DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           set -euo pipefail
-          if [ -z "${HOMELAB_INFRA_DISPATCH_TOKEN:-}" ]; then
-            echo "::error::HOMELAB_INFRA_DISPATCH_TOKEN secret is required for release dispatches."
-            exit 1
-          fi
           PAYLOAD="$(node -e 'process.stdout.write(JSON.stringify({ event_type: "datadeke-release", client_payload: { sha: process.argv[1], image: process.argv[2], digest: process.argv[3] } }))' "${SHA}" "${IMAGE}" "${DIGEST}")"
           RESPONSE_FILE="$(mktemp)"
           STATUS="$(curl -sS -o "${RESPONSE_FILE}" -w '%{http_code}' \
@@ -118,3 +109,15 @@ jobs:
             exit 1
           fi
           echo "Dispatched datadeke-release for ${SHA} (${IMAGE}@${DIGEST})."
+      - name: Publish release summary
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Production release"
+            echo ""
+            echo "- Commit: \`${SHA}\`"
+            echo "- Image: \`${IMAGE}\`"
+            echo "- Digest: \`${DIGEST}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"

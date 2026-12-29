@@ -114,13 +114,11 @@ installs Playwright Chromium with system dependencies before running checks. A s
 the production image with a non-production test origin (`VITE_SITE_URL=https://datadeke.example`) and runs
 `scripts/docker-smoke.sh` against the container's HTTP contract.
 
-After CI succeeds on `main`, [`.github/workflows/release.yml`](.github/workflows/release.yml) builds and
-smoke-tests the production image (`VITE_SITE_URL=https://datadeke.com`, `BUILD_SHA=<commit>`), pushes only
-the immutable `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` tag to public-read GHCR, and dispatches
-`datadeke-release` with `{sha, image, digest}` to `homelab-infra`. The release workflow requires the
-`HOMELAB_INFRA_DISPATCH_TOKEN` repository secret (fine-grained PAT scoped to `homelab-infra` with
-`Contents: read/write`). PRs and non-`main` pushes never publish or dispatch; releases are serialized with
-`cancel-in-progress: false`.
+After CI succeeds on `main`, [`.github/workflows/release.yml`](.github/workflows/release.yml) builds,
+smoke-tests, and publishes an immutable GHCR production image, then dispatches the deploy to `homelab-infra`.
+PRs and non-`main` pushes never publish or dispatch. See
+[Docker Deployment](docs/deployment.md#release-images-and-ghcr) for the image tag contract, required GHCR
+package visibility and dispatch secret, release serialization, and manual fallback.
 
 To run the browser smoke checks on their own, install Chromium once and run the suite:
 

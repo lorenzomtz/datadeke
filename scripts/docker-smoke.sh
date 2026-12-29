@@ -9,7 +9,7 @@ EXPECTED_SITE_URL="${2:-http://localhost:5173}"
 EXPECTED_BUILD_SHA="${3:-${EXPECTED_BUILD_SHA:-}}"
 
 if [ -z "$IMAGE" ]; then
-  echo "usage: $0 <image> [expected-site-url]" >&2
+  echo "usage: $0 <image> [expected-site-url] [expected-build-sha]" >&2
   exit 2
 fi
 

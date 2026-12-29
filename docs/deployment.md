@@ -57,21 +57,22 @@ success, `event == push`, branch `main`). The workflow:
    revision/source labels.
 3. Runs `scripts/docker-smoke.sh <image> https://datadeke.com <commit>` against the production image.
 4. Pushes only the immutable tag `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` (no `latest` or `main` tag).
-5. Dispatches `datadeke-release` to `lorenzomtz/homelab-infra` with `{sha, image, digest}` and fails the
-   job clearly if the image push or dispatch fails.
+5. Verifies the pushed tag can be inspected anonymously from GHCR, failing if the package is private.
+6. Dispatches `datadeke-release` to `lorenzomtz/homelab-infra` with `{sha, image, digest}` and fails the
+   job clearly if the image push, public-read check, or dispatch fails.
 
 The release workflow runs with `contents: read` and `packages: write`, serialized under the non-cancelling
 `datadeke-release` concurrency group. It requires:
 
-- The `ghcr.io/lorenzomtz/datadeke` GHCR package set to public-read so CT 112 can pull without credentials.
+- The `ghcr.io/lorenzomtz/datadeke` GHCR package set to public-read so CT 112 can pull without credentials;
+  the workflow verifies anonymous manifest access after each push.
 - A repository secret `HOMELAB_INFRA_DISPATCH_TOKEN`: a fine-grained PAT scoped to `homelab-infra` with
   `Contents: read/write` so the workflow can send the `datadeke-release` dispatch.
 
-`homelab-infra` owns the deploy side: updating its Compose image pin, deploying CT 112, verifying health
-and `/release.json`, and rollback. PRs and non-`main` branches never publish or dispatch.
-
-Manual/emergency fallback: build and smoke-test locally using the commands below, then follow the private
-`homelab-infra` runbook for loading/deploying the image without GitHub Actions.
+The deploy side (Compose pinning, CT 112 rollout, verification, and rollback) lives in the private
+`homelab-infra` repository; see its runbook for deployment details. PRs and non-`main` branches never
+publish or dispatch. Manual/emergency fallback: build and smoke-test locally using the commands below, then
+follow the private `homelab-infra` runbook for loading/deploying the image without GitHub Actions.
 
 ### Run
 
@@ -79,7 +80,7 @@ Manual/emergency fallback: build and smoke-test locally using the commands below
 docker run --rm \
   --name datadeke \
   -p 8080:8080 \
-  datadeke:latest
+  datadeke:local
 ```
 
 Open `http://localhost:8080/`; the default hash route normalizes to `#/overview`. The homelab
@@ -100,7 +101,7 @@ publish the matching port:
 docker run --rm \
   -e PORT=9090 \
   -p 9090:9090 \
-  datadeke:latest
+  datadeke:local
 ```
 
 No runtime secrets or provider credentials are used by the container. Provider keys (`NATURALSTATTRICK_KEY`,
@@ -170,7 +171,7 @@ The runtime image bakes the committed `public/data/` snapshot from the build con
   docker run --rm \
     -p 8080:8080 \
     -v /srv/datadeke/data:/usr/share/nginx/html/data:ro \
-    datadeke:latest
+    datadeke:local
   ```
 
   The mounted directory must use the same delivered snapshot layout and be readable (directories
@@ -207,15 +208,15 @@ Internal connection details, credentials, and operational steps deliberately sta
 | Resources | 1 core, 256 MB RAM, 512 MB swap, 8 GB disk |
 | Runtime | Docker Engine `29.10.2` + Compose plugin `5.8.1` |
 | Compose | Single `datadeke` service — `restart: unless-stopped`, `no-new-privileges`, publishes container port `8080`, no volumes/mounts |
-| Image | `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` published by the `main` release workflow for `linux/amd64` and pinned in `homelab-infra` Compose; deployed by the private `homelab-infra` workflow |
+| Image | `ghcr.io/lorenzomtz/datadeke:sha-<full-commit>` published by the `main` release workflow for `linux/amd64`; deployment and Compose pinning live in `homelab-infra` |
 | State | Stateless: no database, user data, or persistent volume; `public/data/` is baked into the image |
 | Health | Container healthcheck healthy at `/healthz` |
 
 Production releases are driven automatically by `.github/workflows/release.yml` after successful
 `main` CI: build, smoke test, immutable GHCR push, and `datadeke-release` dispatch to `homelab-infra`.
-The private `homelab-infra` workflow updates the Compose pin, pulls the image in CT 112, verifies health
-and `/release.json`, rolls back on failure, and records the pin. The previous manually built local tag is
-retired; manual fallback uses the same production build and smoke command:
+The private `homelab-infra` repository owns deployment to CT 112 and rollback; see its runbook for details.
+The previous locally built production tag is retired; manual fallback uses the same production build and
+smoke command:
 
 ```bash
 docker buildx build --platform linux/amd64 \
@@ -253,7 +254,8 @@ Scheduled data refreshes remain outside this image contract.
 [`scripts/docker-smoke.sh`](../scripts/docker-smoke.sh) checks the public container contract: configurable
 `PORT`, healthcheck, non-root UID, exposed port, static-only contents, custom-domain metadata, release
 metadata, MIME types, gzip, cache headers, data JSON, hash assets, fonts, and brand assets. Passing a third
-argument verifies `/release.json` against the expected commit SHA.
+argument verifies `/release.json` against the expected commit SHA. The script uses Node (matching `.nvmrc`)
+to validate the release metadata; the CI Docker job sets up Node explicitly.
 
 ```bash
 docker buildx build --platform linux/amd64 \

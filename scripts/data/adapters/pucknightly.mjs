@@ -930,7 +930,6 @@ function parseShots(rows, { gameById, teamsByAbbrev, logger }) {
   const shots = [];
   const coveredTeams = new Set();
   const seenShotKeys = new Set();
-  let skippedMissingGameRows = 0;
   const skippedMissingGames = new Map();
   rows.forEach((row, index) => {
     const context = `Puck Nightly ${source} row ${index + 1}`;
@@ -962,7 +961,6 @@ function parseShots(rows, { gameById, teamsByAbbrev, logger }) {
     });
     const game = gameById.get(gameId);
     if (!game) {
-      skippedMissingGameRows += 1;
       skippedMissingGames.set(gameId, (skippedMissingGames.get(gameId) ?? 0) + 1);
       return;
     }
@@ -1042,15 +1040,21 @@ function parseShots(rows, { gameById, teamsByAbbrev, logger }) {
     shots.push(shot);
     coveredTeams.add(teamAbbrev);
   });
-  if (skippedMissingGameRows > 0) {
+  if (skippedMissingGames.size > 0) {
     const details = [...skippedMissingGames.entries()]
       .sort(([left], [right]) => left - right)
       .map(([missingGameId, count]) => `${missingGameId}${count > 1 ? ` (${count} rows)` : ''}`)
       .join(', ');
-    logger?.warn?.(
-      `Puck Nightly shots: skipped ${skippedMissingGameRows} shot row${
-        skippedMissingGameRows === 1 ? '' : 's'
-      } referencing games missing from the games table: ${details}.`,
+    const skippedRows = [...skippedMissingGames.values()].reduce((sum, count) => sum + count, 0);
+    const message = `Puck Nightly shots: skipped ${skippedRows} shot row${
+      skippedRows === 1 ? '' : 's'
+    } referencing ${
+      skippedRows === 1 ? 'a game_id' : 'game_ids'
+    } missing from the games table: ${details}.`;
+    logger.warn?.(
+      process.env.GITHUB_ACTIONS === 'true'
+        ? `::warning title=Puck Nightly skipped shots::${message}`
+        : message,
     );
   }
   assertTeamCoverage(source, coveredTeams, 'shot rows');

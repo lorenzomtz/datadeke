@@ -738,8 +738,7 @@ describe('Puck Nightly adapter', () => {
     const mock = createMockFetch(fixture);
     const warnings = [];
     const logger = {
-      info() {},
-      error() {},
+      ...silentLogger,
       warn(message) {
         warnings.push(message);
       },

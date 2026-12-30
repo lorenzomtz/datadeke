@@ -9,6 +9,7 @@ import {
   createR2ObjectStore,
   publishSnapshot,
   rollbackSnapshot,
+  verifyRemoteSnapshot,
 } from './publish.mjs';
 import { syncLeagueData } from './pipeline.mjs';
 import { createFixtureFetch, createFixtureProviderSnapshot, createNhlFixture } from './test-fixtures.mjs';
@@ -147,6 +148,42 @@ describe('publishSnapshot', () => {
     );
     expect(await store.getJson('current.json')).toEqual(previous);
     expect(await store.listKeys(`snapshots/${snapshotId}/`)).toEqual([]);
+  });
+});
+
+describe('verifyRemoteSnapshot', () => {
+  it('verifies slices concurrently and logs progress', async () => {
+    const { outputDir, snapshotId } = await writeSnapshotAt('2026-12-29T13:00:00Z');
+    const store = createMemoryObjectStore();
+    await publishSnapshot({ outputDir, store, logger: silentLogger });
+
+    let active = 0;
+    let maxActive = 0;
+    const slowStore = {
+      async getObject(key) {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 1));
+          return await store.getObject(key);
+        } finally {
+          active -= 1;
+        }
+      },
+    };
+    const lines = [];
+    const logger = { info: (message) => lines.push(message) };
+
+    const manifest = await verifyRemoteSnapshot(slowStore, snapshotId, {
+      logger,
+      concurrency: 8,
+    });
+
+    expect(manifest.snapshotId).toBe(snapshotId);
+    expect(maxActive).toBeGreaterThan(1);
+    expect(maxActive).toBeLessThanOrEqual(8);
+    expect(lines[0]).toContain(`Verifying snapshot ${snapshotId}:`);
+    expect(lines.some((line) => /\/\d+ slices \(100%\)/.test(line))).toBe(true);
   });
 });
 

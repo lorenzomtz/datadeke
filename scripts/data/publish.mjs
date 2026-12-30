@@ -613,6 +613,16 @@ export async function rollbackSnapshot({ store, snapshotId, logger = console }) 
     throw new Error('A storage target is required to roll back a snapshot.');
   }
   assertSafeSnapshotId(snapshotId);
+  const previousEntry = await store.getObject(CURRENT_KEY);
+  let previousSnapshotId = null;
+  if (previousEntry) {
+    try {
+      previousSnapshotId =
+        JSON.parse(previousEntry.body.toString('utf8'))?.snapshotId ?? null;
+    } catch {
+      previousSnapshotId = null;
+    }
+  }
   const manifest = await verifyRemoteSnapshot(store, snapshotId, { logger });
   const pointer = {
     schemaVersion: manifest.schemaVersion ?? 1,
@@ -620,10 +630,16 @@ export async function rollbackSnapshot({ store, snapshotId, logger = console }) 
     season: manifest.season,
     generatedAt: manifest.generatedAt,
   };
-  await store.putObject(CURRENT_KEY, `${JSON.stringify(pointer, null, 2)}\n`, {
+  const saved = await store.putObject(CURRENT_KEY, `${JSON.stringify(pointer, null, 2)}\n`, {
     contentType: 'application/json',
     cacheControl: POINTER_CACHE_CONTROL,
   });
-  logger.info?.(`Rolled back the current pointer to snapshot ${snapshotId}.`);
+  const action =
+    previousSnapshotId === snapshotId
+      ? `Rollback pointer already at ${snapshotId}.`
+      : `Rolled back current pointer: ${previousSnapshotId ?? 'unknown'} → ${snapshotId}.`;
+  const etags =
+    previousEntry?.etag && saved?.etag ? ` ETag ${previousEntry.etag} → ${saved.etag}.` : '';
+  logger.info?.(`${action}${etags}`);
   return { snapshotId, current: pointer };
 }

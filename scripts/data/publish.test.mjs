@@ -208,6 +208,34 @@ describe('rollbackSnapshot', () => {
     });
   });
 
+  it('logs the previous and target snapshot when flipping the pointer', async () => {
+    const first = await writeSnapshotAt('2026-12-28T13:00:00Z');
+    const second = await writeSnapshotAt('2026-12-29T13:00:00Z', 1);
+    const store = createMemoryObjectStore();
+    await publishSnapshot({ outputDir: first.outputDir, store, logger: silentLogger });
+    await publishSnapshot({ outputDir: second.outputDir, store, logger: silentLogger });
+    const lines = [];
+    const logger = { ...silentLogger, info: (message) => lines.push(message) };
+
+    await rollbackSnapshot({ store, snapshotId: first.snapshotId, logger });
+
+    const output = lines.join('\n');
+    expect(output).toContain(`current pointer: ${second.snapshotId} → ${first.snapshotId}`);
+    expect(output).toMatch(/ETag .* → .*\./);
+  });
+
+  it('logs when the current pointer already targets the requested snapshot', async () => {
+    const { outputDir, snapshotId } = await writeSnapshotAt('2026-12-29T13:00:00Z');
+    const store = createMemoryObjectStore();
+    await publishSnapshot({ outputDir, store, logger: silentLogger });
+    const lines = [];
+    const logger = { ...silentLogger, info: (message) => lines.push(message) };
+
+    await rollbackSnapshot({ store, snapshotId, logger });
+
+    expect(lines.join('\n')).toContain(`already at ${snapshotId}`);
+  });
+
   it('rejects a missing snapshot and leaves current unchanged', async () => {
     const { outputDir, snapshotId } = await writeSnapshotAt('2026-12-29T13:00:00Z');
     const store = createMemoryObjectStore();

@@ -45,7 +45,129 @@ function sliceHeader(meta, season) {
 }
 
 
-function buildSyntheticShots(meta, season, team, opponentAbbrev, skaters, opponentGoalieId) {
+function buildSyntheticTeamGames(teams, season) {
+  const rounds = 39;
+  const teamGamesByAbbrev = new Map(teams.map((team) => [team.abbrev, []]));
+  const baseDateMs = Date.parse(`${FIXTURE_SNAPSHOT_DATE}T00:00:00Z`);
+  let gameIndex = 0;
+  for (let round = 0; round < rounds; round += 1) {
+    for (let pairIndex = 0; pairIndex < teams.length / 2; pairIndex += 1) {
+      const home = teams[(pairIndex * 2 + round) % teams.length];
+      const away = teams[(pairIndex * 2 + 1 + round) % teams.length];
+      const gameId = 2026900001 + gameIndex;
+      const gameDate = new Date(baseDateMs - (rounds - round) * 2 * 86400000)
+        .toISOString()
+        .slice(0, 10);
+      const homeScore = ((gameIndex * 3 + round) % 5) + 1;
+      let awayScore = (gameIndex * 5 + round * 2) % 5;
+      if (awayScore === homeScore) {
+        awayScore = (awayScore + 1) % 6;
+      }
+      const homeTeam = {
+        id: home.id,
+        abbrev: home.abbrev,
+        commonName: home.commonName,
+        placeName: home.placeName,
+        score: homeScore,
+        logo: home.logos?.light ?? null,
+        darkLogo: home.logos?.dark ?? null,
+      };
+      const awayTeam = {
+        id: away.id,
+        abbrev: away.abbrev,
+        commonName: away.commonName,
+        placeName: away.placeName,
+        score: awayScore,
+        logo: away.logos?.light ?? null,
+        darkLogo: away.logos?.dark ?? null,
+      };
+      const base = {
+        id: gameId,
+        season,
+        gameType: 2,
+        gameDate,
+        startTimeUTC: `${gameDate}T${String(17 + (gameIndex % 4)).padStart(2, '0')}:${String(
+          (gameIndex * 7) % 60,
+        ).padStart(2, '0')}:00Z`,
+        venue: 'Fixture Arena',
+        neutralSite: false,
+        state: 'OFF',
+        scheduleState: 'OK',
+        homeTeam,
+        awayTeam,
+        period: 3,
+        lastPeriodType: 'REG',
+        winningGoalie: null,
+        winningGoalScorer: null,
+      };
+      teamGamesByAbbrev.get(home.abbrev).push({
+        ...structuredClone(base),
+        perspective: {
+          isHome: true,
+          opponentAbbrev: away.abbrev,
+          teamScore: homeScore,
+          opponentScore: awayScore,
+          result: homeScore > awayScore ? 'W' : 'L',
+        },
+      });
+      teamGamesByAbbrev.get(away.abbrev).push({
+        ...structuredClone(base),
+        perspective: {
+          isHome: false,
+          opponentAbbrev: home.abbrev,
+          teamScore: awayScore,
+          opponentScore: homeScore,
+          result: awayScore > homeScore ? 'W' : 'L',
+        },
+      });
+      gameIndex += 1;
+    }
+  }
+  return teamGamesByAbbrev;
+}
+
+function buildSyntheticProviderGames(meta, teamGames) {
+  const providerOffset = [...meta.providerId].reduce(
+    (sum, character) => sum + character.charCodeAt(0),
+    0,
+  );
+  const completed = teamGames.filter(
+    (game) =>
+      game.state === 'OFF' &&
+      Number.isFinite(game.homeTeam?.score) &&
+      Number.isFinite(game.awayTeam?.score),
+  );
+  return completed.map((game) => {
+    const offset = game.id % 97;
+    const xgHome = Math.round((1.2 + ((offset * 7 + providerOffset) % 30) / 10) * 100) / 100;
+    const xgAway = Math.round((1.2 + ((offset * 11 + providerOffset + 3) % 30) / 10) * 100) / 100;
+    return {
+      gameId: game.id,
+      homeTeamAbbrev: game.homeTeam.abbrev,
+      awayTeamAbbrev: game.awayTeam.abbrev,
+      xgHome,
+      xgAway,
+      goalsHome: game.homeTeam.score,
+      goalsAway: game.awayTeam.score,
+      shotsOnGoalHome: 22 + (offset % 16),
+      shotsOnGoalAway: 22 + ((offset * 3) % 16),
+      providerId: meta.providerId,
+      modelVersion: meta.modelVersion,
+      syncedAt: meta.syncedAt,
+      attribution: meta.attribution,
+    };
+  });
+}
+
+function buildSyntheticShots(
+  meta,
+  season,
+  team,
+  opponentAbbrev,
+  skaters,
+  opponentGoalieId,
+  teamGameIds = [],
+) {
   const shots = [];
   const cols = 14;
   const rows = 12;
@@ -71,7 +193,10 @@ function buildSyntheticShots(meta, season, team, opponentAbbrev, skaters, oppone
     const skater = skaters[index % skaters.length];
     shots.push({
       shotId: 900000 + index,
-      gameId: 2026020000 + (index % 1300),
+      gameId:
+        teamGameIds.length > 0
+          ? teamGameIds[index % teamGameIds.length]
+          : 2026020000 + (index % 1300),
       teamAbbrev: team,
       opponentTeamAbbrev: opponentAbbrev,
       ...(skater ? { playerId: skater.playerId } : {}),
@@ -115,6 +240,17 @@ function buildFixtureSlices() {
   const availableProviders = league.providers.filter(
     (provider) => provider.status === 'available',
   );
+
+  const syntheticTeamGames = buildSyntheticTeamGames(league.teams, season);
+  const teamGamesByAbbrev = new Map();
+  for (const team of league.teams) {
+    const seedTeam = slices.get(`teams/${team.abbrev}.json`);
+    const seedGames = Array.isArray(seedTeam?.games) ? seedTeam.games : [];
+    teamGamesByAbbrev.set(
+      team.abbrev,
+      seedGames.length > 0 ? seedGames : (syntheticTeamGames.get(team.abbrev) ?? []),
+    );
+  }
 
   for (const meta of availableProviders) {
     const providerId = meta.providerId;
@@ -172,12 +308,15 @@ function buildFixtureSlices() {
         (record) => record.teamAbbrev === abbrev,
       );
       if (!slices.has(teamPath)) {
+        const teamGames = teamGamesByAbbrev.get(abbrev) ?? [];
         slices.set(teamPath, {
           ...header,
           team:
             (providerTeams.teams ?? []).find((record) => record.teamAbbrev === abbrev) ??
             null,
-          games: [],
+          games: meta.capabilities?.gameLog
+            ? buildSyntheticProviderGames(meta, teamGames)
+            : [],
           skaters: teamSkaters,
           goalies: teamGoalies,
         });
@@ -198,6 +337,7 @@ function buildFixtureSlices() {
                   opponentAbbrev,
                   teamSkaters,
                   opponentGoalie?.playerId,
+                  (teamGamesByAbbrev.get(abbrev) ?? []).map((game) => game.id),
                 )
               : [];
           slices.set(shotsPath, { ...header, shots });
@@ -230,7 +370,7 @@ function buildFixtureSlices() {
           ...ref,
           href: `players/${ref.playerId}.json`,
         })),
-        games: [],
+        games: teamGamesByAbbrev.get(abbrev) ?? [],
       });
     }
   }

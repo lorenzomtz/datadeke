@@ -14,3 +14,6 @@ blob-report
 
 # Generated Published snapshots are local/remote, never tracked
 /public/data
+
+# Browser-test fixture backup
+.public-data-backup-*

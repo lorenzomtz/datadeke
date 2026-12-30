@@ -157,7 +157,7 @@ With `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET
 3. Skips publishing when every slice hash matches the current snapshot (no-op).
 4. Flips `current.json` only after all uploads verify, then prunes snapshots beyond the current plus two prior snapshots.
 
-A failed upload never moves `current.json`; objects uploaded by the failed attempt are removed. `pnpm data --rollback <snapshotId>` downloads and verifies the target manifest and every slice checksum and count before repointing `current.json`; rollback does not prune. The scheduled GitHub Actions workflow (`.github/workflows/data-publish.yml`) runs `pnpm data --publish` daily at 13:00 UTC and supports `workflow_dispatch` publish and rollback; provider and R2 credentials live in the `data-publish` environment secrets. Missing or rejected provider credentials publish an explicit unavailable Provider status with a workflow warning instead of substituting another provider.
+A failed upload never moves `current.json`; objects uploaded by the failed attempt are removed. `pnpm data --rollback <snapshotId>` downloads and verifies the target manifest and every slice checksum and count with bounded parallel workers, logging progress before repointing `current.json`; rollback does not prune. The scheduled GitHub Actions workflow (`.github/workflows/data-publish.yml`) runs `pnpm data --publish` daily at 13:00 UTC and supports `workflow_dispatch` publish and rollback; provider and R2 credentials live in the `data-publish` environment secrets. Missing or rejected provider credentials publish an explicit unavailable Provider status with a workflow warning instead of substituting another provider.
 
 ## Provider adapter contract
 

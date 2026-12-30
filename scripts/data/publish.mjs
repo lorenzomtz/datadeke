@@ -8,6 +8,7 @@ export const SNAPSHOT_ROOT_PREFIX = 'snapshots/';
 export const CURRENT_KEY = 'current.json';
 const DEFAULT_RETENTION = 3;
 const DEFAULT_UPLOAD_CONCURRENCY = 6;
+const DEFAULT_VERIFY_CONCURRENCY = 16;
 
 function sha256Hex(value) {
   return createHash('sha256').update(value).digest('hex');
@@ -367,7 +368,11 @@ export async function verifyLocalSnapshot(outputDir) {
   return { current, manifest, snapshotDir };
 }
 
-export async function verifyRemoteSnapshot(store, snapshotId) {
+export async function verifyRemoteSnapshot(
+  store,
+  snapshotId,
+  { logger = null, concurrency = DEFAULT_VERIFY_CONCURRENCY } = {},
+) {
   assertSafeSnapshotId(snapshotId);
   const prefix = `${SNAPSHOT_ROOT_PREFIX}${snapshotId}/`;
   const manifestEntry = await store.getObject(`${prefix}manifest.json`);
@@ -383,28 +388,52 @@ export async function verifyRemoteSnapshot(store, snapshotId) {
   if (manifest?.snapshotId !== snapshotId) {
     throw new Error(`Snapshot ${snapshotId} manifest has a mismatched snapshotId.`);
   }
-  if (!manifest?.slices || Object.keys(manifest.slices).length === 0) {
+  const sliceEntries = Object.entries(manifest?.slices ?? {});
+  if (sliceEntries.length === 0) {
     throw new Error(`Snapshot ${snapshotId} manifest lists no slices.`);
   }
-  let leagueBody = null;
-  for (const [relativePath, expected] of Object.entries(manifest.slices)) {
+  let totalBytes = 0;
+  for (const [relativePath, expected] of sliceEntries) {
     if (!expected || typeof expected.sha256 !== 'string' || typeof expected.bytes !== 'number') {
       throw new Error(`Snapshot ${snapshotId} manifest slice ${relativePath} is malformed.`);
     }
-    const entry = await store.getObject(`${prefix}${relativePath}`);
-    if (!entry) {
-      throw new Error(`Snapshot ${snapshotId} is missing slice ${relativePath}.`);
-    }
-    if (entry.body.length !== expected.bytes) {
-      throw new Error(`Snapshot ${snapshotId} slice ${relativePath} size mismatch.`);
-    }
-    if (sha256Hex(entry.body) !== expected.sha256) {
-      throw new Error(`Snapshot ${snapshotId} slice ${relativePath} checksum mismatch.`);
-    }
-    if (relativePath === 'league.json') {
-      leagueBody = entry.body;
-    }
+    totalBytes += expected.bytes;
   }
+
+  const total = sliceEntries.length;
+  const progressStep = Math.max(1, Math.ceil(total / 10));
+  let completed = 0;
+  let leagueBody = null;
+  logger?.info?.(
+    `Verifying snapshot ${snapshotId}: ${total} slices (${(totalBytes / 1048576).toFixed(1)} MB).`,
+  );
+  await runWithConcurrency(
+    sliceEntries,
+    Math.max(1, concurrency),
+    async ([relativePath, expected]) => {
+      const entry = await store.getObject(`${prefix}${relativePath}`);
+      if (!entry) {
+        throw new Error(`Snapshot ${snapshotId} is missing slice ${relativePath}.`);
+      }
+      if (entry.body.length !== expected.bytes) {
+        throw new Error(`Snapshot ${snapshotId} slice ${relativePath} size mismatch.`);
+      }
+      if (sha256Hex(entry.body) !== expected.sha256) {
+        throw new Error(`Snapshot ${snapshotId} slice ${relativePath} checksum mismatch.`);
+      }
+      if (relativePath === 'league.json') {
+        leagueBody = entry.body;
+      }
+      completed += 1;
+      if (completed === total || completed % progressStep === 0) {
+        logger?.info?.(
+          `Verifying snapshot ${snapshotId}: ${completed}/${total} slices (${Math.round(
+            (completed / total) * 100,
+          )}%).`,
+        );
+      }
+    },
+  );
   if (!leagueBody) {
     throw new Error(`Snapshot ${snapshotId} is missing league.json.`);
   }
@@ -584,7 +613,7 @@ export async function rollbackSnapshot({ store, snapshotId, logger = console }) 
     throw new Error('A storage target is required to roll back a snapshot.');
   }
   assertSafeSnapshotId(snapshotId);
-  const manifest = await verifyRemoteSnapshot(store, snapshotId);
+  const manifest = await verifyRemoteSnapshot(store, snapshotId, { logger });
   const pointer = {
     schemaVersion: manifest.schemaVersion ?? 1,
     snapshotId,

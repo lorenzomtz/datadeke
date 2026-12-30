@@ -204,6 +204,36 @@ function emptyResolutionResult() {
   return { posted: [], skipped: [] };
 }
 
+export async function findMergedPullNumbersForCommit({
+  token,
+  repository,
+  commitSha,
+  apiUrl = 'https://api.github.com',
+  fetchImpl = fetch,
+}) {
+  const { owner, repo } = parseRepository(repository);
+  const sha = String(commitSha ?? '').trim();
+  if (!/^[0-9a-f]{7,40}$/i.test(sha)) {
+    throw new Error('commit sha must be a 7-40 character hex string.');
+  }
+  const request = createGitHubRequest({ token, apiUrl, fetchImpl });
+  const pulls = await getAllPages(
+    request,
+    `/repos/${owner}/${repo}/commits/${sha}/pulls`,
+  );
+  const numbers = [];
+  for (const pull of pulls) {
+    if (!pull || typeof pull !== 'object') {
+      continue;
+    }
+    if (!Number.isInteger(pull.number) || pull.number <= 0 || !pull.merged_at) {
+      continue;
+    }
+    numbers.push(pull.number);
+  }
+  return [...new Set(numbers)];
+}
+
 export async function postResolutionComments({
   token,
   repository,
@@ -269,17 +299,50 @@ export async function postResolutionComments({
   return { posted, skipped };
 }
 
-export async function runFromEnv(env = process.env) {
+export async function runFromEnv(env = process.env, { fetchImpl = fetch, logger = console } = {}) {
   const repository = env.GITHUB_REPOSITORY;
   parseRepository(repository);
-  const pullNumber = Number(env.PR_NUMBER);
-  const merged = String(env.PR_MERGED).toLowerCase() === 'true';
-
-  if (!Number.isInteger(pullNumber) || pullNumber <= 0) {
-    throw new Error('PR_NUMBER must be a positive integer.');
-  }
   if (!env.GITHUB_TOKEN) {
     throw new Error('GITHUB_TOKEN must be set.');
+  }
+  const apiUrl = env.GITHUB_API_URL || 'https://api.github.com';
+  const serverUrl = env.GITHUB_SERVER_URL || 'https://github.com';
+  const pushAfter = String(env.PUSH_AFTER ?? '').trim();
+
+  if (pushAfter) {
+    const pullNumbers = await findMergedPullNumbersForCommit({
+      token: env.GITHUB_TOKEN,
+      repository,
+      commitSha: pushAfter,
+      apiUrl,
+      fetchImpl,
+    });
+    if (pullNumbers.length === 0) {
+      logger.info(`No merged pull requests associated with pushed commit ${pushAfter}.`);
+      return emptyResolutionResult();
+    }
+    const result = emptyResolutionResult();
+    for (const pullNumber of pullNumbers) {
+      const outcome = await postResolutionComments({
+        token: env.GITHUB_TOKEN,
+        repository,
+        pullNumber,
+        merged: true,
+        apiUrl,
+        serverUrl,
+        fetchImpl,
+        logger,
+      });
+      result.posted.push(...outcome.posted);
+      result.skipped.push(...outcome.skipped);
+    }
+    return result;
+  }
+
+  const pullNumber = Number(env.PR_NUMBER);
+  const merged = String(env.PR_MERGED).toLowerCase() === 'true';
+  if (!Number.isInteger(pullNumber) || pullNumber <= 0) {
+    throw new Error('PR_NUMBER must be a positive integer.');
   }
 
   return postResolutionComments({
@@ -287,8 +350,10 @@ export async function runFromEnv(env = process.env) {
     repository,
     pullNumber,
     merged,
-    apiUrl: env.GITHUB_API_URL || 'https://api.github.com',
-    serverUrl: env.GITHUB_SERVER_URL || 'https://github.com',
+    apiUrl,
+    serverUrl,
+    fetchImpl,
+    logger,
   });
 }
 

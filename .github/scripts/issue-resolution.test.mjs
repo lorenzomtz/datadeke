@@ -3,10 +3,12 @@ import workflow from '../workflows/issue-resolution.yml?raw';
 import {
   NO_EVIDENCE_FALLBACK,
   extractEvidence,
+  findMergedPullNumbersForCommit,
   formatResolutionComment,
   parseClosingIssueNumbers,
   postResolutionComments,
   resolutionMarker,
+  runFromEnv,
 } from './issue-resolution.mjs';
 
 const REPOSITORY = 'lorenzomtz/datadeke';
@@ -55,6 +57,7 @@ function createFakeGitHub({
   closingIssueNumbers = [],
   graphqlError = false,
   issueComments = {},
+  commitPulls = {},
 } = {}) {
   const requests = [];
   const resolvedPull = { ...SAMPLE_PULL, ...pull };
@@ -89,6 +92,13 @@ function createFakeGitHub({
           },
         },
       });
+    }
+
+    const commitPullsMatch = pathname.match(
+      new RegExp(`^/repos/${REPOSITORY}/commits/([^/]+)/pulls$`),
+    );
+    if (commitPullsMatch && method === 'GET') {
+      return jsonResponse(commitPulls[commitPullsMatch[1]] ?? []);
     }
 
     if (pathname === `/repos/${REPOSITORY}/pulls/42` && method === 'GET') {
@@ -300,17 +310,92 @@ describe('postResolutionComments', () => {
 });
 
 describe('issue-resolution workflow', () => {
-  it('runs on merged PR close with least privilege and checks out only base code', () => {
-    expect(workflow).toMatch(/pull_request_target:/);
-    expect(workflow).toMatch(/types:\s*\[\s*closed\s*\]/);
-    expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
-    expect(workflow).toContain('if: github.event.pull_request.merged == true');
+  it('runs on main pushes without depending on a PR head branch', () => {
+    expect(workflow).toMatch(/push:/);
+    expect(workflow).toMatch(/branches:\s*\[\s*main\s*\]/);
+    expect(workflow).not.toMatch(/pull_request_target:/);
+    expect(workflow).not.toMatch(/github\.event\.pull_request/);
     expect(workflow).toContain('contents: read');
     expect(workflow).toContain('pull-requests: read');
     expect(workflow).toContain('issues: write');
-    expect(workflow).toContain('ref: ${{ github.event.pull_request.base.ref }}');
-    expect(workflow).not.toContain('github.event.pull_request.base.sha');
     expect(workflow).toContain('persist-credentials: false');
-    expect(workflow).not.toContain('github.event.pull_request.head');
+    expect(workflow).toContain('PUSH_AFTER: ${{ github.event.after }}');
+  });
+});
+
+describe('findMergedPullNumbersForCommit', () => {
+  it('returns only merged pull numbers associated with the pushed commit', async () => {
+    const sha = '8a76b1681004d3367fa182dee4f46e88b1b2150f';
+    const fake = createFakeGitHub({
+      commitPulls: {
+        [sha]: [
+          { number: 42, merged_at: '2026-12-22T16:06:29Z' },
+          { number: 43, merged_at: null },
+          { merged_at: '2026-12-22T16:06:29Z' },
+        ],
+      },
+    });
+
+    await expect(
+      findMergedPullNumbersForCommit({
+        token: 'test-token',
+        repository: REPOSITORY,
+        commitSha: sha,
+        apiUrl: API_URL,
+        fetchImpl: fake.fetchImpl,
+      }),
+    ).resolves.toEqual([42]);
+  });
+
+  it('rejects an invalid commit sha', async () => {
+    const fake = createFakeGitHub();
+    await expect(
+      findMergedPullNumbersForCommit({
+        token: 'test-token',
+        repository: REPOSITORY,
+        commitSha: 'not-a-sha',
+        apiUrl: API_URL,
+        fetchImpl: fake.fetchImpl,
+      }),
+    ).rejects.toThrow(/commit sha/i);
+  });
+});
+
+describe('runFromEnv push mode', () => {
+  it('finds merged PRs for the pushed commit and posts resolution comments', async () => {
+    const sha = '8a76b1681004d3367fa182dee4f46e88b1b2150f';
+    const fake = createFakeGitHub({
+      commitPulls: { [sha]: [{ number: 42, merged_at: '2026-12-22T16:06:29Z' }] },
+      closingIssueNumbers: [41],
+    });
+
+    const result = await runFromEnv(
+      {
+        GITHUB_REPOSITORY: REPOSITORY,
+        GITHUB_TOKEN: 'test-token',
+        PUSH_AFTER: sha,
+      },
+      { fetchImpl: fake.fetchImpl, logger: silentLogger },
+    );
+
+    expect(result).toEqual({ posted: [41], skipped: [] });
+    expect(fake.comments.get(41)).toHaveLength(1);
+  });
+
+  it('does nothing when the push commit has no merged PR', async () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const fake = createFakeGitHub({ commitPulls: { [sha]: [] } });
+
+    const result = await runFromEnv(
+      {
+        GITHUB_REPOSITORY: REPOSITORY,
+        GITHUB_TOKEN: 'test-token',
+        PUSH_AFTER: sha,
+      },
+      { fetchImpl: fake.fetchImpl, logger: silentLogger },
+    );
+
+    expect(result).toEqual({ posted: [], skipped: [] });
+    expect(fake.requests.some((request) => request.method === 'POST')).toBe(false);
   });
 });

@@ -112,7 +112,8 @@ pnpm check
 ```
 
 `pnpm check` runs `pnpm test`, `pnpm typecheck`, `pnpm build`, and `playwright test` in that order and fails on
-the first red check. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+the first red check. Browser checks temporarily seed fixtures into `public/data` and restore any existing local
+snapshot afterward. GitHub Actions runs the same command in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 on every pull request and on pushes to `main`. CI installs dependencies with `pnpm install --frozen-lockfile`,
 uses Node.js 22.22.2 from `.nvmrc`, uses the pnpm version pinned in `package.json` (`pnpm@12.18.0`), and
 installs Playwright Chromium with system dependencies before running checks. A separate `docker` job builds

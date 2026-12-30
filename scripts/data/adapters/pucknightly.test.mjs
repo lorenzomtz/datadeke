@@ -475,14 +475,20 @@ function createMockFetch(fixture, { statusByPart = {} } = {}) {
   return { fetchImpl, requests };
 }
 
-async function loadPuckNightly({ fetchImpl, cacheDir, refreshMode = 'auto', rateLimitPerMinute }) {
+async function loadPuckNightly({
+  fetchImpl,
+  cacheDir,
+  refreshMode = 'auto',
+  rateLimitPerMinute,
+  logger = silentLogger,
+}) {
   return loadProviderSnapshots({
     providerIds: ['pucknightly'],
     season: SEASON,
     cacheDir,
     refreshMode,
     rateLimitPerMinute,
-    logger: silentLogger,
+    logger,
     env: {},
     now: () => NOW,
     fetchImpl,
@@ -721,15 +727,27 @@ describe('Puck Nightly adapter', () => {
     );
   });
 
-  it('fails clearly when shots reference a game missing from the games table', async () => {
+  it('skips shots that reference a missing game and reports the skipped row', async () => {
     const cacheDir = await makeTempDir();
     const fixture = createPuckNightlyFixture();
-    fixture.parts.shots[0].game_id = 2026029999;
+    fixture.parts.shots.push({
+      ...fixture.parts.shots[0],
+      event_id: 999999,
+      game_id: 2026029999,
+    });
     const mock = createMockFetch(fixture);
+    const warnings = [];
+    const logger = {
+      ...silentLogger,
+      warn(message) {
+        warnings.push(message);
+      },
+    };
 
-    await expect(loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir })).rejects.toThrow(
-      /Puck Nightly.*shots.*game_id 2026029999.*missing/i,
-    );
+    const result = await loadPuckNightly({ fetchImpl: mock.fetchImpl, cacheDir, logger });
+
+    expect(result.snapshots.pucknightly.shots).toHaveLength(fixture.shotCount);
+    expect(warnings.join('\n')).toMatch(/skipped 1 shot row.*2026029999/i);
   });
 
   it('excludes shootout-period shots without fabricating xG', async () => {

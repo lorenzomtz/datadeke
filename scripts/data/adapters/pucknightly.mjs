@@ -925,11 +925,12 @@ function shotSituation(strength) {
   return 'other';
 }
 
-function parseShots(rows, { gameById, teamsByAbbrev }) {
+function parseShots(rows, { gameById, teamsByAbbrev, logger }) {
   const source = 'shots';
   const shots = [];
   const coveredTeams = new Set();
   const seenShotKeys = new Set();
+  const skippedMissingGames = new Map();
   rows.forEach((row, index) => {
     const context = `Puck Nightly ${source} row ${index + 1}`;
     if (!isObject(row)) {
@@ -960,7 +961,8 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
     });
     const game = gameById.get(gameId);
     if (!game) {
-      throw adapterError(`${context}: game_id ${gameId} is missing from the games table.`);
+      skippedMissingGames.set(gameId, (skippedMissingGames.get(gameId) ?? 0) + 1);
+      return;
     }
     const teamAbbrev = readTeamAbbrev(row.team, context);
     if (teamAbbrev !== game.homeTeamAbbrev && teamAbbrev !== game.awayTeamAbbrev) {
@@ -1038,6 +1040,23 @@ function parseShots(rows, { gameById, teamsByAbbrev }) {
     shots.push(shot);
     coveredTeams.add(teamAbbrev);
   });
+  if (skippedMissingGames.size > 0) {
+    const details = [...skippedMissingGames.entries()]
+      .sort(([left], [right]) => left - right)
+      .map(([missingGameId, count]) => `${missingGameId}${count > 1 ? ` (${count} rows)` : ''}`)
+      .join(', ');
+    const skippedRows = [...skippedMissingGames.values()].reduce((sum, count) => sum + count, 0);
+    const message = `Puck Nightly shots: skipped ${skippedRows} shot row${
+      skippedRows === 1 ? '' : 's'
+    } referencing ${
+      skippedRows === 1 ? 'a game_id' : 'game_ids'
+    } missing from the games table: ${details}.`;
+    logger.warn?.(
+      process.env.GITHUB_ACTIONS === 'true'
+        ? `::warning title=Puck Nightly skipped shots::${message}`
+        : message,
+    );
+  }
   assertTeamCoverage(source, coveredTeams, 'shot rows');
   if (shots.length === 0) {
     throw adapterError(`${source}: no unblocked shot rows found for the current season.`);
@@ -1212,7 +1231,7 @@ export async function sync(config) {
       xgModelVersion = raw['xg-model'].version.trim();
     }
   }
-  const shots = parseShots(raw.shots, { gameById, teamsByAbbrev });
+  const shots = parseShots(raw.shots, { gameById, teamsByAbbrev, logger });
   const definition = XG_PROVIDER_DEFINITIONS[PROVIDER_ID];
   const capabilities = {
     ...definition.capabilities,

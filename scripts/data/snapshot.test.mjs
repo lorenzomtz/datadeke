@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { writeFixtureSnapshot } from './fixtureSnapshot.mjs';
+import { deriveTeamGameLog } from '../../src/lib/derivedAnalytics';
 
 const silentLogger = { info() {}, warn() {}, error() {} };
 const MAX_SLICE_BYTES = 1_500_000;
@@ -125,40 +126,6 @@ describe('fixture Published snapshot', () => {
       await exists(path.join(snapshotDir, 'providers', 'naturalstattrick')),
     ).toBe(false);
 
-    for (const provider of availableProviders) {
-      for (const team of league.teams) {
-        const providerTeam = await readJson(
-          path.join(
-            snapshotDir,
-            'providers',
-            provider.providerId,
-            'teams',
-            `${team.abbrev}.json`,
-          ),
-        );
-        expect(
-          providerTeam.games.length,
-          `${provider.providerId} ${team.abbrev} provider game logs`,
-        ).toBeGreaterThan(0);
-        for (const game of providerTeam.games) {
-          expect(Number.isFinite(game.xgHome)).toBe(true);
-          expect(Number.isFinite(game.xgAway)).toBe(true);
-          expect(Number.isFinite(game.goalsHome)).toBe(true);
-          expect(Number.isFinite(game.goalsAway)).toBe(true);
-        }
-
-        const teamPayload = await readJson(path.join(snapshotDir, team.href));
-        expect(teamPayload.games.length, `${team.abbrev} team schedule games`).toBeGreaterThan(0);
-        const teamGameIds = new Set(teamPayload.games.map((game) => game.id));
-        for (const game of providerTeam.games) {
-          expect(
-            teamGameIds.has(game.gameId),
-            `${provider.providerId} ${team.abbrev} game ${game.gameId} matches a team game`,
-          ).toBe(true);
-        }
-      }
-    }
-
     const playerIndex = await readJson(path.join(snapshotDir, 'players', 'index.json'));
     expect(playerIndex.count).toBe(league.counts.players);
    expect(playerIndex.players).toHaveLength(league.counts.players);
@@ -186,5 +153,54 @@ describe('fixture Published snapshot', () => {
       providerId: 'moneypuck',
       attribution: expect.any(Object),
     });
+  });
+
+  it('synthesizes provider and team game logs for every team', async () => {
+    const snapshotDir = path.join(outputDir, 'snapshots', snapshotId);
+    const league = await readJson(path.join(snapshotDir, 'league.json'));
+
+    for (const provider of league.providers.filter((entry) => entry.status === 'available')) {
+      const expectsGameLog = provider.capabilities?.gameLog === true;
+      for (const team of league.teams) {
+        const providerTeam = await readJson(
+          path.join(
+            snapshotDir,
+            'providers',
+            provider.providerId,
+            'teams',
+            `${team.abbrev}.json`,
+          ),
+        );
+        const teamPayload = await readJson(path.join(snapshotDir, team.href));
+        expect(teamPayload.games.length, `${team.abbrev} team games`).toBeGreaterThan(0);
+        const teamGamesById = new Map(teamPayload.games.map((game) => [game.id, game]));
+        const providerGameIds = new Set(providerTeam.games.map((game) => game.gameId));
+
+        if (expectsGameLog) {
+          expect(
+            providerTeam.games.length,
+            `${provider.providerId} ${team.abbrev} game logs`,
+          ).toBeGreaterThan(0);
+        } else {
+          expect(providerTeam.games, `${provider.providerId} ${team.abbrev} game logs`).toEqual(
+            [],
+          );
+        }
+        for (const game of providerTeam.games) {
+          const teamGame = teamGamesById.get(game.gameId);
+          expect(teamGame, `${provider.providerId} ${team.abbrev} game ${game.gameId}`).toBeTruthy();
+          expect(Number.isFinite(game.xgHome)).toBe(true);
+          expect(Number.isFinite(game.xgAway)).toBe(true);
+          expect(Number.isFinite(game.goalsHome)).toBe(true);
+          expect(Number.isFinite(game.goalsAway)).toBe(true);
+        }
+        if (expectsGameLog) {
+          const gameLog = deriveTeamGameLog(providerTeam, team.abbrev);
+          expect(gameLog.value, `${provider.providerId} ${team.abbrev} derived game log`).not.toBeNull();
+          expect(gameLog.value.length).toBeGreaterThan(0);
+          expect(new Set(gameLog.value.map((row) => row.gameId))).toEqual(providerGameIds);
+        }
+      }
+    }
   });
 });

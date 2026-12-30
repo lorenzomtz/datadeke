@@ -56,13 +56,19 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-test('Overview shows game-log sparklines for an unseeded team', async ({ page }) => {
+test('Overview shows game-log sparklines for a team without seeded fixture data', async ({
+  page,
+}) => {
   const errors = collectPageErrors(page);
   await page.goto('/?team=TOR&model=moneypuck#/overview');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Toronto Maple Leafs' })).toBeVisible();
   const kpiList = page.getByRole('list', { name: 'Team KPI snapshot' });
   await expect(kpiList.getByRole('img', { name: /Rolling 5-game xGF per game/ })).toBeVisible();
+  await expect(kpiList.getByRole('img', { name: /Rolling 5-game xGA per game/ })).toBeVisible();
+  await expect(
+    kpiList.getByRole('img', { name: /Cumulative game-log goals − xG/ }),
+  ).toBeVisible();
   await expect(page.getByText('Sparkline unavailable')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

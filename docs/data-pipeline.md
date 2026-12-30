@@ -161,6 +161,8 @@ A failed upload never moves `current.json`; objects uploaded by the failed attem
 
 ## Provider adapter contract
 
+Puck Nightly shot rows that reference a game absent from its games table are skipped with a Provider warning instead of aborting the whole sync; valid shots still publish and the existing team/game coverage checks still apply. This keeps one lagging upstream row from blocking the daily `data-publish` run while the warning records the skipped game ids.
+
 Adapters live at `scripts/data/adapters/{providerId}.mjs` and provide the registry's `XgProvider.sync(config)` contract, where `ProviderConfig` includes `providerId`, `season`, `cacheDir`, `refreshMode`, `env`, `concurrency`, `rateLimitPerMinute`, and `credentialPath`, plus optional `fetchImpl`, `logger`, and `now` for cached/download behavior and deterministic tests. Adapters can export `sync(config)` directly (canonical) or the legacy `fetchSnapshot(context)` shape, where context includes those fields plus `config`. Built-in definitions without an adapter return an explicit unavailable reason.
 
 An adapter returns either:

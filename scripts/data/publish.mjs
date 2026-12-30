@@ -636,8 +636,8 @@ export async function rollbackSnapshot({ store, snapshotId, logger = console }) 
   });
   const action =
     previousSnapshotId === snapshotId
-      ? `Current pointer already at snapshot ${snapshotId}.`
-      : `Rolled back the current pointer from ${previousSnapshotId ?? 'unknown'} to ${snapshotId}.`;
+      ? `Rollback pointer already at ${snapshotId}.`
+      : `Rolled back current pointer: ${previousSnapshotId ?? 'unknown'} → ${snapshotId}.`;
   const etags =
     previousEntry?.etag && saved?.etag ? ` ETag ${previousEntry.etag} → ${saved.etag}.` : '';
   logger.info?.(`${action}${etags}`);

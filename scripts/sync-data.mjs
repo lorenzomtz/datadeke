@@ -41,12 +41,11 @@ async function main() {
 
   if (config.rollbackSnapshotId) {
     const store = createR2StoreFromEnv(process.env);
-    const result = await rollbackSnapshot({
+    await rollbackSnapshot({
       store,
       snapshotId: config.rollbackSnapshotId,
       logger: console,
     });
-    console.log(`Rolled back current pointer to snapshot ${result.snapshotId}.`);
     return;
   }
 

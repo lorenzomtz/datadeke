@@ -219,9 +219,9 @@ describe('rollbackSnapshot', () => {
 
     await rollbackSnapshot({ store, snapshotId: first.snapshotId, logger });
 
-    expect(lines.join('\n')).toMatch(
-      new RegExp(`from ${second.snapshotId} to ${first.snapshotId}`),
-    );
+    const output = lines.join('\n');
+    expect(output).toContain(`current pointer: ${second.snapshotId} → ${first.snapshotId}`);
+    expect(output).toMatch(/ETag .* → .*\./);
   });
 
   it('logs when the current pointer already targets the requested snapshot', async () => {
@@ -233,7 +233,7 @@ describe('rollbackSnapshot', () => {
 
     await rollbackSnapshot({ store, snapshotId, logger });
 
-    expect(lines.join('\n')).toMatch(new RegExp(`already at snapshot ${snapshotId}`));
+    expect(lines.join('\n')).toContain(`already at ${snapshotId}`);
   });
 
   it('rejects a missing snapshot and leaves current unchanged', async () => {

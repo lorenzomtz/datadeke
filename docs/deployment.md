@@ -219,7 +219,7 @@ Image builds do **not** run `pnpm data` and the runtime image carries no snapsho
 refreshes are independent of app releases:
 
 - The scheduled GitHub Actions workflow `.github/workflows/data-publish.yml` runs `pnpm data --publish`
-  daily at 13:00 UTC and on `workflow_dispatch` (main only, serialized under the `published-snapshot`
+  daily at 07:00 UTC (11 PM PST / midnight PDT) and on `workflow_dispatch` (main only, serialized under the `published-snapshot`
   concurrency group). Provider and R2 credentials come from the `data-publish` environment secrets:
   `ONICE_API_KEY`, `NATURALSTATTRICK_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.

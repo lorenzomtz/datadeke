@@ -66,7 +66,7 @@ scripts/sync-data.mjs                  # CLI entry: load env/config, status, syn
             ├─ teams.json + skaters.json + goalies.json
             └─ teams/{abbrev}.json + shots-for.json + shots-against.json
             │
-            ▼  pnpm data --publish (GitHub Actions daily 13:00 UTC)
+            ▼  pnpm data --publish (GitHub Actions daily 07:00 UTC)
 Cloudflare R2  →  https://data.datadeke.com/snapshots/<snapshotId>/…
             │
             ▼

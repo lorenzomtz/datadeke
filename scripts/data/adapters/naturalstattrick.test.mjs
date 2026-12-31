@@ -305,6 +305,9 @@ describe('Natural Stat Trick adapter', () => {
       '/playerteams.php',
       '/teamtable.php',
     ]);
+    expect(
+      mock.requests.find((request) => request.pathname === '/games.php').params.get('team'),
+    ).toBe('All');
 
     expect(result.metas).toHaveLength(1);
     expect(result.metas[0]).toMatchObject({

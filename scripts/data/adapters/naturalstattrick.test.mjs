@@ -454,6 +454,20 @@ describe('Natural Stat Trick adapter', () => {
     expect(snapshot.capabilities.shotLevel).toBe(false);
   });
 
+  it('parses tables whose data rows omit closing tr tags', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createNstFixture();
+    fixture.htmlByPath['/teamtable.php'] = fixture.htmlByPath['/teamtable.php']
+      .replace(/<\/tr>(?=<tr>)/g, '')
+      .replace(/<\/tr><\/tbody>/g, '</tbody>');
+    const mock = createMockFetch(fixture);
+
+    const result = await loadNst({ fetchImpl: mock.fetchImpl, cacheDir });
+
+    expect(result.metas[0].status).toBe('available');
+    expect(result.snapshots.naturalstattrick.teams).toHaveLength(32);
+  });
+
   it('returns actionable unavailable guidance when the access key is missing without making requests', async () => {
     const cacheDir = await makeTempDir();
     const fixture = createNstFixture();

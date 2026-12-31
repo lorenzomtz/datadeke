@@ -265,7 +265,9 @@ function parseTablesHtml(html) {
     const idMatch = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
     const id = decodeHtmlEntities(idMatch?.[1] ?? idMatch?.[2] ?? idMatch?.[3] ?? '');
     const rows = [];
-    const rowPattern = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+    // Natural Stat Trick omits closing </tr> tags on data rows; browsers treat
+    // them as optional. Stop each row at its close tag or at the next row/section.
+    const rowPattern = /<tr\b[^>]*>([\s\S]*?)(?:<\/tr>|(?=<tr\b|<\/tbody\b|<\/thead\b|$))/gi;
     let rowMatch;
     while ((rowMatch = rowPattern.exec(tableMatch[2])) !== null) {
       const cells = [];

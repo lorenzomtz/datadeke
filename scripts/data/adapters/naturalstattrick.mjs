@@ -540,7 +540,8 @@ function readGameId(columns, row, info, source, context) {
   const index = requireColumn(columns, ['game'], 'Game', source);
   const cell = cellAt(columns, row, index, source, row.lineNumber ?? 0);
   let rawId = null;
-  const candidates = [cell.html, ...cell.links];
+  const rowCells = Array.isArray(row.cells) ? row.cells : [cell];
+  const candidates = [cell.html, ...rowCells.flatMap((candidate) => candidate.links)];
   for (const candidate of candidates) {
     const match = /(?:[?&]|^)game=(\d+)/i.exec(candidate);
     if (match) {

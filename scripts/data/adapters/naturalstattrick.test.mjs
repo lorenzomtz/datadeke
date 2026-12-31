@@ -468,6 +468,52 @@ describe('Natural Stat Trick adapter', () => {
     expect(result.snapshots.naturalstattrick.teams).toHaveLength(32);
   });
 
+  it('requests split team rows and aggregates multi-team players to one canonical team', async () => {
+    const cacheDir = await makeTempDir();
+    const fixture = createNstFixture();
+    const playerHref = `playerreport.php?fromseason=${SEASON}&thruseason=${SEASON}&stype=2&sit=all&stdoi=std&rate=n&playerid=900000`;
+    const extraRow = `<tr>${[
+      cell('33'),
+      cell('Skater 0', { href: playerHref }),
+      cell(TEAMS[31]),
+      cell('C'),
+      cell('2'),
+      cell('30:00'),
+      cell('1'),
+      cell('1'),
+      cell('2'),
+      cell('1.0'),
+      cell('3'),
+      cell('3'),
+      cell('1'),
+    ].join('')}</tr>`;
+    fixture.htmlByPath['/playerteams-std'] = fixture.htmlByPath['/playerteams-std'].replace(
+      '</tbody>',
+      `${extraRow}</tbody>`,
+    );
+    const mock = createMockFetch(fixture);
+
+    const result = await loadNst({ fetchImpl: mock.fetchImpl, cacheDir });
+
+    for (const request of mock.requests.filter(
+      (candidate) => candidate.pathname === '/playerteams.php',
+    )) {
+      expect(request.params.get('lines')).toBe('multi');
+    }
+    const skaters = result.snapshots.naturalstattrick.skaters;
+    expect(skaters).toHaveLength(32);
+    expect(skaters[0]).toMatchObject({
+      playerId: 900000,
+      teamAbbrev: TEAMS[0],
+      xg: 5,
+      goals: 5,
+      toiSeconds: 9030,
+      attempts: 53,
+      shotsOnGoal: 26,
+      gamesPlayed: 12,
+    });
+  });
+
   it('returns actionable unavailable guidance when the access key is missing without making requests', async () => {
     const cacheDir = await makeTempDir();
     const fixture = createNstFixture();

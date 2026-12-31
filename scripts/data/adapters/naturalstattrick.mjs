@@ -649,7 +649,7 @@ function buildRequestPlan(season) {
       fd: '',
       td: '',
       tgp: '410',
-      lines: 'single',
+      lines: 'multi',
       draftteam: 'ALL',
     },
     goalie: {
@@ -664,7 +664,7 @@ function buildRequestPlan(season) {
       fd: '',
       td: '',
       tgp: '410',
-      lines: 'single',
+      lines: 'multi',
       draftteam: 'ALL',
     },
     gameLog: {
@@ -791,6 +791,42 @@ function parseTeamTable(html) {
   return records.sort((left, right) => left.teamAbbrev.localeCompare(right.teamAbbrev));
 }
 
+function sumOptionalNumbers(rows, field) {
+  let total = 0;
+  for (const row of rows) {
+    const value = row[field];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return null;
+    }
+    total += value;
+  }
+  return total;
+}
+
+function weightedAverage(rows, field, weightField) {
+  if (rows.length === 1) {
+    const value = rows[0][field];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  }
+  let weightedTotal = 0;
+  let totalWeight = 0;
+  for (const row of rows) {
+    const value = row[field];
+    const weight = row[weightField];
+    if (
+      typeof value !== 'number' ||
+      !Number.isFinite(value) ||
+      typeof weight !== 'number' ||
+      !Number.isFinite(weight)
+    ) {
+      return null;
+    }
+    weightedTotal += value * weight;
+    totalWeight += weight;
+  }
+  return totalWeight > 0 ? weightedTotal / totalWeight : null;
+}
+
 function parsePlayerTable(html, { source, playerType }) {
   const requiredHeaders =
     playerType === 'goalie'
@@ -798,43 +834,34 @@ function parsePlayerTable(html, { source, playerType }) {
       : ['Player', 'Team', 'TOI', 'Goals', 'ixG'];
   const table = extractTable(html, { source, requiredHeaders });
   const columns = table.columns;
-  const records = [];
-  const seenIds = new Set();
+  const groups = new Map();
   const coveredTeams = new Set();
   for (const row of table.rows) {
     const context = `Natural Stat Trick ${source} row ${row.lineNumber}`;
     const { playerId, playerName } = readPlayerId(columns, row, source, context);
-    if (seenIds.has(playerId)) {
-      throw adapterError(`${context}: duplicates playerId ${playerId}.`);
-    }
-    seenIds.add(playerId);
     const teamIndex = requireColumn(columns, ['team'], 'Team', source);
     const teamCell = cellAt(columns, row, teamIndex, source, row.lineNumber);
     const teamAbbrev = resolveTeamAbbrev(teamCell.text, context);
     coveredTeams.add(teamAbbrev);
-    const record = {
+    const teamRow = {
       playerId,
       teamAbbrev,
       playerName,
       toiSeconds: readToiSeconds(columns, row, source, context),
-      ...recordTableFields(playerType === 'goalie' ? 'goalie' : 'skater'),
+      gamesPlayed: readOptionalNumber(columns, row, ['gp'], context, {
+        integer: true,
+        min: 0,
+      }),
     };
-    const gamesPlayed = readOptionalNumber(columns, row, ['gp'], context, {
-      integer: true,
-      min: 0,
-    });
-    if (gamesPlayed !== null) {
-      record.gamesPlayed = gamesPlayed;
-    }
     const positionIndex = findColumn(columns, ['position', 'pos']);
     if (positionIndex !== null) {
       const positionCell = cellAt(columns, row, positionIndex, source, row.lineNumber);
       if (positionCell.text) {
-        record.position = positionCell.text;
+        teamRow.position = positionCell.text;
       }
     }
     if (playerType === 'goalie') {
-      record.xg = readRequiredNumber(
+      teamRow.xg = readRequiredNumber(
         columns,
         row,
         ['xg against', 'xga', 'xgagainst', 'xg'],
@@ -843,7 +870,7 @@ function parsePlayerTable(html, { source, playerType }) {
         context,
         { min: 0 },
       );
-      record.goals = readRequiredNumber(
+      teamRow.goals = readRequiredNumber(
         columns,
         row,
         ['goals against', 'ga'],
@@ -852,32 +879,19 @@ function parsePlayerTable(html, { source, playerType }) {
         context,
         { min: 0 },
       );
-      const shotsAgainst = readOptionalNumber(columns, row, ['shots against', 'sa'], context, {
-        min: 0,
-      });
-      if (shotsAgainst !== null) {
-        record.attempts = shotsAgainst;
-        record.shotsOnGoal = shotsAgainst;
-      }
-      const gsaa = readOptionalNumber(columns, row, ['gsaa'], context);
-      if (gsaa !== null) {
-        // Natural Stat Trick GSAA is goals saved above average, not xG-based GSAx.
-        record.goalsSavedAboveAverage = gsaa;
-      }
-      const saves = readOptionalNumber(columns, row, ['saves'], context, { min: 0 });
-      if (saves !== null) {
-        record.saves = saves;
-      }
-      const savePct = readOptionalNumber(columns, row, ['sv%', 'sv pct'], context, { min: 0 });
-      if (savePct !== null) {
-        record.savePct = savePct;
-      }
-      const gaa = readOptionalNumber(columns, row, ['gaa'], context, { min: 0 });
-      if (gaa !== null) {
-        record.goalsAgainstAverage = gaa;
-      }
+      teamRow.shotsAgainst = readOptionalNumber(
+        columns,
+        row,
+        ['shots against', 'sa'],
+        context,
+        { min: 0 },
+      );
+      teamRow.gsaa = readOptionalNumber(columns, row, ['gsaa'], context);
+      teamRow.saves = readOptionalNumber(columns, row, ['saves'], context, { min: 0 });
+      teamRow.savePct = readOptionalNumber(columns, row, ['sv%', 'sv pct'], context, { min: 0 });
+      teamRow.goalsAgainstAverage = readOptionalNumber(columns, row, ['gaa'], context, { min: 0 });
     } else {
-      record.xg = readRequiredNumber(
+      teamRow.xg = readRequiredNumber(
         columns,
         row,
         ['ixg', 'individual xg', 'xg'],
@@ -886,7 +900,7 @@ function parsePlayerTable(html, { source, playerType }) {
         context,
         { min: 0 },
       );
-      record.goals = readRequiredNumber(
+      teamRow.goals = readRequiredNumber(
         columns,
         row,
         ['goals', 'g'],
@@ -895,28 +909,100 @@ function parsePlayerTable(html, { source, playerType }) {
         context,
         { min: 0 },
       );
-      const shots = readOptionalNumber(columns, row, ['shots', 'isf'], context, { min: 0 });
-      if (shots !== null) {
-        record.shotsOnGoal = shots;
+      teamRow.shotsOnGoal = readOptionalNumber(columns, row, ['shots', 'isf'], context, {
+        min: 0,
+      });
+      teamRow.attempts = readOptionalNumber(columns, row, ['icf'], context, { min: 0 });
+      teamRow.assists = readOptionalNumber(columns, row, ['assists', 'a'], context, { min: 0 });
+      teamRow.points = readOptionalNumber(columns, row, ['total points', 'points', 'pts'], context, {
+        min: 0,
+      });
+    }
+    let group = groups.get(playerId);
+    if (!group) {
+      group = { playerId, rows: [], teams: new Set() };
+      groups.set(playerId, group);
+    }
+    if (group.teams.has(teamAbbrev)) {
+      throw adapterError(
+        `${context}: duplicates playerId ${playerId} for team "${teamAbbrev}".`,
+      );
+    }
+    group.teams.add(teamAbbrev);
+    group.rows.push(teamRow);
+  }
+  assertTeamCoverage(source, coveredTeams);
+  const records = [...groups.values()].map((group) => {
+    const rows = group.rows;
+    const canonical = [...rows].sort(
+      (left, right) =>
+        (right.gamesPlayed ?? -1) - (left.gamesPlayed ?? -1) ||
+        right.toiSeconds - left.toiSeconds ||
+        left.teamAbbrev.localeCompare(right.teamAbbrev),
+    )[0];
+    const record = {
+      playerId: group.playerId,
+      teamAbbrev: canonical.teamAbbrev,
+      playerName: canonical.playerName ?? rows.find((row) => row.playerName)?.playerName,
+      toiSeconds: rows.reduce((total, row) => total + row.toiSeconds, 0),
+      ...recordTableFields(playerType === 'goalie' ? 'goalie' : 'skater'),
+    };
+    if (record.playerName === undefined) {
+      delete record.playerName;
+    }
+    const position = canonical.position ?? rows.find((row) => row.position)?.position;
+    if (position) {
+      record.position = position;
+    }
+    const gamesPlayed = sumOptionalNumbers(rows, 'gamesPlayed');
+    if (gamesPlayed !== null) {
+      record.gamesPlayed = gamesPlayed;
+    }
+    record.xg = rows.reduce((total, row) => total + row.xg, 0);
+    record.goals = rows.reduce((total, row) => total + row.goals, 0);
+    if (playerType === 'goalie') {
+      const shotsAgainst = sumOptionalNumbers(rows, 'shotsAgainst');
+      if (shotsAgainst !== null) {
+        record.attempts = shotsAgainst;
+        record.shotsOnGoal = shotsAgainst;
       }
-      const attempts = readOptionalNumber(columns, row, ['icf'], context, { min: 0 });
+      const gsaa = sumOptionalNumbers(rows, 'gsaa');
+      if (gsaa !== null) {
+        // Natural Stat Trick GSAA is goals saved above average, not xG-based GSAx.
+        record.goalsSavedAboveAverage = gsaa;
+      }
+      const saves = sumOptionalNumbers(rows, 'saves');
+      if (saves !== null) {
+        record.saves = saves;
+      }
+      const savePct = weightedAverage(rows, 'savePct', 'shotsAgainst');
+      if (savePct !== null) {
+        record.savePct = savePct;
+      }
+      const goalsAgainstAverage = weightedAverage(rows, 'goalsAgainstAverage', 'toiSeconds');
+      if (goalsAgainstAverage !== null) {
+        record.goalsAgainstAverage = goalsAgainstAverage;
+      }
+    } else {
+      const shotsOnGoal = sumOptionalNumbers(rows, 'shotsOnGoal');
+      if (shotsOnGoal !== null) {
+        record.shotsOnGoal = shotsOnGoal;
+      }
+      const attempts = sumOptionalNumbers(rows, 'attempts');
       if (attempts !== null) {
         record.attempts = attempts;
       }
-      const assists = readOptionalNumber(columns, row, ['assists', 'a'], context, { min: 0 });
+      const assists = sumOptionalNumbers(rows, 'assists');
       if (assists !== null) {
         record.assists = assists;
       }
-      const points = readOptionalNumber(columns, row, ['total points', 'points', 'pts'], context, {
-        min: 0,
-      });
+      const points = sumOptionalNumbers(rows, 'points');
       if (points !== null) {
         record.points = points;
       }
     }
-    records.push(record);
-  }
-  assertTeamCoverage(source, coveredTeams);
+    return record;
+  });
   return records.sort((left, right) => left.playerId - right.playerId);
 }
 

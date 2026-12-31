@@ -670,7 +670,7 @@ function buildRequestPlan(season) {
     gameLog: {
       ...baseQuery,
       rate: 'n',
-      team: 'all',
+      team: 'All',
       loc: 'B',
     },
   };

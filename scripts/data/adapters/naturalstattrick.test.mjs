@@ -155,9 +155,9 @@ function createNstFixture() {
     const gameText = `2026-10-${String(8 + index).padStart(2, '0')} - ${TEAM_NAMES[away]} ${awayScore}, ${TEAM_NAMES[home]} ${homeScore}`;
     expectedGames.push({ canonicalGameId, away, home });
     gameRows.push([
-      { text: gameText, href: gameHref },
+      { text: gameText },
       TEAM_NAMES[away],
-      'Limited Report Full Report',
+      { text: 'Limited Report Full Report', href: gameHref },
       '60:00',
       String(55 + index),
       String(62 + index),
